@@ -1,0 +1,11 @@
+{
+  "name": "خرید اعتباری رای",
+  "short_name": "رای",
+  "start_url": "/",
+  "display": "standalone",
+  "lang": "fa-IR",
+  "dir": "rtl",
+  "theme_color": "#0f766e",
+  "background_color": "#f4f7fa",
+  "icons": [{ "src": "/ry.svg", "type": "image/svg+xml", "sizes": "any" }]
+}

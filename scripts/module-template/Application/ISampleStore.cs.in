@@ -1,0 +1,6 @@
+namespace RY.Sample.Application;
+
+internal interface ISampleStore
+{
+    Task InitializeAsync(CancellationToken token);
+}

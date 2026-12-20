@@ -1,0 +1,148 @@
+.customer {
+  max-width: 54rem;
+  margin: auto;
+  padding: 1.2rem 1rem 8rem;
+}
+.customer main {
+  gap: 1.4rem;
+}
+.customer .login {
+  width: min(100%, 28rem);
+  margin: clamp(0.5rem, 6vh, 4rem) auto;
+}
+.customer .otp {
+  text-align: center;
+  letter-spacing: 0.4em;
+  font-size: 1.45rem;
+}
+.customer .field,
+.customer .field > *,
+.customer .details dd {
+  min-width: 0;
+  max-width: 100%;
+}
+.customer .field {
+  grid-template-columns: minmax(0, 1fr);
+}
+.customer .field input:read-only:not([type='file']) {
+  color: var(--color-muted);
+  background: var(--color-canvas);
+}
+.customer :is(input, textarea, button, a) {
+  scroll-margin-block: 2rem 8rem;
+}
+.customer .field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+}
+.customer progress {
+  accent-color: var(--color-primary);
+  width: 100%;
+  height: 0.65rem;
+}
+.customer .document-preview {
+  width: 100%;
+  aspect-ratio: 1.6;
+  object-fit: contain;
+  background: var(--color-canvas);
+  border-radius: var(--radius-control);
+}
+.customer .steps {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.35rem;
+  font-size: clamp(0.75rem, 2vw, 0.875rem);
+  color: var(--color-muted);
+}
+.customer .steps li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  text-align: center;
+  gap: 0.4rem;
+}
+.customer .steps span {
+  display: grid;
+  place-items: center;
+  width: 1.85rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid var(--color-line);
+}
+.customer .steps .done span {
+  background: var(--color-mint);
+  color: var(--color-success);
+}
+.customer .steps [aria-current] {
+  font-weight: bold;
+  color: var(--color-deep);
+}
+.customer .steps [aria-current] span {
+  background: var(--color-deep);
+  color: var(--color-paper);
+}
+.customer .banner {
+  background: linear-gradient(115deg, var(--color-deep), var(--color-ink) 70%);
+}
+.customer .banner h1 {
+  font-size: clamp(1.7rem, 4vw, 2.4rem);
+}
+.services {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+.dock {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: var(--z-nav);
+  background: white;
+  display: flex;
+  justify-content: space-evenly;
+  box-shadow: var(--shadow-float);
+  padding: 0.5rem 0.2rem calc(0.5rem + env(safe-area-inset-bottom));
+}
+.dock a {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+  padding: 0.4rem;
+  border-radius: var(--radius-control);
+  flex: 1;
+}
+.dock a.active {
+  background: var(--color-mint);
+  color: var(--color-deep);
+  font-weight: bold;
+}
+@media (max-width: 39rem) {
+  .services .shortcut {
+    align-items: start;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.8rem;
+  }
+  .services .shortcut > :last-child {
+    display: none;
+  }
+  .services small {
+    font-size: 0.77rem;
+  }
+}
+@media (min-width: 40rem) {
+  .dock {
+    bottom: 1rem;
+    margin: auto;
+    max-width: 38rem;
+    border-radius: var(--radius-panel);
+    gap: 0.5rem;
+    padding: 0.5rem;
+  }
+  .dock a {
+    font-size: 0.875rem;
+  }
+}

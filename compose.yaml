@@ -1,0 +1,87 @@
+name: ry-bnpl
+x-api: &api
+  build:
+    context: .
+    dockerfile: infrastructure/docker/api.Dockerfile
+  environment:
+    DevelopmentAuth__Enabled: ${DEVELOPMENT_AUTH_ENABLED:-true}
+    DevelopmentAuth__KeyDirectory: /app/keys
+    Browser__CustomerOrigin: http://localhost:${CUSTOMER_PORT:-5173}
+    Browser__AdminOrigin: http://localhost:${BACKOFFICE_PORT:-5176}
+    Browser__MerchantOrigin: http://localhost:${MERCHANT_PORT:-5174}
+    Identity__Otp__MaxPerIp: ${OTP_MAX_PER_IP:-60}
+    Documents__MaxBytes: ${DOCUMENT_MAX_BYTES:-5242880}
+    ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+    ASPNETCORE_URLS: http://+:8080
+    ConnectionStrings__Postgres: Host=postgres;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD:?Run scripts/setup.sh first};GSS Encryption Mode=Disable
+    Cors__Origins: ${CORS_ORIGINS:-http://localhost:${CUSTOMER_PORT:-5173},http://localhost:${MERCHANT_PORT:-5174},http://localhost:${GATEWAY_PORT:-5175},http://localhost:${BACKOFFICE_PORT:-5176}}
+    Diagnostics__Enabled: ${DIAGNOSTICS_ENABLED:-false}
+    BusinessTimeZone: ${BUSINESS_TIME_ZONE:-Asia/Tehran}
+    Logging__LogLevel__Default: ${LOG_LEVEL:-Information}
+x-web: &web
+  build:
+    context: .
+    dockerfile: infrastructure/docker/web.Dockerfile
+  depends_on:
+    api: {condition: service_healthy}
+  healthcheck:
+    test: [CMD, node, -e, "fetch('http://127.0.0.1:5173').then(r=>process.exit(r.ok?0:1))"]
+    interval: 10s
+    timeout: 5s
+    retries: 12
+x-public: &public
+  VITE_API_URL: ${VITE_API_URL:-http://localhost:${API_PORT:-8080}}
+services:
+  postgres:
+    image: postgres:17@sha256:5c855ad7b85e68e48a62f34662853f38b57c1c1d80f3a927ab58034fd6d31c5e
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Missing password}
+    ports: ['127.0.0.1:${POSTGRES_PORT:-5432}:5432']
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 3s
+      retries: 30
+  redis:
+    image: redis:8-alpine@sha256:9d317178eceac8454a2284a9e6df2466b93c745529947f0cd42a0fa9609d7005
+    profiles: [redis]
+    ports: ['127.0.0.1:${REDIS_PORT:-6379}:6379']
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+  migrate:
+    <<: *api
+    command: ['--migrate']
+    depends_on:
+      postgres: {condition: service_healthy}
+  api:
+    <<: *api
+    volumes: [keyring:/app/keys]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    ports: ['127.0.0.1:${API_PORT:-8080}:8080']
+    healthcheck:
+      test: [CMD, bash, -ec, 'exec 3<>/dev/tcp/127.0.0.1/8080; printf "GET /health/ready HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3; read -r line <&3; [[ $$line == *" 200 "* ]]']
+      interval: 5s
+      timeout: 4s
+      retries: 24
+  customer:
+    <<: *web
+    environment: {<<: *public, APP: customer}
+    ports: ['127.0.0.1:${CUSTOMER_PORT:-5173}:5173']
+  merchant:
+    <<: *web
+    environment: {<<: *public, APP: merchant}
+    ports: ['127.0.0.1:${MERCHANT_PORT:-5174}:5173']
+  gateway:
+    <<: *web
+    environment: {<<: *public, APP: gateway}
+    ports: ['127.0.0.1:${GATEWAY_PORT:-5175}:5173']
+  backoffice:
+    <<: *web
+    environment: {<<: *public, APP: backoffice}
+    ports: ['127.0.0.1:${BACKOFFICE_PORT:-5176}:5173']
+volumes:
+  pgdata:
+  keyring:

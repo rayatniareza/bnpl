@@ -1,0 +1,23 @@
+{
+  "name": "@ry/merchant",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-router": "catalog:",
+    "lucide-react": "catalog:",
+    "@ry/api-client": "workspace:*",
+    "@ry/localization": "workspace:*",
+    "@tanstack/react-query": "catalog:",
+    "@hookform/resolvers": "5.2.2",
+    "react-hook-form": "7.71.2",
+    "zod": "catalog:",
+    "@ry/ui": "workspace:*",
+    "@ry/shell": "workspace:*"
+  }
+}

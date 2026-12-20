@@ -1,0 +1,86 @@
+using System.Transactions;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
+
+namespace RY.Api;
+
+internal static class BrowserSecurity
+{
+    public static TransactionScope Begin() => new(TransactionScopeOption.Required,
+        new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted, Timeout = TimeSpan.FromSeconds(60) },
+        TransactionScopeAsyncFlowOption.Enabled);
+
+    public static async Task ExecuteAsync(HttpContext http, RequestDelegate next)
+    {
+        var path = http.Request.Path;
+        var (scheme, defaultOrigin) = path switch
+        {
+            var p when p.StartsWithSegments("/api/v1/admin") || p.StartsWithSegments("/api/v1/auth/admin") => ("Admin", "http://localhost:5176"),
+            var p when p.StartsWithSegments("/api/v1/merchant") || p.StartsWithSegments("/api/v1/auth/merchant") => ("Merchant", "http://localhost:5174"),
+            var p when p.StartsWithSegments("/api/v1/customers") || p.StartsWithSegments("/api/v1/auth/customer") => ("Customer", "http://localhost:5173"),
+            _ => (null, null)
+        };
+        if (scheme is null)
+        {
+            await next(http);
+            return;
+        }
+
+        var endpoint = http.GetEndpoint();
+        if (endpoint is null)
+        {
+            await ApiErrors.Problem(404).ExecuteAsync(http);
+            return;
+        }
+        var config = http.RequestServices.GetRequiredService<IConfiguration>();
+        var allowed = config[$"Browser:{scheme}Origin"] ?? defaultOrigin;
+        if (!string.Equals(http.Request.Headers.Origin.ToString(), allowed, StringComparison.Ordinal))
+        {
+            await ApiErrors.Problem(403, "ORIGIN_DENIED").ExecuteAsync(http);
+            return;
+        }
+        if (endpoint.Metadata.GetMetadata<IAuthorizeData>() == null && endpoint.Metadata.GetMetadata<IAllowAnonymous>() == null)
+        {
+            await ApiErrors.Problem(403, "ACCESS_DENIED").ExecuteAsync(http);
+            return;
+        }
+
+        // Enlist sequential module contexts in one local Npgsql transaction. Never publish
+        // a cookie, document or success response until all writes, including audit, commit.
+        var original = http.Response.Body;
+        await using var pending = new MemoryStream();
+        try
+        {
+            http.Response.Body = pending;
+            using (var transaction = Begin())
+            {
+                var auth = await http.AuthenticateAsync(scheme);
+                if (auth.Succeeded) http.User = auth.Principal!;
+                if (!HttpMethods.IsGet(http.Request.Method) &&
+                    !await http.RequestServices.GetRequiredService<IAntiforgery>().IsRequestValidAsync(http))
+                {
+                    await ApiErrors.Problem(400, "CSRF_INVALID").ExecuteAsync(http);
+                }
+                else
+                {
+                    await next(http);
+                    // Expected denials may persist security events, lockouts and attempt counters.
+                    if (http.Response.StatusCode < 500) transaction.Complete();
+                }
+            }
+        }
+        catch
+        {
+            if (!http.Response.HasStarted)
+            {
+                http.Response.Headers.Remove("Set-Cookie");
+                http.Response.ContentLength = null;
+            }
+            throw;
+        }
+        finally { http.Response.Body = original; }
+        pending.Position = 0;
+        await pending.CopyToAsync(original, http.RequestAborted);
+    }
+}

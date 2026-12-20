@@ -1,0 +1,20 @@
+{
+  "name": "@ry/shell",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.tsx",
+    "./portal": "./portal.tsx",
+    "./style.css": "./style.css"
+  },
+  "dependencies": {
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-router": "catalog:",
+    "@tanstack/react-query": "catalog:",
+    "zustand": "5.0.11",
+    "lucide-react": "catalog:",
+    "@ry/ui": "workspace:*",
+    "@ry/api-client": "workspace:*"
+  }
+}

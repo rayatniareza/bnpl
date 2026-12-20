@@ -1,0 +1,295 @@
+@import '@ry/design-tokens';
+@source './';
+@layer base {
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    line-height: 1.75;
+    overflow-wrap: anywhere;
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: 700;
+    line-height: 1.55;
+  }
+  h1 {
+    font-size: clamp(1.35rem, 3vw, 1.8rem);
+  }
+  h2 {
+    font-size: 1.125rem;
+  }
+  p,
+  small,
+  caption {
+    color: var(--color-muted);
+  }
+  small {
+    font-size: 0.875rem;
+  }
+  button:not(:disabled),
+  select,
+  summary {
+    cursor: pointer;
+  }
+  button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: var(--focus);
+    outline-offset: 3px;
+  }
+  svg {
+    flex: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::after,
+    *::before {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+@layer components {
+  .stack {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+  .row,
+  .between,
+  .crumb,
+  .btn,
+  .badge,
+  .notice,
+  .choice {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    flex-wrap: wrap;
+  }
+  .between {
+    justify-content: space-between;
+  }
+  .crumb {
+    color: var(--color-muted);
+    font-size: 0.875rem;
+  }
+  .crumb a:hover {
+    text-decoration: underline;
+  }
+  .btn {
+    display: inline-flex;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius-control);
+    font-weight: 600;
+    transition: background 0.15s;
+  }
+  .btn.primary {
+    background: var(--color-primary);
+    color: white;
+  }
+  .btn.primary:hover {
+    background: var(--color-deep);
+  }
+  .btn.outline {
+    border: 1px solid var(--color-line);
+  }
+  .btn.ghost:hover,
+  .btn.outline:hover {
+    background: var(--color-mint);
+    color: var(--color-deep);
+  }
+  .btn.icon {
+    padding: 0.5rem;
+    width: 44px;
+  }
+  .btn.danger {
+    background: var(--color-danger);
+    color: white;
+  }
+  .panel,
+  .modal,
+  .popup {
+    background: var(--color-paper);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-panel);
+    padding: clamp(1rem, 3vw, 1.75rem);
+  }
+  .empty {
+    display: grid;
+    justify-items: center;
+    gap: 0.8rem;
+    text-align: center;
+    padding: clamp(1.5rem, 5vw, 4rem) 0;
+  }
+  .empty svg,
+  .tile {
+    padding: 0.8rem;
+    width: 3.25rem;
+    height: 3.25rem;
+    background: var(--color-mint);
+    color: var(--color-primary);
+    border-radius: var(--radius-panel);
+  }
+  .badge,
+  .notice {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    padding: 0.2rem 0.65rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    border-radius: 99px;
+    gap: 0.4rem;
+  }
+  .badge i {
+    width: 0.45rem;
+    height: 0.45rem;
+    background: currentColor;
+    border-radius: 50%;
+  }
+  .notice {
+    font-size: 0.95rem;
+    padding: 1rem;
+    border-radius: var(--radius-control);
+  }
+  .neutral {
+    color: var(--color-muted);
+    background: var(--color-canvas);
+  }
+  .success {
+    color: var(--color-success);
+    background: var(--color-mint);
+  }
+  .warning {
+    color: var(--color-warning);
+    background: var(--color-caution);
+  }
+  .danger {
+    color: var(--color-danger);
+    background: var(--color-danger-light);
+  }
+  .field {
+    display: grid;
+    gap: 0.4rem;
+    font-weight: 500;
+  }
+  .field :is(input, textarea, select) {
+    border-radius: var(--radius-control);
+    border: 1px solid var(--color-muted);
+    padding: 0.6rem;
+    min-width: 0;
+    background: white;
+  }
+  .field [aria-invalid='true'] {
+    border-color: var(--color-danger);
+  }
+  .field small {
+    color: var(--color-danger);
+  }
+  .choice {
+    min-height: 44px;
+  }
+  .choice input {
+    width: 1.25rem;
+    height: 1.25rem;
+    accent-color: var(--color-primary);
+  }
+  .choice [role='switch'] {
+    appearance: none;
+    background: var(--color-muted);
+    width: 2.5rem;
+    border-radius: 2rem;
+    padding: 0.2rem;
+  }
+  .choice [role='switch']::after {
+    content: '';
+    display: block;
+    background: white;
+    width: 0.85rem;
+    height: 0.85rem;
+    border-radius: 50%;
+  }
+  .choice [role='switch']:checked {
+    background: var(--color-primary);
+  }
+  .choice [role='switch']:checked::after {
+    margin-inline-start: auto;
+  }
+  .veil,
+  .modal {
+    position: fixed;
+    z-index: var(--z-modal);
+  }
+  .veil {
+    inset: 0;
+    background: color-mix(in srgb, var(--color-ink) 45%, transparent);
+  }
+  .modal {
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    width: min(28rem, 92vw);
+    max-height: 90dvh;
+    overflow: auto;
+    box-shadow: var(--shadow-float);
+  }
+  .modal.drawer {
+    inset: 0 0 0 auto;
+    translate: none;
+    border-radius: 0;
+    width: min(87vw, 19rem);
+    max-height: 100dvh;
+  }
+  .popup,
+  .toasts {
+    z-index: var(--z-popup);
+  }
+  .popup {
+    padding: 0.6rem;
+    box-shadow: var(--shadow-float);
+  }
+  .toasts {
+    position: fixed;
+    bottom: 1rem;
+    left: 1rem;
+  }
+  .menu-item,
+  [role='tab'] {
+    padding: 0.6rem 1rem;
+    cursor: pointer;
+    min-height: 44px;
+  }
+  .menu-item[data-highlighted],
+  [role='tab'][data-state='active'] {
+    color: var(--color-deep);
+    background: var(--color-mint);
+  }
+  [role='tabpanel'] {
+    padding: 1rem 0;
+  }
+  table {
+    width: 100%;
+    text-align: start;
+    font-size: 0.9rem;
+  }
+  caption {
+    text-align: start;
+    padding-bottom: 0.5rem;
+  }
+  th,
+  td {
+    text-align: start;
+    padding: 0.75rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+  th {
+    background: var(--color-canvas);
+  }
+}

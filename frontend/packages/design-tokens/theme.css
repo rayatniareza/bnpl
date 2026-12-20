@@ -1,0 +1,33 @@
+@import '@fontsource-variable/vazirmatn';
+@import 'tailwindcss';
+@theme {
+  --font-sans: 'Vazirmatn Variable', Tahoma, Arial, sans-serif;
+  --color-ink: #102941;
+  --color-muted: #52657a;
+  --color-line: #dce4ea;
+  --color-paper: #fff;
+  --color-canvas: #f4f7fa;
+  --color-primary: #0f766e;
+  --color-deep: #115e59;
+  --color-mint: #e2f6f1;
+  --color-accent: #41e0b5;
+  --color-danger: #ae2626;
+  --color-warning: #984309;
+  --color-success: #126540;
+  --color-caution: #fff5df;
+  --color-danger-light: #fff1f1;
+  --radius-panel: 1rem;
+  --radius-control: 0.625rem;
+  --shadow-panel: 0 4px 20px #10294108;
+  --shadow-float: 0 10px 40px #10294124;
+  --spacing: 0.25rem;
+  --text-body: 1rem;
+  --font-weight-bold: 700;
+  --breakpoint-portal: 60rem;
+}
+:root {
+  --z-nav: 10;
+  --z-modal: 50;
+  --z-popup: 60;
+  --focus: 3px solid #1488be;
+}

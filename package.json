@@ -1,0 +1,37 @@
+{
+  "name": "ry-bnpl",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.2",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p frontend",
+    "lint": "eslint frontend --max-warnings 0",
+    "format": "prettier --write frontend package.json pnpm-workspace.yaml",
+    "test": "vitest run --config frontend/vitest.config.ts",
+    "build": "pnpm -r --filter './frontend/apps/*' build",
+    "e2e": "playwright test -c frontend/playwright.config.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.60.0",
+    "@testing-library/react": "16.3.2",
+    "@testing-library/dom": "10.4.1",
+    "@testing-library/user-event": "14.6.1",
+    "@testing-library/jest-dom": "6.9.1",
+    "@types/node": "24.10.1",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "vite": "8.4.4",
+    "@vitejs/plugin-react": "6.0.1",
+    "@tailwindcss/vite": "4.3.0",
+    "tailwindcss": "4.3.0",
+    "typescript": "5.9.3",
+    "eslint": "9.39.2",
+    "prettier": "3.8.3",
+    "jsdom": "28.1.0",
+    "vitest": "4.1.5",
+    "@ry/eslint-config": "workspace:*",
+    "@ry/typescript-config": "workspace:*"
+  }
+}

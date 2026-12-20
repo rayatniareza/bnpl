@@ -1,0 +1,5 @@
+{
+  "name": "@ry/typescript-config",
+  "private": true,
+  "exports": "./base.json"
+}

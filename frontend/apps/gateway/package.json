@@ -1,0 +1,18 @@
+{
+  "name": "@ry/gateway",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-router": "catalog:",
+    "lucide-react": "catalog:",
+    "@ry/ui": "workspace:*",
+    "@ry/api-client": "workspace:*",
+    "@ry/shell": "workspace:*"
+  }
+}

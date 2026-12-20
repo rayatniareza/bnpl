@@ -1,0 +1,23 @@
+{
+  "name": "@ry/customer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@ry/api-client": "workspace:*",
+    "@ry/localization": "workspace:*",
+    "@tanstack/react-query": "catalog:",
+    "react-hook-form": "7.71.2",
+    "@hookform/resolvers": "5.2.2",
+    "zod": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-router": "catalog:",
+    "lucide-react": "catalog:",
+    "@ry/ui": "workspace:*",
+    "@ry/shell": "workspace:*"
+  }
+}

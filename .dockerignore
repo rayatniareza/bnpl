@@ -1,0 +1,12 @@
+**/.env*
+.git
+.dotnet
+**/node_modules
+**/bin
+**/obj
+**/dist
+**/TestResults
+artifacts
+**/*.log
+**/*.pem
+**/*.pfx

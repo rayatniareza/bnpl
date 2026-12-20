@@ -1,0 +1,127 @@
+using System.Diagnostics;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Antiforgery;
+using RY.Identity;
+using RY.Customers;
+using RY.Audit;
+using RY.Merchants;
+using RY.Organizations;
+using Microsoft.AspNetCore.RateLimiting;
+using Npgsql;
+using RY.Api;
+using RY.Api.Endpoints;
+
+var migrate = args.Contains("--migrate");
+var command = args.FirstOrDefault() is "--create-dev-admin" or "--dev-otp";
+var builder = WebApplication.CreateBuilder(command ? [] : args.Where(a => a != "--migrate").ToArray());
+var development = builder.Environment.IsDevelopment();
+var settings = FoundationSettings.Load(builder.Configuration, development);
+builder.AddTelemetry(settings.Level);
+builder.WebHost.ConfigureKestrel(server =>
+{
+    server.AddServerHeader = false;
+    server.Limits.MaxRequestBodySize = 6 * 1024 * 1024;
+});
+var services = builder.Services;
+services.AddHttpContextAccessor();
+var protection = services.AddDataProtection().SetApplicationName("RY.BNPL");
+if (development && builder.Configuration["DevelopmentAuth:KeyDirectory"] is { Length: > 0 } directory)
+    protection.PersistKeysToFileSystem(new DirectoryInfo(directory));
+services.AddAntiforgery(options =>
+{
+    options.HeaderName = "X-CSRF-TOKEN";
+    options.SuppressReadingTokenFromFormBody = true;
+    options.Cookie.Name = "ry.csrf";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Strict;
+    options.Cookie.SecurePolicy = development ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+});
+services.AddSingleton(TimeProvider.System);
+services.AddSingleton(settings.BusinessZone);
+services.AddSingleton<BusinessClock>();
+services.AddSingleton(_ => NpgsqlDataSource.Create(settings.Postgres));
+services.AddHealthChecks().AddCheck<PostgresHealth>("postgres", timeout: TimeSpan.FromSeconds(4));
+ModuleRegistry.Register(services, settings.Postgres);
+services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new MoneyConverter()));
+services.AddProblemDetails(options => options.CustomizeProblemDetails = ctx =>
+    ctx.ProblemDetails.Extensions["traceId"] = Activity.Current?.TraceId.ToString() ?? ctx.HttpContext.TraceIdentifier);
+services.AddCors(options => options.AddDefaultPolicy(policy => policy.WithOrigins(settings.Origins)
+    .WithMethods("GET", "POST", "PUT", "DELETE").AllowCredentials()
+    .WithHeaders("Content-Type", "X-Correlation-ID", "X-CSRF-TOKEN")
+    .WithExposedHeaders("X-Correlation-ID", "Retry-After")));
+services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = 429;
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx =>
+        RateLimitPartition.GetFixedWindowLimiter(ctx.Connection.RemoteIpAddress?.ToString() ?? "local",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(1) }));
+});
+if (settings.Diagnostics)
+{
+    services.AddEndpointsApiExplorer();
+    services.AddSwaggerGen(options => options.SwaggerDoc("v1", new()
+    {
+        Title = "RY BNPL", Version = "v1",
+        Description = "Operational and development APIs. Separate customer, merchant and admin HttpOnly cookies. " +
+            "Private requests require the matching application Origin. Before each mutation obtain the matching " +
+            "auth/{context}/csrf token and send X-CSRF-TOKEN. Browser testing uses the application origins, not Swagger."
+    }));
+}
+
+await using var app = builder.Build();
+if (command)
+{
+    Environment.ExitCode = await DeveloperCommands.RunAsync(app, args);
+    return;
+}
+if (migrate)
+{
+    await ModuleRegistry.MigrateAsync(app.Services, app.Environment, app.Lifetime.ApplicationStopping);
+    return;
+}
+if (!development) app.UseHsts();
+app.UseRouting();
+app.Use(Telemetry.Observe);
+app.Use(ApiErrors.Handle);
+app.UseStatusCodePages(ctx => ApiErrors.Problem(ctx.HttpContext.Response.StatusCode).ExecuteAsync(ctx.HttpContext));
+app.Use(async (context, next) =>
+{
+    context.Response.Headers.XContentTypeOptions = "nosniff";
+    context.Response.Headers.XFrameOptions = "DENY";
+    context.Response.Headers["Referrer-Policy"] = "no-referrer";
+    context.Response.Headers.CacheControl = "no-store";
+    if (!development && !context.Request.IsHttps)
+    {
+        await ApiErrors.Problem(400, "HTTPS_REQUIRED").ExecuteAsync(context);
+        return;
+    }
+    await next();
+});
+app.UseCors();
+app.UseRateLimiter();
+app.Use(BrowserSecurity.ExecuteAsync);
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseAntiforgery();
+if (settings.Diagnostics)
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+app.MapSystem(settings.Diagnostics);
+if (development && app.Configuration.GetValue<bool>("DevelopmentAuth:Enabled"))
+{
+    foreach (var scheme in new[] { "customer", "admin", "merchant" })
+        app.MapGet($"/api/v1/auth/{scheme}/csrf", (HttpContext http, IAntiforgery antiforgery) =>
+            new { token = antiforgery.GetAndStoreTokens(http).RequestToken })
+            .AllowAnonymous().WithTags("Authentication").WithDescription("Acquire a request token for the current browser context.");
+    IdentityModule.MapEndpoints(app);
+    CustomersModule.MapEndpoints(app);
+    AuditModule.MapEndpoints(app);
+    MerchantsModule.MapEndpoints(app);
+    OrganizationsModule.MapEndpoints(app);
+}
+await app.RunAsync();
+
+public partial class Program;

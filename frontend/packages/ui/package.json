@@ -1,0 +1,17 @@
+{
+  "name": "@ry/ui",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.tsx",
+    "./style.css": "./style.css"
+  },
+  "dependencies": {
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "lucide-react": "catalog:",
+    "radix-ui": "1.4.3",
+    "@ry/design-tokens": "workspace:*",
+    "@ry/localization": "workspace:*"
+  }
+}

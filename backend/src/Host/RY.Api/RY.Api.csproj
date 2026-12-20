@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="../../Modules/*/RY.*/*.csproj" />
+    <ProjectReference Include="../../BuildingBlocks/RY.SharedKernel/RY.SharedKernel.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="Serilog.AspNetCore" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
+    <PackageReference Include="Swashbuckle.AspNetCore" />
+    <InternalsVisibleTo Include="RY.UnitTests" />
+    <InternalsVisibleTo Include="RY.IntegrationTests" />
+  </ItemGroup>
+</Project>

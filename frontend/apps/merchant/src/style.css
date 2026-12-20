@@ -1,0 +1,20 @@
+.merchant-auth {
+  width: min(100% - 2rem, 34rem);
+  margin: clamp(1.25rem, 7vh, 5rem) auto;
+}
+
+.merchant-context {
+  flex-wrap: wrap;
+  gap: .75rem;
+  color: var(--color-secondary);
+}
+
+.merchant .details dd {
+  overflow-wrap: anywhere;
+}
+
+.merchant-document {
+  max-width: 100%;
+  max-height: 28rem;
+  object-fit: contain;
+}

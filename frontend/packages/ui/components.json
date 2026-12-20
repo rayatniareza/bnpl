@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "new-york",
+  "rsc": false,
+  "tsx": true,
+  "rtl": true,
+  "tailwind": { "config": "", "css": "style.css", "baseColor": "slate", "cssVariables": true },
+  "aliases": {
+    "components": "@ry/ui",
+    "ui": "@ry/ui",
+    "utils": "@ry/utilities",
+    "lib": "@ry/utilities",
+    "hooks": "@ry/ui/hooks"
+  },
+  "iconLibrary": "lucide"
+}

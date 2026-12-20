@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/BuildingBlocks/" />
+  <Folder Name="/src/Modules/" />
+  <Folder Name="/src/Modules/Audit/">
+    <Project Path="src/Modules/Audit/RY.Audit/RY.Audit.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Merchants/">
+    <Project Path="src/Modules/Merchants/RY.Merchants/RY.Merchants.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Organizations/">
+    <Project Path="src/Modules/Organizations/RY.Organizations/RY.Organizations.csproj" />
+  </Folder>
+  <Project Path="src/BuildingBlocks/RY.SharedKernel/RY.SharedKernel.csproj" />
+  <Project Path="src/Modules/Identity/RY.Identity/RY.Identity.csproj" />
+  <Project Path="src/Modules/Customers/RY.Customers/RY.Customers.csproj" />
+  <Project Path="src/Host/RY.Api/RY.Api.csproj" />
+  <Project Path="tests/RY.UnitTests/RY.UnitTests.csproj" />
+  <Project Path="tests/RY.ArchitectureTests/RY.ArchitectureTests.csproj" />
+  <Project Path="tests/RY.IntegrationTests/RY.IntegrationTests.csproj" />
+</Solution>

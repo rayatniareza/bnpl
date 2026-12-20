@@ -1,0 +1,22 @@
+{
+  "name": "@ry/backoffice",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@ry/api-client": "workspace:*",
+    "@ry/localization": "workspace:*",
+    "zod": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-router": "catalog:",
+    "lucide-react": "catalog:",
+    "@ry/ui": "workspace:*",
+    "@ry/shell": "workspace:*",
+    "react-hook-form": "7.71.2",
+    "@tanstack/react-query": "catalog:"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "@ry/utilities",
+  "private": true,
+  "type": "module",
+  "exports": "./index.ts"
+}

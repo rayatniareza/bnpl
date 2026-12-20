@@ -1,0 +1,9 @@
+# Engineering conventions
+
+The generator substitutes module and schema names in `scripts/module-template/*.in` and its subdirectories. Never copy a business module as the template. Run `bash scripts/test-generator.sh` to compile an isolated Inventory project without modifying the live solution.
+
+- Use nullable C#, file-scoped namespaces, PascalCase for types and public members, camelCase for locals. Group commands, validators, handlers and DTOs by feature under Application. Keep domain types internal. Map results to HTTP only in Presentation. Use FluentValidation for request shape and domain invariants for business validity.
+- Generate a new module with `./scripts/create-module.sh Merchants` when its phase opens. Review the project, host registration and migration configuration, update the catalog and add isolation tests. No shared entity types, global EF hooks or generic repositories. See [database conventions](../architecture/overview.md).
+- Use strict TypeScript with named types at boundaries, PascalCase React components, camelCase hooks and functions. Validate wire data before use; model states explicitly. Shared behavior belongs in a package only when multiple consumers need it. Keep product copy Persian and technical identifiers English.
+- Use stable error codes and Problem Details, with a trace identifier. No payloads, query secrets, tokens, national identifiers or payment details in logs. Correlation is not authorization. Prefer typed results for expected rejection. Never turn a network failure into a successful operation.
+- Pin backend package versions centrally and refresh locks with `dotnet restore backend/RY.slnx --force-evaluate`. Use exact pnpm versions and update the workspace lock with pnpm. Review licensing, vulnerability advisories and transitive diffs. Format with `dotnet format backend/RY.slnx` and `pnpm format`, review scope, then follow the [test strategy](../testing/testing-strategy.md).

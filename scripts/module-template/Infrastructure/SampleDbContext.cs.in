@@ -1,0 +1,10 @@
+using Microsoft.EntityFrameworkCore;
+using RY.Sample.Application;
+
+namespace RY.Sample.Infrastructure;
+
+internal sealed class SampleDbContext(DbContextOptions<SampleDbContext> options) : DbContext(options), ISampleStore
+{
+    protected override void OnModelCreating(ModelBuilder builder) => builder.HasDefaultSchema(SampleModule.Schema);
+    public Task InitializeAsync(CancellationToken token) => Database.MigrateAsync(token);
+}
