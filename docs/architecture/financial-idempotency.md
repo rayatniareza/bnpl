@@ -1,0 +1,7 @@
+# Financial idempotency
+
+The retry key identifies one logical command within a trusted source and operation. It is not a credential. The source business reference identifies the underlying business event independently of the attempt. A correlation ID identifies a particular execution for diagnostics. A journal UUID identifies one stored voucher; the human-readable sequence is not an access token.
+
+`ledger.idempotency` stores the committed journal and request fingerprint under a composite primary key. Compare the financially relevant command before returning an existing outcome, excluding per-attempt correlation. A changed amount, side, party or accounting date is not a retry. Return conflict for changed content. The partial unique posted event index also rejects the same source/event/reference posted under a different key. Full reversals have a separate uniqueness rule tied to the original journal.
+
+Backoffice submits `Idempotency-Key` on approval and reversal requests. Always authenticate and authorize before resolving the outcome. Do not let a user retrieve another operator's outcome by guessing a key. The client does not retry failed mutations automatically. If acknowledgement is lost, retain the original command and key; reconcile the journal and replay the identical authorized command, not a new event. Uncommitted records roll back with the posting. Never compensate an uncertain outcome without checking durable state.

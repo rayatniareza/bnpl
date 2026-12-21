@@ -1,10 +1,13 @@
 using System.Data.Common;
 using System.Diagnostics;
+using System.Transactions;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Microsoft.AspNetCore.WebUtilities;
 using RY.SharedKernel;
+using RY.Ledger.Contracts;
+using RY.Credit.Contracts;
 
 namespace RY.Api;
 
@@ -47,6 +50,11 @@ internal static class ApiErrors
                     .GroupBy(e => e.PropertyName).ToDictionary(g => g.Key, _ => new[] { "Invalid value." })),
                 BadHttpRequestException bad => Problem(bad.StatusCode),
                 UnauthorizedAccessException => Problem(403),
+                LedgerException ledger => Problem(ledger.Status, ledger.Code),
+                CreditOperationException credit => Problem(credit.Status, credit.Code),
+                CreditApplicationException application => Problem(application.Status, application.Code),
+                TransactionInDoubtException => Problem(503, "COMMIT_OUTCOME_UNKNOWN"),
+                TransactionAbortedException => Problem(409, "TRANSACTION_ABORTED"),
                 DbUpdateConcurrencyException => Problem(409, "CONCURRENCY_CONFLICT"),
                 DbUpdateException { InnerException: PostgresException { SqlState: "23505" } } => Problem(409, "DUPLICATE_RECORD"),
                 PostgresException { SqlState: "40001" or "40P01" } => Problem(409, "CONCURRENCY_CONFLICT"),

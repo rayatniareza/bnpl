@@ -5,6 +5,8 @@ namespace RY.Merchants.Application;
 
 internal sealed class MerchantQueries(IMerchantsStore store) : IMerchantQueries
 {
+    public Task LockForCreditEligibilityAsync(Guid merchantId, CancellationToken ct) =>
+        store.LockAsync(merchantId.ToString("D"), ct);
     public async Task<MerchantSummary?> GetMerchantSummary(Guid merchantId, CancellationToken ct) =>
         await store.FindAsync(merchantId, ct) is { } m ? new(m.Id, m.MerchantNumber, m.Profile.DisplayName, m.Profile.MerchantType.ToString(),
             m.Profile.BusinessChannel.ToString(), m.Profile.BusinessCategoryId) : null;

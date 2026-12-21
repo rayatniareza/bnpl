@@ -5,7 +5,7 @@
 namespace RY.Identity.Infrastructure.Migrations
 {
     /// <inheritdoc />
-    public partial class MerchantAuthentication : Migration
+    internal partial class MerchantAuthentication : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)

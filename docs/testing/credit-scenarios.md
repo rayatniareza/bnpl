@@ -1,0 +1,5 @@
+# Credit verification
+
+Run the complete gate with `PLAYWRIGHT_CHANNEL=chrome ./scripts/test.sh`. Focused PostgreSQL tests use real isolated databases and controlled facts, clock and verification adapters. They exercise revolving and non-revolving limits, insufficient capacity, concurrent duplicate and independent reservations, competing terminal reservation transitions, duplicate restoration, restart expiry, rollback and lost-acknowledgement replay. The Ledger snapshot assertion checks that routine credit capacity operations make no accounting changes.
+
+Run `PLAYWRIGHT_CHANNEL=chrome pnpm e2e credit.spec.ts` for the live browser scenarios: personal and corporate approvals, KYC blocker, rejection confidentiality, dual-control limit changes, freeze and reactivation, and product version history. Browser evidence is in `artifacts/screenshots/RY-BNPL-005/`. The isolated suite does not yet directly exercise every requested corporate exposure race or freeze/limit race. See the [report](../reports/RY-BNPL-005-report.md) for actual results.

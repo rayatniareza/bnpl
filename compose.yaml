@@ -19,6 +19,7 @@ x-api: &api
     BusinessTimeZone: ${BUSINESS_TIME_ZONE:-Asia/Tehran}
     Logging__LogLevel__Default: ${LOG_LEVEL:-Information}
 x-web: &web
+  init: true
   build:
     context: .
     dockerfile: infrastructure/docker/web.Dockerfile

@@ -10,6 +10,8 @@ public interface IOrganizationQueries
     Task<EmployeeMembershipStatus?> GetEmployeeMembershipStatus(Guid organizationId, Guid membershipId, CancellationToken ct);
     Task<OrganizationContractSnapshot?> GetApplicableOrganizationContract(Guid organizationId, DateOnly effectiveOn, CancellationToken ct);
     Task<ImmutableArray<EligibleProgramConfiguration>> GetEligibleProgramConfigurations(Guid organizationId, Guid customerId, DateOnly effectiveOn, CancellationToken ct);
+    /// <summary>Serializes a current-eligibility decision with organization, agreement, program and membership changes in an ambient local transaction.</summary>
+    Task LockForCreditEligibilityAsync(Guid organizationId, CancellationToken ct);
 }
 
 public sealed record OrganizationSummary(Guid OrganizationId, string OrganizationNumber, string DisplayName);

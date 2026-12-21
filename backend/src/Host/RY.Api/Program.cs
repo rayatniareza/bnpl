@@ -7,6 +7,10 @@ using RY.Customers;
 using RY.Audit;
 using RY.Merchants;
 using RY.Organizations;
+using RY.Ledger;
+using RY.Products;
+using RY.Risk;
+using RY.Credit;
 using Microsoft.AspNetCore.RateLimiting;
 using Npgsql;
 using RY.Api;
@@ -48,25 +52,32 @@ services.AddProblemDetails(options => options.CustomizeProblemDetails = ctx =>
     ctx.ProblemDetails.Extensions["traceId"] = Activity.Current?.TraceId.ToString() ?? ctx.HttpContext.TraceIdentifier);
 services.AddCors(options => options.AddDefaultPolicy(policy => policy.WithOrigins(settings.Origins)
     .WithMethods("GET", "POST", "PUT", "DELETE").AllowCredentials()
-    .WithHeaders("Content-Type", "X-Correlation-ID", "X-CSRF-TOKEN")
+    .WithHeaders("Content-Type", "X-Correlation-ID", "X-CSRF-TOKEN", "Idempotency-Key")
     .WithExposedHeaders("X-Correlation-ID", "Retry-After")));
 services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = 429;
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx =>
-        RateLimitPartition.GetFixedWindowLimiter(ctx.Connection.RemoteIpAddress?.ToString() ?? "local",
+        RateLimitPartition.GetFixedWindowLimiter(
+            ctx.User.Identity?.IsAuthenticated == true && ctx.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value is { } actor
+                ? $"operator:{actor}:{HttpMethods.IsGet(ctx.Request.Method)}"
+                : $"anonymous:{ctx.Connection.RemoteIpAddress}",
             _ => new FixedWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(1) }));
 });
 if (settings.Diagnostics)
 {
     services.AddEndpointsApiExplorer();
-    services.AddSwaggerGen(options => options.SwaggerDoc("v1", new()
+    services.AddSwaggerGen(options =>
     {
-        Title = "RY BNPL", Version = "v1",
-        Description = "Operational and development APIs. Separate customer, merchant and admin HttpOnly cookies. " +
-            "Private requests require the matching application Origin. Before each mutation obtain the matching " +
-            "auth/{context}/csrf token and send X-CSRF-TOKEN. Browser testing uses the application origins, not Swagger."
-    }));
+        options.CustomSchemaIds(SchemaId);
+        options.SwaggerDoc("v1", new()
+        {
+            Title = "RY BNPL", Version = "v1",
+            Description = "Operational and development APIs. Separate customer, merchant and admin HttpOnly cookies. " +
+                "Private requests require the matching application Origin. Before each mutation obtain the matching " +
+                "auth/{context}/csrf token and send X-CSRF-TOKEN. Browser testing uses the application origins, not Swagger."
+        });
+    });
 }
 
 await using var app = builder.Build();
@@ -99,9 +110,9 @@ app.Use(async (context, next) =>
     await next();
 });
 app.UseCors();
-app.UseRateLimiter();
 app.Use(BrowserSecurity.ExecuteAsync);
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 app.UseAntiforgery();
 if (settings.Diagnostics)
@@ -121,7 +132,19 @@ if (development && app.Configuration.GetValue<bool>("DevelopmentAuth:Enabled"))
     AuditModule.MapEndpoints(app);
     MerchantsModule.MapEndpoints(app);
     OrganizationsModule.MapEndpoints(app);
+    LedgerModule.MapEndpoints(app);
+    ProductsModule.MapEndpoints(app);
+    RiskModule.MapEndpoints(app);
+    CreditModule.MapEndpoints(app);
 }
 await app.RunAsync();
+
+static string SchemaId(Type type)
+{
+    if (type.IsArray) return SchemaId(type.GetElementType()!) + ".Array";
+    var definition = type.IsGenericType ? type.GetGenericTypeDefinition() : type;
+    var name = (definition.FullName ?? definition.Name).Replace('+', '.').Replace('`', '_');
+    return type.IsGenericType ? name + "." + string.Join(".", type.GetGenericArguments().Select(SchemaId)) : name;
+}
 
 public partial class Program;

@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace RY.Merchants.Infrastructure.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialMerchantManagement : Migration
+    internal partial class InitialMerchantManagement : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)

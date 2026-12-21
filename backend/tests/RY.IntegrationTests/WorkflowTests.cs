@@ -26,6 +26,8 @@ public sealed partial class WorkflowTests(PostgresFixture database) : IAsyncLife
     private const string Mobile = "09120000001";
     private readonly Clock clock = new();
     private Factory api = null!;
+    private readonly string scenario = $"scenario_{Guid.NewGuid():N}";
+    private string? scenarioConnection;
 
     private sealed class Clock : TimeProvider
     {
@@ -48,16 +50,27 @@ public sealed partial class WorkflowTests(PostgresFixture database) : IAsyncLife
     public async Task InitializeAsync()
     {
         // Isolate rate counters, uniqueness constraints and the last-super-admin invariant.
-        var db = new NpgsqlConnectionStringBuilder(database.Connection) { Database = $"scenario_{Guid.NewGuid():N}" };
+        var db = new NpgsqlConnectionStringBuilder(database.Connection) { Database = scenario };
         await using var connection = new NpgsqlConnection(database.Connection);
         await connection.OpenAsync();
         await using var create = new NpgsqlCommand($"CREATE DATABASE {db.Database}", connection);
         await create.ExecuteNonQueryAsync();
+        scenarioConnection = db.ConnectionString;
         api = new Factory(db.ConnectionString, clock);
         await ModuleRegistry.MigrateAsync(api.Services, api.Services.GetRequiredService<IHostEnvironment>(), default);
     }
 
-    public Task DisposeAsync() => api.DisposeAsync().AsTask();
+    public async Task DisposeAsync()
+    {
+        if (api is not null) await api.DisposeAsync();
+        if (scenarioConnection is null) return;
+        await using var pool = new NpgsqlConnection(scenarioConnection);
+        NpgsqlConnection.ClearPool(pool);
+        await using var connection = new NpgsqlConnection(database.Connection);
+        await connection.OpenAsync();
+        await using var drop = new NpgsqlCommand($"DROP DATABASE {scenario} WITH (FORCE)", connection);
+        await drop.ExecuteNonQueryAsync();
+    }
 
     [Fact]
     public async Task Concurrent_provisioners_share_one_durable_identity_link()

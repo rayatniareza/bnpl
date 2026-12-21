@@ -33,6 +33,7 @@ type Options = {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH'
   body?: unknown
   csrf?: string
+  idempotencyKey?: string
 }
 export function createClient(
   baseUrl = 'http://localhost:8080',
@@ -44,7 +45,7 @@ export function createClient(
   async function request<T>(
     path: string,
     schema: z.ZodType<T>,
-    { signal, timeout = 8000, method = 'GET', body, csrf }: Options = {},
+    { signal, timeout = 8000, method = 'GET', body, csrf, idempotencyKey }: Options = {},
   ) {
     const url = new URL(path, origin)
     if (url.origin !== origin.origin) throw new Error('Invalid API path')
@@ -56,6 +57,7 @@ export function createClient(
     })
     if (body !== undefined) headers.set('Content-Type', 'application/json')
     if (csrf) headers.set('X-CSRF-TOKEN', csrf)
+    if (idempotencyKey) headers.set('Idempotency-Key', idempotencyKey)
     const serialized = JSON.stringify(body)
     try {
       const response = await fetch(url, {
@@ -136,6 +138,7 @@ export function createSessionClient(
     path: string,
     body?: unknown,
     signal?: AbortSignal,
+    idempotencyKey?: string,
   ): Promise<T> {
     endpoint(path)
     try {
@@ -145,6 +148,7 @@ export function createSessionClient(
         signal,
         body,
         csrf,
+        idempotencyKey,
         timeout: 30000,
       })) as T
     } catch (error) {
@@ -155,7 +159,8 @@ export function createSessionClient(
   }
   return {
     get: <T>(path: string, signal?: AbortSignal) => send<T>('GET', path, undefined, signal),
-    post: <T>(path: string, body?: unknown) => send<T>('POST', path, body),
+    post: <T>(path: string, body?: unknown, idempotencyKey?: string) =>
+      send<T>('POST', path, body, undefined, idempotencyKey),
     put: <T>(path: string, body: unknown) => send<T>('PUT', path, body),
     delete: <T = void>(path: string) => send<T>('DELETE', path),
     async blob(path: string, signal?: AbortSignal) {

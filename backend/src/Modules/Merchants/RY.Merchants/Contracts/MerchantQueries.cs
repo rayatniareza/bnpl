@@ -2,6 +2,8 @@ namespace RY.Merchants.Contracts;
 
 public interface IMerchantQueries
 {
+    /// <summary>Holds the merchant mutation guard until the caller's ambient transaction completes.</summary>
+    Task LockForCreditEligibilityAsync(Guid merchantId, CancellationToken ct = default);
     Task<MerchantSummary?> GetMerchantSummary(Guid merchantId, CancellationToken ct = default);
     Task<MerchantOperationalStatus?> GetMerchantOperationalStatus(Guid merchantId, DateOnly businessDate, CancellationToken ct = default);
     Task<MerchantBranchStatus?> GetBranchStatus(Guid merchantId, Guid branchId, DateOnly businessDate, CancellationToken ct = default);

@@ -25,6 +25,7 @@ public static class CustomersModule
         services.AddScoped<IDocumentStorage, PostgresDocumentStorage>();
         services.AddScoped<ICustomerProvisioner, Provisioner>();
         services.AddScoped<IVerifiedCustomerLookup, VerifiedCustomerLookup>();
+        services.AddScoped<ICustomerCreditLookup, VerifiedCustomerLookup>();
         services.AddScoped<CustomerService>();
         services.AddScoped(sp =>
         {

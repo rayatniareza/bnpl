@@ -5,8 +5,26 @@ using RY.Customers.Domain;
 
 namespace RY.Customers.Infrastructure;
 
-internal sealed class VerifiedCustomerLookup(CustomersDbContext db) : IVerifiedCustomerLookup
+internal sealed class VerifiedCustomerLookup(CustomersDbContext db) : IVerifiedCustomerLookup, ICustomerCreditLookup
 {
+    private static IQueryable<CustomerCreditProfile> CreditProfile(IQueryable<Customer> query) => query.Select(x =>
+        new CustomerCreditProfile(x.Id, x.CustomerNumber, x.Person.FirstName, x.Person.LastName, x.Status.ToString(),
+            x.KycStatus.ToString(), x.KycStatus == Verification.Approved && x.VerifiedNationalId != null));
+
+    public Task<CustomerCreditProfile?> GetForIdentityAsync(Guid identityId, CancellationToken ct) =>
+        CreditProfile(db.Set<Customer>().AsNoTracking().Where(x => x.IdentityId == identityId)).SingleOrDefaultAsync(ct);
+
+    public async Task<CustomerCreditProfile?> GetForCustomerAsync(Guid customerId, bool lockCurrent, CancellationToken ct)
+    {
+        if (lockCurrent)
+        {
+            if (Transaction.Current is null) throw new InvalidOperationException("Credit eligibility requires a local transaction.");
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT id FROM customers.customers WHERE id = {customerId} FOR SHARE", ct);
+        }
+        return await CreditProfile(db.Set<Customer>().AsNoTracking().Where(x => x.Id == customerId)).SingleOrDefaultAsync(ct);
+    }
+
     private IQueryable<Customer> Verified => db.Set<Customer>().AsNoTracking().Where(x =>
         x.Status == AccountStatus.Active && x.KycStatus == Verification.Approved && x.VerifiedNationalId != null);
 

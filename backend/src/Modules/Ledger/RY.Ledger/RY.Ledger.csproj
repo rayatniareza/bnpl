@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <InternalsVisibleTo Include="RY.UnitTests" />
+    <InternalsVisibleTo Include="RY.IntegrationTests" />
+    <EmbeddedResource Include="Infrastructure/Migrations/sql/*.sql" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../../Audit/RY.Audit/RY.Audit.csproj" />
+    <PackageReference Include="DocumentFormat.OpenXml" />
+    <ProjectReference Include="../../../BuildingBlocks/RY.SharedKernel/RY.SharedKernel.csproj" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+  </ItemGroup>
+</Project>

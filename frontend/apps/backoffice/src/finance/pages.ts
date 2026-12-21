@@ -1,0 +1,15 @@
+export const financePages = [
+  ['', 'داشبورد مالی', 'reports.read'],
+  ['accounts', 'کدینگ حساب‌ها', 'accounts.read'],
+  ['parties', 'حساب‌های تفصیلی', 'parties.read'],
+  ['journals', 'اسناد حسابداری', 'journals.read'],
+  ['journals/new', 'سند حسابداری جدید', 'journals.create'],
+  ['queue', 'اسناد در انتظار تأیید', 'journals.read'],
+  ['general-ledger', 'دفتر کل', 'reports.read'],
+  ['party-statement', 'گردش حساب تفصیلی', 'reports.read'],
+  ['trial-balance', 'تراز آزمایشی', 'reports.read'],
+  ['periods', 'دوره‌های مالی', 'periods.read'],
+  ['journal-report', 'فهرست اسناد قطعی', 'reports.read'],
+  ['reversals', 'اسناد برگشتی', 'reports.read'],
+  ['integrity', 'کنترل یکپارچگی مالی', 'integrity.read'],
+] as const

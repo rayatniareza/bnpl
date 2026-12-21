@@ -1,0 +1,75 @@
+.finance,
+.finance fieldset,
+.finance .stack,
+.fin-line > *,
+.fin-pick,
+.finance .bo-fields > * {
+  min-width: 0;
+}
+.finance .between {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.finance .between > *,
+.finance select,
+.fin-pick select {
+  max-width: 100%;
+  min-width: 0;
+}
+.finance bdi,
+.finance summary,
+.finance span {
+  overflow-wrap: anywhere;
+}
+.fin-link {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.fin-line {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  align-items: end;
+  gap: 1rem;
+}
+.fin-pick {
+  display: grid;
+  gap: 0.5rem;
+}
+.fin-amount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  direction: rtl;
+}
+.fin-totals {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--color-line);
+  border-inline-start: 4px solid var(--color-primary);
+  border-radius: 0.75rem;
+}
+.fin-totals > * {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+.fin-tree details {
+  border-inline-start: 1px solid var(--color-line);
+  padding-inline-start: clamp(0.3rem, 1.5vw, 1.25rem);
+}
+.fin-tree summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--color-primary);
+  padding-block: 0.75rem;
+}
+.fin-tree .between {
+  border-block-end: 1px solid var(--color-line);
+  padding-block: 0.5rem;
+}
+.finance td .fin-amount {
+  white-space: nowrap;
+}

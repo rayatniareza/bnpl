@@ -1,0 +1,7 @@
+# Credit exposure
+
+All amounts are exact IRR. Raw revolving capacity is limit minus outstanding principal, active reservations and blocks. Non-revolving capacity uses cumulative drawn capacity instead of outstanding principal. A verified principal repayment reduces outstanding exposure but does not restore non-revolving draw capacity. An actual draw reversal can restore it. A frozen facility keeps its recorded position and has zero spendable capacity.
+
+An employee ceiling limits the facility commitment. A configured customer aggregate ceiling limits allocated commitments. Corporate program and agreement ceilings constrain outstanding principal plus reserved exposure across employees, not the sum of all approved limits. A display of one facility's capacity is not a promise that a checkout against a shared ceiling will succeed. Acquisition must revalidate the current product, customer, membership, merchant and exposure inside the mutation transaction.
+
+Use the owning modules' guard contracts for mutable eligibility facts, then Credit's scoped database locks. Do not copy Ledger's global advisory lock. Never skip organization and program serialization for corporate reservations. Config changes that put existing exposure above a ceiling do not erase it or retroactively cancel valid postings; deny new exposure until it fits. The movement journal proves changes to operational capacity, not accounting entries or customer debt.

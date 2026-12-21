@@ -54,7 +54,8 @@ function cli(script: string, argument: string, input?: string) {
     timeout: 90000,
     stdio: ['pipe', 'pipe', 'ignore'],
   })
-  if (result.status !== 0) throw new Error(`Development CLI failed: ${script}`)
+  if (result.status !== 0)
+    throw new Error(`Development CLI failed: ${script} (${result.error?.message.includes('ETIMEDOUT') ? 'timed out' : result.status ?? result.signal ?? 'unavailable'})`)
   return result.stdout.trim()
 }
 

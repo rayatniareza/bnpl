@@ -387,6 +387,20 @@
           "RY.SharedKernel": "[0.1.0, )"
         }
       },
+      "ry.credit": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
+          "RY.Audit": "[0.1.0, )",
+          "RY.Customers": "[0.1.0, )",
+          "RY.Merchants": "[0.1.0, )",
+          "RY.Organizations": "[0.1.0, )",
+          "RY.Products": "[0.1.0, )",
+          "RY.Risk": "[0.1.0, )",
+          "RY.SharedKernel": "[0.1.0, )"
+        }
+      },
       "ry.customers": {
         "type": "Project",
         "dependencies": {
@@ -416,6 +430,16 @@
           "RY.SharedKernel": "[0.1.0, )"
         }
       },
+      "ry.ledger": {
+        "type": "Project",
+        "dependencies": {
+          "DocumentFormat.OpenXml": "[3.5.1, )",
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
+          "RY.Audit": "[0.1.0, )",
+          "RY.SharedKernel": "[0.1.0, )"
+        }
+      },
       "ry.merchants": {
         "type": "Project",
         "dependencies": {
@@ -435,6 +459,25 @@
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "RY.Audit": "[0.1.0, )",
           "RY.Customers": "[0.1.0, )",
+          "RY.SharedKernel": "[0.1.0, )"
+        }
+      },
+      "ry.products": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
+          "RY.Audit": "[0.1.0, )",
+          "RY.Risk": "[0.1.0, )",
+          "RY.SharedKernel": "[0.1.0, )"
+        }
+      },
+      "ry.risk": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
+          "RY.Audit": "[0.1.0, )",
           "RY.SharedKernel": "[0.1.0, )"
         }
       },

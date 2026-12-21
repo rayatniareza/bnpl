@@ -68,8 +68,8 @@ export function branchData(isMainBranch: boolean) {
 }
 
 function accountData() {
-  const body = `0000000000${identifier().slice(0, 10)}0000`
-  // Iran's IBAN check digits over a synthetic 24-digit BBAN, not a bank fixture.
+  const body = `00000000${identifier().slice(0, 10)}0000`
+  // Iran's IBAN check digits over a synthetic 22-digit BBAN, not a bank fixture.
   const check = (98n - (BigInt(`${body}182700`) % 97n)).toString().padStart(2, '0')
   return {
     accountHolderName: 'دارنده آزمایشی',
@@ -96,11 +96,11 @@ export async function provision(
 
 // The original responsive smoke tests only need a scoped session, not an operational terminal.
 let smokeAccount: Account | undefined
-export async function openMerchantSmoke(page: Page) {
+export async function openMerchantSmoke(page: Page, authenticatedOffice?: Page) {
   if (!smokeAccount) {
-    const office = await page.context().newPage()
+    const office = authenticatedOffice ?? (await page.context().newPage())
     try {
-      await adminLogin(office)
+      if (!authenticatedOffice) await adminLogin(office)
       const businessCategory = await category(office)
       const profile = await adminPost<Merchant>(
         office,
@@ -112,7 +112,7 @@ export async function openMerchantSmoke(page: Page) {
       await merchantLogin(page, user, true)
       smokeAccount = user
     } finally {
-      await office.close()
+      if (!authenticatedOffice) await office.close()
     }
   } else {
     await merchantLogin(page, smokeAccount)
@@ -128,14 +128,26 @@ export async function onboardMerchant(office: Page, screenshots = false) {
   await office.goto(`${admin}/merchants/${created.id}`)
   await expect(office.getByText(created.displayName, { exact: true }).first()).toBeVisible()
   await tab(office, 'اطلاعات کسب‌وکار')
+  const editable = Object.fromEntries(
+    Object.entries(values).filter(
+      ([name]) =>
+        ![
+          'nationalIdentifier',
+          'registrationNumber',
+          'economicCode',
+          'representativeMobile',
+        ].includes(name),
+    ),
+  )
   const completed = await create<Merchant>(
     office,
     'merchant-edit',
     base,
     {
-      ...values,
+      ...editable,
       email: 'merchant@example.invalid',
       website: 'https://merchant.example.invalid',
+      reason: developmentReason,
     },
     { method: 'PUT' },
   )

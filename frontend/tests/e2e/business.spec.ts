@@ -310,14 +310,29 @@ test('003 F: suspension and termination preserve independent records across API 
   ])
   expect(memberships[0]).not.toHaveProperty('configuredCeilingRial')
   await page.goto(`${customer}/credit`)
-  await expect(page.getByText(/در دست توسعه است/)).toBeVisible()
+  await expect(page.getByText('هنوز خط اعتباری ندارید')).toBeVisible()
+  await expect(page.locator('[data-testid^="credit-facility-"]')).toHaveCount(0)
   await portal.goto(`${merchant}/settlement`)
   await expect(portal.getByText(/در دست توسعه است/)).toBeVisible()
 
   const original = await (await get(office, record.documentPath)).body()
   expect(original.length).toBeGreaterThan(0)
+  const employeePath = `${org.base}/employees/${employee.id}`
+  const persistedEmployee = await (await get(office, employeePath)).json()
+  expect(persistedEmployee).toMatchObject({
+    id: terminated.id,
+    version: terminated.version,
+    membershipStatus: 'Terminated',
+  })
+  // Keep the browser tabs idle during intentional downtime to avoid background polling errors.
+  await Promise.all([page, office, portal].map((tab) => tab.goto('about:blank')))
   await restartApi(request)
   await awaitPrivateApi(context.request, admin, record.base)
+  await Promise.all([
+    page.goto(`${customer}/credit`),
+    office.goto(`${admin}/merchants/${record.profile.id}`),
+    portal.goto(`${merchant}/settlement`),
+  ])
   expect(await (await get(office, record.base)).json()).toMatchObject({
     id: record.profile.id,
     status: 'Active',
@@ -326,9 +341,7 @@ test('003 F: suspension and termination preserve independent records across API 
     id: org.organization.id,
     status: 'Active',
   })
-  expect(await (await get(office, `${org.base}/employees/${employee.id}`)).json()).toEqual(
-    terminated,
-  )
+  expect(await (await get(office, employeePath)).json()).toEqual(persistedEmployee)
   expect((await (await get(office, record.documentPath)).body()).equals(original)).toBe(true)
   expect(await profile(page)).toEqual(before)
 })
@@ -345,7 +358,7 @@ test('003 G: Customer, Backoffice and Merchant sessions coexist and logout is is
   await expect(portal.getByTestId('merchant-username')).toBeVisible()
   await get(portal, '/auth/merchant/me', 401)
   await adminLogin(office)
-  await openMerchantSmoke(portal)
+  await openMerchantSmoke(portal, office)
   const contexts: [Page, string][] = [
     [page, 'customer'],
     [office, 'admin'],

@@ -3,6 +3,10 @@ using RY.Audit;
 using RY.Identity;
 using RY.Merchants;
 using RY.Organizations;
+using RY.Ledger;
+using RY.Products;
+using RY.Risk;
+using RY.Credit;
 
 namespace RY.Api;
 
@@ -12,8 +16,8 @@ internal static class ModuleRegistry
 {
     private static readonly string[] Planned =
     [
-        "Products", "Credit", "Risk", "Orders", "Payments",
-        "Lending", "Ledger", "Settlement", "Treasury", "Reconciliation", "Collections",
+        "Orders", "Payments",
+        "Lending", "Settlement", "Treasury", "Reconciliation", "Collections",
         "Notifications", "Reporting"
     ];
 
@@ -24,6 +28,10 @@ internal static class ModuleRegistry
         new("Audit", AuditModule.Schema, "Foundation"),
         new("Merchants", MerchantsModule.Schema, "Foundation"),
         new("Organizations", OrganizationsModule.Schema, "Foundation"),
+        new("Ledger", LedgerModule.Schema, "Foundation"),
+        new("Products", ProductsModule.Schema, "Foundation"),
+        new("Risk", RiskModule.Schema, "Foundation"),
+        new("Credit", CreditModule.Schema, "Foundation"),
         .. Planned.Select(name => new ModuleInfo(name, name.ToLowerInvariant(), "Planned"))
     ];
 
@@ -34,6 +42,10 @@ internal static class ModuleRegistry
         CustomersModule.Register(services, postgres);
         MerchantsModule.Register(services, postgres);
         OrganizationsModule.Register(services, postgres);
+        LedgerModule.Register(services, postgres);
+        ProductsModule.Register(services, postgres);
+        RiskModule.Register(services, postgres);
+        CreditModule.Register(services, postgres);
     }
 
     public static async Task MigrateAsync(IServiceProvider provider, IHostEnvironment environment, CancellationToken token)
@@ -46,5 +58,9 @@ internal static class ModuleRegistry
         await CustomersModule.MigrateAsync(scope.ServiceProvider, token);
         await MerchantsModule.MigrateAsync(scope.ServiceProvider, token);
         await OrganizationsModule.MigrateAsync(scope.ServiceProvider, token);
+        await LedgerModule.MigrateAsync(scope.ServiceProvider, token);
+        await ProductsModule.MigrateAsync(scope.ServiceProvider, token);
+        await RiskModule.MigrateAsync(scope.ServiceProvider, token);
+        await CreditModule.MigrateAsync(scope.ServiceProvider, token);
     }
 }

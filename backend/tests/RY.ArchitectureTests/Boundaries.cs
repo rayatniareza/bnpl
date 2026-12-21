@@ -13,7 +13,7 @@ public class Boundaries
         .Where(path => !Path.GetFileName(path).Contains("Tests"))
         .Select(Assembly.LoadFrom).Except([Host, Kernel, Images]).ToArray();
     private static readonly string[] ImplementedModules =
-        ["RY.Identity", "RY.Customers", "RY.Audit", "RY.Merchants", "RY.Organizations"];
+        ["RY.Identity", "RY.Customers", "RY.Audit", "RY.Merchants", "RY.Organizations", "RY.Ledger", "RY.Products", "RY.Risk", "RY.Credit"];
 
     private static void Forbid(Assembly assembly, string source, params string[] forbidden)
     {
@@ -55,6 +55,10 @@ public class Boundaries
                 "RY.Customers" => ["RY.Identity", "RY.Audit", "RY.DocumentImages"],
                 "RY.Merchants" => ["RY.Identity", "RY.Audit", "RY.DocumentImages"],
                 "RY.Organizations" => ["RY.Identity", "RY.Customers", "RY.Audit"],
+                "RY.Ledger" => ["RY.Audit"],
+                "RY.Products" => ["RY.Audit", "RY.Risk"],
+                "RY.Risk" => ["RY.Audit"],
+                "RY.Credit" => ["RY.Audit", "RY.Identity", "RY.Customers", "RY.Merchants", "RY.Organizations", "RY.Products", "RY.Risk"],
                 "RY.Notifications" => ["RY.Audit"],
                 _ => []
             };
@@ -68,6 +72,18 @@ public class Boundaries
                 Assert.StartsWith(reference.Scope.Name + ".Contracts.", reference.FullName);
             }
         }
+    }
+
+    [Fact]
+    public void Credit_capacity_and_accounting_do_not_depend_on_each_other()
+    {
+        foreach (var name in new[] { "RY.Products", "RY.Risk", "RY.Credit" })
+        {
+            var module = Modules.Single(m => m.GetName().Name == name);
+            Assert.DoesNotContain(module.GetReferencedAssemblies(), reference => reference.Name == "RY.Ledger");
+        }
+        var ledger = Modules.Single(m => m.GetName().Name == "RY.Ledger");
+        Assert.DoesNotContain(ledger.GetReferencedAssemblies(), reference => reference.Name is "RY.Products" or "RY.Risk" or "RY.Credit");
     }
 
     [Fact]

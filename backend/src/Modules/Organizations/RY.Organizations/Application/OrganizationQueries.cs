@@ -6,6 +6,9 @@ namespace RY.Organizations.Application;
 
 internal sealed class OrganizationQueries(IOrganizationsStore store) : IOrganizationQueries
 {
+    public Task LockForCreditEligibilityAsync(Guid organizationId, CancellationToken ct) =>
+        store.LockOrganizationAsync(organizationId, ct);
+
     public Task<OrganizationSummary?> GetOrganizationSummary(Guid organizationId, CancellationToken ct) => store.SingleAsync(
         store.Organizations.Where(x => x.Id == organizationId).Select(x => new OrganizationSummary(x.Id, x.Number, x.Profile.DisplayName)), ct);
 

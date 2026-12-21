@@ -1,6 +1,6 @@
 # Financial foundations
 
-Task 001 establishes exact amounts. This document also defines constraints for later workflows, not a working ledger, gateway or credit facility.
+Task 004 extends the exact amounts from 001 with the [Ledger](../modules/ledger.md). Gateway, actual credit and external payment processing remain future work.
 
 ## Exact amounts
 
@@ -18,7 +18,7 @@ Send plain ASCII integer strings without grouping, decimal points or exponents. 
 
 ## Posting rules (004)
 
-1. A journal has an immutable ID, business reference, operation key, actor, trace reference, effective business date and UTC posting instant. Record positive line magnitudes with explicit debit or credit sides. Account type determines balance impact.
+1. A journal has an immutable ID, business reference, operation key, actor, trace reference, effective business date and UTC posting instant. Record positive line magnitudes with explicit debit or credit sides. Signed balance is debit minus credit. Credit-normal display negates it, including contra-asset 1320. Never take an absolute value to hide abnormal balances.
 2. Validate every account and require equal debit and credit totals per currency. For example, debiting a receivable 100 IRR and crediting a payable 100 IRR balances; 99 IRR on the second line rejects the entire journal.
 3. Commit the header, all lines, deduplication outcome and any durable event together. Never expose a partial posting. Posted records cannot be edited or deleted. Correct by a linked equal-and-opposite reversal and, if necessary, a replacement posting with a reason.
 

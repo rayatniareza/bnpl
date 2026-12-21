@@ -82,7 +82,7 @@ internal static class MerchantEndpoints
         Policy(docs.MapGet(item, (Guid? merchantId, Guid id, MerchantService s, CancellationToken ct) => Send(() => s.Download(merchantId, id, ct))), admin, "documents.read")
             .Produces(200, typeof(byte[]), "image/jpeg", "image/png");
         Policy(docs.MapPost("", (Guid? merchantId, HttpRequest req, MerchantService s, CancellationToken ct) => Send(() => Upload(merchantId, req, s, ct))), admin, "documents.manage")
-            .Accepts<UploadForm>("multipart/form-data").Produces<DocumentView>();
+            .Accepts<MerchantUploadForm>("multipart/form-data").Produces<DocumentView>();
 
         var users = group.MapGroup("/users");
         Policy(users.MapGet("", (Guid? merchantId, MerchantService s, CancellationToken ct) => Send(() => s.Users(merchantId, ct))), admin, "users.manage").Produces<UserView[]>();
@@ -121,7 +121,7 @@ internal static class MerchantEndpoints
     private static RouteHandlerBuilder Policy(RouteHandlerBuilder route, bool admin, string permission) =>
         admin ? route.RequireAuthorization("merchants." + permission) : route;
 
-    private sealed record UploadForm(string DocumentType, IFormFile File);
+    private sealed record MerchantUploadForm(string DocumentType, IFormFile File);
     private static async Task<DocumentView> Upload(Guid? merchantId, HttpRequest request, MerchantService service, CancellationToken ct)
     {
         if (!request.HasFormContentType) throw new MerchantRule("document.invalid_form");

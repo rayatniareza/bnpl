@@ -17,7 +17,14 @@ public sealed class PostgresFixture : IAsyncLifetime
 {
     private readonly PostgreSqlContainer database = new PostgreSqlBuilder("postgres:17").Build();
     public string Connection => database.GetConnectionString();
-    public Task InitializeAsync() => database.StartAsync();
+    public async Task InitializeAsync()
+    {
+        await database.StartAsync();
+        await using var connection = new NpgsqlConnection(Connection);
+        await connection.OpenAsync();
+        await using var ready = new NpgsqlCommand("SELECT NOT pg_is_in_recovery()", connection);
+        Assert.Equal(true, await ready.ExecuteScalarAsync());
+    }
     public Task DisposeAsync() => database.DisposeAsync().AsTask();
 }
 
@@ -29,7 +36,8 @@ public sealed class PostgresTests(PostgresFixture database)
 {
     private const string Allowed = "https://customer.example";
     private static readonly (string Module, int Count)[] Histories =
-        [("Identity", 3), ("Customers", 2), ("Audit", 1), ("Merchants", 1), ("Organizations", 1)];
+        [("Identity", 3), ("Customers", 2), ("Audit", 1), ("Merchants", 1), ("Organizations", 1), ("Ledger", 1),
+            ("Products", 1), ("Risk", 1), ("Credit", 1)];
 
     private sealed class Factory(string connection, string environment = "Development") : WebApplicationFactory<Program>
     {
@@ -39,6 +47,22 @@ public sealed class PostgresTests(PostgresFixture database)
             .UseSetting("Cors:Origins", Allowed)
             .UseSetting("DevelopmentAuth:Enabled", "true")
             .UseSetting("Diagnostics:Enabled", "true");
+    }
+
+    [Fact]
+    public async Task Admin_preflight_permits_antiforgery_and_idempotency_headers()
+    {
+        await using var api = new Factory(database.Connection);
+        using var client = api.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Options, "/api/v1/admin/finance/journals");
+        request.Headers.Add("Origin", Allowed);
+        request.Headers.Add("Access-Control-Request-Method", "POST");
+        request.Headers.Add("Access-Control-Request-Headers", "idempotency-key,x-csrf-token,content-type");
+        using var response = await client.SendAsync(request);
+        response.EnsureSuccessStatusCode();
+        var headers = string.Join(',', response.Headers.GetValues("Access-Control-Allow-Headers"));
+        Assert.Contains("Idempotency-Key", headers, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("X-CSRF-TOKEN", headers, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

@@ -146,3 +146,19 @@
     font-size: 0.875rem;
   }
 }
+.credit-area { min-width: 0; }
+.credit-card {
+  padding: clamp(1.15rem, 4vw, 2rem);
+  border: 1px solid #6c5dcf;
+  border-radius: 1.5rem;
+  background: radial-gradient(ellipse at 10% 0%, #5345a3 0%, transparent 58%), #211747;
+  color: #fff;
+  overflow: hidden;
+}
+.credit-card .btn.outline { color: #fff; border-color: #b6a8ff; align-self: flex-start; }
+.credit-card .btn.outline:hover { color: #211747; background: #e6deff; }
+.credit-mark { display: inline-flex; gap: .55rem; align-items: center; font-weight: 800; }
+.credit-balance { display: block; font-size: clamp(1.35rem, 6vw, 2.2rem); overflow-wrap: anywhere; }
+.credit-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; margin: 0; }
+.credit-facts dt { font-size: .85rem; }
+.credit-facts dd { margin: .15rem 0 0; font-weight: 700; overflow-wrap: anywhere; }

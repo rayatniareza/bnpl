@@ -1,6 +1,6 @@
 # RY BNPL engineering roadmap
 
-These are sequential delivery boundaries, not release claims. Current scope: [RY-BNPL-003](RY-BNPL-003.md), merchant and organization administration without financial execution. Task 004 requires explicit owner authorization. See the [module catalog](../architecture/module-catalog.md) for ownership. Task 010 remains an independent release gate.
+These are sequential delivery boundaries, not release claims. Current scope: [RY-BNPL-005](RY-BNPL-005.md), development-only products, risk and operational credit. Task 006 requires explicit owner authorization. See the [module catalog](../architecture/module-catalog.md) for ownership. Task 010 remains an independent release gate.
 
 | Task | Deliverable | Boundary |
 | --- | --- | --- |

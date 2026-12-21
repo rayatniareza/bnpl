@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, Button, ErrorState, Spinner } from '@ry/ui'
+import { Alert, Button, ErrorState, PageHeader, Spinner } from '@ry/ui'
 import { ApiError } from '@ry/api-client'
 import { api, auth, me, message, usePrivate, type Identity, type Customer } from './api'
 import { Login } from './Login'
@@ -10,6 +10,7 @@ import { EditProfile } from './EditProfile'
 import { Kyc } from './Kyc'
 import { Documents } from './Documents'
 import { Organizations } from './Organizations'
+import { Credit } from './Credit'
 
 const identityKey = ['customer-session']
 const channel = 'ry-customer-session'
@@ -39,6 +40,7 @@ function PrivateRoutes({ services, onLogout }: { services: ReactNode; onLogout: 
     <Route path="/documents" element={<Documents customer={customer} />} />
     <Route path="/organizations" element={<Organizations customer={customer} />} />
     <Route path="/organizations/:id" element={<Organizations customer={customer} />} />
+    <Route path="/credit/*" element={<Credit customer={customer} />} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>
 }
@@ -115,6 +117,7 @@ export function Account({ services }: { services: ReactNode }) {
   if (identity.isError) return <ErrorState message={message(identity.error)} retry={identity.refetch} />
   if (!identity.data) {
     if (pathname === '/') return <><Welcome />{services}</>
+    if (pathname === '/credit') return <><PageHeader title="اعتبار" /><p>برای مشاهده اعتبار و درخواست طرح خرید اعتباری وارد شوید.</p><Button asChild><Link to="/login">ورود یا ثبت‌نام</Link></Button></>
     if (pathname !== '/login') return <Navigate to="/login" replace />
     return <>{expired && <Alert>نشست شما پایان یافته است. دوباره وارد شوید.</Alert>}<Login onLogin={changeSession} /></>
   }

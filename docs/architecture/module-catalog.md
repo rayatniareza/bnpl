@@ -10,15 +10,15 @@ The allowed column lists proposed direct references to other modules' **public c
 | --- | --- | --- | --- | --- | --- |
 | Identity / `identity` | Authenticate principals; credentials, sessions, roles, permissions | ICustomerAccess, ICustomerProvisioner port | Notifications, Audit | Customer profile edits | 002 Development |
 | Customers / `customers` | Manage consumer lifecycle, documents, KYC | Implements provisioning port | Identity, Audit | Managing credentials | 002 Development |
-| Merchants / `merchants` | Onboard merchants; agreements, branches, terminals | ResolveTerminal | Identity, Audit | Setting payable balances | 003 Planned |
-| Organizations / `organizations` | Manage corporate accounts, agreements and employment links | CheckEmployment | Identity, Customers, Audit | Granting credit | 003 Planned |
-| Products / `products` | Version BNPL product definitions, eligibility parameters and terms | GetProductTerms | Audit | Editing active loans | 005 Planned |
-| Credit / `credit` | Manage applications, limits, reservations and utilization | ReserveCredit, CaptureReservation, ReleaseReservation | Customers, Organizations, Products, Risk, Audit | Reading order tables | 005 Planned |
-| Risk / `risk` | Assess applicants; policies, evidence and decisions | AssessRisk | Customers, Products, Audit | Mutating limits | 005 Planned |
+| Merchants / `merchants` | Onboard merchants; agreements, branches, terminals | IMerchantQueries | Identity, Audit | Setting payable balances | 003 Development |
+| Organizations / `organizations` | Manage corporate accounts, agreements and employment links | IOrganizationQueries | Identity, Customers, Audit | Granting credit | 003 Development |
+| Products / `products` | Version BNPL product definitions, eligibility parameters and terms | IProductCatalogQuery, IProductEligibilityService | Risk, Audit | Editing active loans | 005 Development |
+| Credit / `credit` | Manage applications, limits, reservations and utilization | ICreditReservationService, ICreditCaptureService, ICreditRestorationService | Customers, Organizations, Merchants, Products, Risk, Audit | Writing accounting entries or reading order tables | 005 Development |
+| Risk / `risk` | Assess applicants; policies and immutable recommendation evidence | IRiskAssessmentService | Audit | Mutating limits | 005 Development |
 | Orders / `orders` | Coordinate purchases, checkout sessions, cancellations and returns | GetCheckout, CancelOrder | Merchants, Customers, Credit, Payments, Products, Audit | Handling provider secrets | 006 Planned |
 | Payments / `payments` | Execute provider transactions, verify callbacks and manage refunds | StartPayment, PaymentConfirmed | Ledger, Audit | Updating order state directly | 006 Planned |
 | Lending / `lending` | Service contracts, schedules, installments and repayment allocations | GetSchedule, InstallmentOverdue | Orders, Credit, Products, Payments, Ledger, Audit | Amending journal lines | 007 Planned |
-| Ledger / `ledger` | Account for value; accounts, journals, postings and reversals | PostJournal, ReverseJournal | Audit | Applying lending policy | 004 Planned |
+| Ledger / `ledger` | Own accounts, parties, journals, projections and periods | IFinancialPostingService, IJournalReversalService, IFinancialBalanceQueryService | Audit | Applying lending policy or processing payments | 004 Development |
 | Settlement / `settlement` | Calculate merchant payables and execute payout batches | GetPayable, SettlementCompleted | Merchants, Orders, Payments, Treasury, Ledger, Audit | Editing funding sources | 008 Planned |
 | Treasury / `treasury` | Manage internal capital, partner funding and liquidity | GetLiquidity, AllocateFunding | Ledger, Audit | Building merchant batches | 008 Planned |
 | Reconciliation / `reconciliation` | Match statements to transactions; exceptions and investigations | OpenDiscrepancy | Ledger, Payments, Settlement, Treasury, Audit | Rewriting source records | 008 Planned |

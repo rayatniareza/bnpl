@@ -2,6 +2,21 @@ import { describe, expect, it, vi } from 'vitest'
 import { createSessionClient } from './index'
 
 describe('first-party session transport', () => {
+  it('sends the caller key only on the command and never replays an unknown outcome', async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ token: 'csrf' }))
+      .mockRejectedValueOnce(new TypeError('connection closed'))
+    vi.stubGlobal('fetch', fetch)
+    const api = createSessionClient('admin')
+    await expect(
+      api.post('/api/v1/admin/finance/journals/1/approve', { version: 2 }, 'approval-1'),
+    ).rejects.toBeDefined()
+    expect(fetch).toHaveBeenCalledTimes(2)
+    expect(fetch.mock.calls[0]?.[1].headers.has('Idempotency-Key')).toBe(false)
+    expect(fetch.mock.calls[1]?.[1].headers.get('Idempotency-Key')).toBe('approval-1')
+  })
+
   it('refuses another app context or an external origin before fetching', async () => {
     const fetch = vi.fn()
     vi.stubGlobal('fetch', fetch)

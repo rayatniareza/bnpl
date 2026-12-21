@@ -132,7 +132,7 @@ export function Listing<T>({
   filters?: ReactNode
   headers: string[]
   row: (item: T) => ReactNode[]
-  search?: string
+  search?: string | false
   submit?: (params: Record<string, string>, page: number) => Promise<Page<T>>
   extra?: ReactNode
 }) {
@@ -142,30 +142,34 @@ export function Listing<T>({
   const query = new URLSearchParams({ ...params, page: String(page), pageSize: '20' })
   return (
     <>
-      <Card>
-        <form
-          className="bo-fields"
-          autoComplete="off"
-          onSubmit={(event) => {
-            event.preventDefault()
-            const entries: Record<string, string> = {}
-            new FormData(event.currentTarget).forEach((value, key) => {
-              const text = String(value).trim()
-              if (text) entries[key] = latinDigits(text)
-            })
-            setPage(1)
-            setParams(entries)
-            update((v) => v + 1)
-          }}
-        >
-          <Input name="search" label={search ?? 'جست‌وجو'} maxLength={100} />
-          {filters}
-          <Button type="submit">جست‌وجو</Button>
-        </form>
-      </Card>
+      {(search !== false || filters) && (
+        <Card>
+          <form
+            className="bo-fields"
+            autoComplete="off"
+            onSubmit={(event) => {
+              event.preventDefault()
+              const entries: Record<string, string> = {}
+              new FormData(event.currentTarget).forEach((value, key) => {
+                const text = String(value).trim()
+                if (text) entries[key] = latinDigits(text)
+              })
+              setPage(1)
+              setParams(entries)
+              update((v) => v + 1)
+            }}
+          >
+            {search !== false && (
+              <Input name="search" label={search ?? 'جست‌وجو'} maxLength={100} />
+            )}
+            {filters}
+            <Button type="submit">جست‌وجو</Button>
+          </form>
+        </Card>
+      )}
       {extra}
       <Resource<Page<T>>
-        path={submit ? `${path}?page=${page}` : `${path}?${query}`}
+        path={`${path}${path.includes('?') ? '&' : '?'}${submit ? `page=${page}` : query}`}
         revision={revision}
         load={submit ? () => submit(params, page) : undefined}
       >

@@ -99,9 +99,29 @@ public sealed class IdentityTests
             Assert.NotEmpty(p.Name);
             Assert.NotEmpty(p.Description);
         });
-        Assert.Equal(6, Permissions.Defaults.Count);
+        Assert.Equal(16, Permissions.Defaults.Count);
+        Assert.All(new[] { "ProductManager", "RiskManager", "CreditOfficer", "CreditApprover", "CreditAuditor" },
+            name => Assert.True(Permissions.Defaults.ContainsKey(name), $"Missing phase 005 role: {name}"));
         Assert.All(Permissions.Defaults.Values, grants => Assert.True(Permissions.MayDelegate(Permissions.All, grants)));
         Assert.Equal(Permissions.All, Permissions.Defaults[Permissions.Root]);
+    }
+
+    [Fact]
+    public void Finance_grants_are_opt_in_and_makers_cannot_check()
+    {
+        var defaults = Permissions.Defaults;
+        Assert.Equal(Permissions.Root, Assert.Single(defaults, role => role.Value.Contains("finance.balances.rebuild")).Key);
+        var read = defaults["FinancialViewer"];
+        Assert.Equal(5, read.Length);
+        Assert.All(read, code => Assert.EndsWith(".read", code));
+        Assert.Equal(["finance.journals.create", "finance.journals.submit", "finance.reversals.request"],
+            defaults["Accountant"].Except(read));
+        Assert.Equal(["finance.journals.approve", "finance.journals.reject", "finance.reversals.approve"],
+            defaults["FinancialApprover"].Except(read));
+        Assert.Equal(["finance.reports.export", "finance.integrity.read"], defaults["FinancialAuditor"].Except(read));
+        Assert.DoesNotContain(defaults["FinanceManager"].Except(read), p => p.StartsWith("finance.journals.") || p.StartsWith("finance.reversals."));
+        foreach (var role in new[] { "Administrator", "CustomerSupport", "OperationsOfficer", "KycReviewer", "Auditor" })
+            Assert.DoesNotContain(defaults[role], grant => grant.StartsWith("finance."));
     }
 
     [Fact]

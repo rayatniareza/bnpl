@@ -58,11 +58,15 @@ for (const [app, name, path] of [
     await expect(page).toHaveURL(`${url(app)}/${path}`)
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
     if (app === 'backoffice') await expect(page.locator('[name=search]')).toBeVisible()
+    else if (app === 'customer') {
+      await expect(page.getByText('برای مشاهده اعتبار و درخواست طرح خرید اعتباری وارد شوید.')).toBeVisible()
+      await expect(page.getByRole('link', { name: 'ورود یا ثبت‌نام' })).toHaveAttribute('href', '/login')
+    }
     else await expect(page.getByText(/در دست توسعه است/)).toBeVisible()
     if (app !== 'customer') {
       await page.setViewportSize({ width: 1440, height: 960 })
       await page.getByRole('button', { name: 'تغییر اندازه منو' }).click()
-      await page.getByRole('link', { name: 'داشبورد' }).click()
+      await page.getByRole('link', { name: 'داشبورد', exact: true }).click()
       await expect(page).toHaveURL(`${url(app)}/`)
     }
   })

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace RY.Organizations.Infrastructure.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialOrganizationManagement : Migration
+    internal partial class InitialOrganizationManagement : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)

@@ -6,7 +6,7 @@ import { Account } from './Account'
 import './style.css'
 
 const pages = [
-  { path: '/credit', title: 'اعتبار', icon: Wallet, detail: 'آشنایی با اعتبار خرید' },
+  { path: '/credit', title: 'اعتبار', icon: Wallet, detail: 'اعتبار خرید و پیگیری درخواست‌ها' },
   { path: '/stores', title: 'فروشگاه‌ها', icon: Store, detail: 'پذیرندگان طرف قرارداد' },
   { path: '/installments', title: 'اقساط', icon: CalendarDays, detail: 'سررسید و پرداخت' },
   { path: '/profile', title: 'پروفایل', icon: UserRound, detail: 'اطلاعات شخصی' },
@@ -66,7 +66,7 @@ function Customer() {
               </>
             }
           />
-          {pages.filter(page => page.path !== '/profile').map((page) => (
+          {pages.filter(page => !['/profile', '/credit'].includes(page.path)).map((page) => (
             <Route
               key={page.path}
               path={page.path}

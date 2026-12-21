@@ -63,23 +63,80 @@ internal static class Permissions
         new("organizations.programs.manage", "مدیریت طرح‌های سازمانی", "تنظیم طرح‌های اعتباری سازمان"),
         new("organizations.employees.manage", "مدیریت کارکنان", "ثبت و تغییر وضعیت کارکنان سازمان"),
         new("organizations.employees.import", "ورود گروهی کارکنان", "پیش‌نمایش و ثبت گروهی کارکنان از فایل اکسل"),
-        new("organizations.memberships.review", "بررسی عضویت سازمانی", "رسیدگی به مغایرت‌ها و بررسی پیوند عضویت")
+        new("organizations.memberships.review", "بررسی عضویت سازمانی", "رسیدگی به مغایرت‌ها و بررسی پیوند عضویت"),
+        new("finance.accounts.read", "مشاهده حساب‌ها", "مرور سرفصل‌ها و سابقه تغییر حساب‌ها"),
+        new("finance.accounts.manage", "مدیریت حساب‌ها", "ایجاد سرفصل و ویرایش مشخصات مجاز حساب"),
+        new("finance.parties.read", "مشاهده طرف‌های حساب", "مرور شناسه‌ها و وضعیت طرف‌های حساب"),
+        new("finance.parties.manage", "مدیریت طرف‌های حساب", "ثبت طرف حساب در دفتر کل"),
+        new("finance.journals.read", "مشاهده اسناد", "مرور اسناد حسابداری، آرتیکل‌ها و سوابق تصمیم‌ها"),
+        new("finance.journals.create", "تنظیم سند", "ایجاد، ویرایش و لغو پیش‌نویس سند دستی"),
+        new("finance.journals.submit", "ارسال سند", "ارسال پیش‌نویس برای تأیید"),
+        new("finance.journals.approve", "تأیید سند", "تأیید و ثبت قطعی سند تنظیم‌شده توسط فرد دیگر"),
+        new("finance.journals.reject", "رد سند", "رد سند در انتظار تأیید با ثبت دلیل"),
+        new("finance.reversals.request", "درخواست برگشت", "درخواست سند معکوس برای سند قطعی"),
+        new("finance.reversals.approve", "تأیید برگشت", "تأیید سند معکوس درخواستی فرد دیگر"),
+        new("finance.periods.read", "مشاهده دوره‌ها", "مرور بازه و وضعیت دوره‌های مالی"),
+        new("finance.periods.manage", "مدیریت دوره‌ها", "تعریف دوره مالی"),
+        new("finance.periods.close", "بستن دوره", "جلوگیری از ثبت سند جدید در دوره مالی"),
+        new("finance.reports.read", "مشاهده گزارش‌های مالی", "مرور دفتر کل، گردش حساب و تراز آزمایشی"),
+        new("finance.reports.export", "دریافت گزارش مالی", "دریافت خروجی اکسل گزارش‌های مالی"),
+        new("finance.integrity.read", "مشاهده مغایرت‌ها", "مرور نتیجه کنترل یکپارچگی دفتر کل"),
+        new("finance.integrity.execute", "کنترل یکپارچگی", "اجرای کنترل یکپارچگی دفتر کل"),
+        new("finance.balances.rebuild", "بازسازی مانده‌ها", "محاسبه دوباره مانده‌ها از روی اسناد قطعی"),
+        new("products.read", "مشاهده محصولات", "مشاهده نسخه‌ها و پیش‌نمایش محصولات اعتباری"),
+        new("products.manage", "تنظیم محصولات", "تعریف محصول و آماده‌سازی نسخه برای تأیید"),
+        new("products.approve", "تأیید محصولات", "تصمیم‌گیری درباره فعال‌سازی یا تعلیق محصول"),
+        new("risk.policies.read", "مشاهده سیاست ریسک", "مشاهده سیاست‌ها و قواعد نسخه‌بندی‌شده"),
+        new("risk.policies.manage", "تنظیم سیاست ریسک", "تعریف و ارسال سیاست آزمایشی برای تأیید"),
+        new("risk.policies.approve", "تأیید سیاست ریسک", "تصمیم‌گیری درباره نسخه سیاست ریسک"),
+        new("risk.assessments.read", "مشاهده ارزیابی", "مشاهده نتیجه و شواهد ارزیابی آزمایشی"),
+        new("risk.simulate", "شبیه‌سازی ریسک", "اجرای ارزیابی غیرالزام‌آور"),
+        new("credit.applications.read", "مشاهده درخواست اعتبار", "مرور درخواست‌ها و تصمیم‌های اعتبار"),
+        new("credit.applications.review", "بررسی درخواست اعتبار", "ارجاع و بررسی درخواست اعتبار"),
+        new("credit.applications.approve", "تأیید درخواست اعتبار", "تصمیم تأیید و فعال‌سازی اعتبار آزمایشی"),
+        new("credit.applications.reject", "رد درخواست اعتبار", "رد درخواست با ثبت دلیل"),
+        new("credit.facilities.read", "مشاهده خطوط اعتباری", "مرور خطوط و گردش ظرفیت اعتبار"),
+        new("credit.facilities.freeze", "توقف اعتبار", "توقف یا بازگرداندن امکان مصرف اعتبار"),
+        new("credit.facilities.adjust", "درخواست تغییر اعتبار", "درخواست تغییر سقف یا مسدودسازی بخشی از اعتبار"),
+        new("credit.adjustments.approve", "تأیید تغییر اعتبار", "تأیید درخواست تغییر توسط فرد دیگر"),
+        new("credit.reservations.read", "مشاهده رزرو اعتبار", "مرور رزروها و وضعیت آن‌ها"),
+        new("credit.exposure.read", "مشاهده تعهدات اعتباری", "مرور ظرفیت و مانده مواجهه اعتباری"),
+        new("credit.integrity.execute", "کنترل یکپارچگی اعتبار", "تطبیق وضعیت اعتبار با گردش ثبت‌شده")
     ];
 
     internal static readonly string[] All = Catalog.Select(p => p.Code).ToArray();
     internal const string Root = "SuperAdmin";
+    private static readonly string[] FinanceRead = ["finance.accounts.read", "finance.parties.read",
+        "finance.journals.read", "finance.periods.read", "finance.reports.read"];
     internal static readonly Dictionary<string, string[]> Defaults = new()
     {
         [Root] = All,
         // New capabilities are opt-in for non-root roles, including newly seeded directories.
         ["Administrator"] = All.Where(p => !p.StartsWith("merchants.", StringComparison.Ordinal) &&
-            !p.StartsWith("organizations.", StringComparison.Ordinal))
+             !p.StartsWith("organizations.", StringComparison.Ordinal) && !p.StartsWith("finance.", StringComparison.Ordinal) &&
+             !p.StartsWith("products.", StringComparison.Ordinal) && !p.StartsWith("risk.", StringComparison.Ordinal) &&
+             !p.StartsWith("credit.", StringComparison.Ordinal))
             .Except([RolesCreate, RolesUpdate, "audit.read_sensitive"]).ToArray(),
         ["CustomerSupport"] = ["customers.read", "customers.kyc.read"],
         ["KycReviewer"] = All.Where(p => p.StartsWith("customers.") &&
             p is not ("customers.suspend" or "customers.activate" or "customers.update")).ToArray(),
         ["OperationsOfficer"] = ["customers.read", "customers.suspend", "customers.activate", SessionsRead, SessionsRevoke],
-        ["Auditor"] = ["customers.read", "customers.kyc.read", "audit.read"]
+        ["Auditor"] = ["customers.read", "customers.kyc.read", "audit.read"],
+        ["FinancialViewer"] = FinanceRead,
+        ["Accountant"] = [.. FinanceRead, "finance.journals.create", "finance.journals.submit", "finance.reversals.request"],
+        ["FinancialApprover"] = [.. FinanceRead, "finance.journals.approve", "finance.journals.reject", "finance.reversals.approve"],
+        ["FinanceManager"] = [.. FinanceRead, "finance.accounts.manage", "finance.parties.manage", "finance.periods.manage",
+            "finance.periods.close", "finance.reports.export", "finance.integrity.read", "finance.integrity.execute"],
+        ["FinancialAuditor"] = [.. FinanceRead, "finance.reports.export", "finance.integrity.read"],
+        ["ProductManager"] = ["products.read", "products.manage"],
+        ["RiskManager"] = ["risk.policies.read", "risk.policies.manage", "risk.assessments.read", "risk.simulate", "products.read"],
+        ["CreditOfficer"] = ["credit.applications.read", "credit.applications.review", "credit.facilities.read",
+            "credit.facilities.adjust", "risk.assessments.read", "products.read", "customers.read"],
+        ["CreditApprover"] = ["credit.applications.read", "credit.applications.approve", "credit.applications.reject",
+            "credit.facilities.read", "credit.facilities.freeze", "credit.adjustments.approve", "risk.assessments.read",
+            "risk.policies.read", "risk.policies.approve", "products.read", "products.approve", "customers.read"],
+        ["CreditAuditor"] = ["credit.applications.read", "credit.facilities.read", "credit.reservations.read",
+            "credit.exposure.read", "credit.integrity.execute", "risk.assessments.read", "audit.read"]
     };
 
     internal static bool MayDelegate(string[] held, IEnumerable<string> requested) =>

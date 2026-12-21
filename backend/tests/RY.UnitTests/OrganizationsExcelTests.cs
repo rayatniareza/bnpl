@@ -79,7 +79,7 @@ public sealed class OrganizationsExcelTests
         using var report = new MemoryStream(new EmployeeWorkbook(Limits).Result(batch.Report()));
         using var doc = SpreadsheetDocument.Open(report, false);
         var cells = doc.WorkbookPart!.WorksheetParts.SelectMany(p => p.Worksheet!.Descendants<Cell>()).ToArray();
-        Assert.Equal(CellValues.InlineString, Assert.Single(cells.Where(c => c.InnerText == "=1+1")).DataType!.Value);
+        Assert.Equal(CellValues.InlineString, Assert.Single(cells, c => c.InnerText == "=1+1").DataType!.Value);
         Assert.DoesNotContain(cells, c => c.CellFormula is not null);
     }
 
