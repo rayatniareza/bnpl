@@ -13,6 +13,14 @@ COPY backend/src/Modules/Ledger/RY.Ledger/*.csproj backend/src/Modules/Ledger/RY
 COPY backend/src/Modules/Products/RY.Products/*.csproj backend/src/Modules/Products/RY.Products/packages.lock.json backend/src/Modules/Products/RY.Products/
 COPY backend/src/Modules/Risk/RY.Risk/*.csproj backend/src/Modules/Risk/RY.Risk/packages.lock.json backend/src/Modules/Risk/RY.Risk/
 COPY backend/src/Modules/Credit/RY.Credit/*.csproj backend/src/Modules/Credit/RY.Credit/packages.lock.json backend/src/Modules/Credit/RY.Credit/
+COPY backend/src/Modules/Payments/RY.Payments/*.csproj backend/src/Modules/Payments/RY.Payments/packages.lock.json backend/src/Modules/Payments/RY.Payments/
+COPY backend/src/Modules/Orders/RY.Orders/*.csproj backend/src/Modules/Orders/RY.Orders/packages.lock.json backend/src/Modules/Orders/RY.Orders/
+COPY backend/src/Modules/Lending/RY.Lending/*.csproj backend/src/Modules/Lending/RY.Lending/packages.lock.json backend/src/Modules/Lending/RY.Lending/
+COPY backend/src/Modules/Treasury/RY.Treasury/*.csproj backend/src/Modules/Treasury/RY.Treasury/packages.lock.json backend/src/Modules/Treasury/RY.Treasury/
+COPY backend/src/Modules/Settlement/RY.Settlement/*.csproj backend/src/Modules/Settlement/RY.Settlement/packages.lock.json backend/src/Modules/Settlement/RY.Settlement/
+COPY backend/src/Modules/Reconciliation/RY.Reconciliation/*.csproj backend/src/Modules/Reconciliation/RY.Reconciliation/packages.lock.json backend/src/Modules/Reconciliation/RY.Reconciliation/
+COPY backend/src/Modules/Collections/RY.Collections/*.csproj backend/src/Modules/Collections/RY.Collections/packages.lock.json backend/src/Modules/Collections/RY.Collections/
+COPY backend/src/Modules/Notifications/RY.Notifications/*.csproj backend/src/Modules/Notifications/RY.Notifications/packages.lock.json backend/src/Modules/Notifications/RY.Notifications/
 RUN dotnet restore backend/src/Host/RY.Api --locked-mode
 COPY backend/src backend/src
 RUN dotnet publish backend/src/Host/RY.Api --no-restore -c Release -o /out

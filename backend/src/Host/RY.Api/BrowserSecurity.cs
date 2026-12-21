@@ -35,7 +35,11 @@ internal static class BrowserSecurity
         }
         var config = http.RequestServices.GetRequiredService<IConfiguration>();
         var allowed = config[$"Browser:{scheme}Origin"] ?? defaultOrigin;
-        if (!string.Equals(http.Request.Headers.Origin.ToString(), allowed, StringComparison.Ordinal))
+        var gateway = scheme == "Customer" &&
+            (path.StartsWithSegments("/api/v1/customers/me/checkout") || path.StartsWithSegments("/api/v1/auth/customer/otp") ||
+             path == "/api/v1/auth/customer/csrf" || path == "/api/v1/auth/customer/status") &&
+            http.Request.Headers.Origin.ToString() == (config["Browser:GatewayOrigin"] ?? "http://localhost:5175");
+        if (!gateway && !string.Equals(http.Request.Headers.Origin.ToString(), allowed, StringComparison.Ordinal))
         {
             await ApiErrors.Problem(403, "ORIGIN_DENIED").ExecuteAsync(http);
             return;
@@ -67,6 +71,8 @@ internal static class BrowserSecurity
                     await next(http);
                     // Expected denials may persist security events, lockouts and attempt counters.
                     var atomicCommand = path.StartsWithSegments("/api/v1/admin/finance") ||
+                        path.StartsWithSegments("/api/v1/customers/me/checkout") || path.StartsWithSegments("/api/v1/merchant/orders") ||
+                        path.StartsWithSegments("/api/v1/admin/payments") ||
                         path.StartsWithSegments("/api/v1/admin/credit") || path.StartsWithSegments("/api/v1/customers/me/credit") ||
                         path.StartsWithSegments("/api/v1/admin/products") || path.StartsWithSegments("/api/v1/admin/risk");
                     if (atomicCommand ? http.Response.StatusCode is >= 200 and < 300 : http.Response.StatusCode < 500)

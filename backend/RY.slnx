@@ -5,24 +5,48 @@
   <Folder Name="/src/Modules/Audit/">
     <Project Path="src/Modules/Audit/RY.Audit/RY.Audit.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Collections/">
+    <Project Path="src/Modules/Collections/RY.Collections/RY.Collections.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Credit/">
     <Project Path="src/Modules/Credit/RY.Credit/RY.Credit.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Ledger/">
     <Project Path="src/Modules/Ledger/RY.Ledger/RY.Ledger.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Lending/">
+    <Project Path="src/Modules/Lending/RY.Lending/RY.Lending.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Merchants/">
     <Project Path="src/Modules/Merchants/RY.Merchants/RY.Merchants.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Notifications/">
+    <Project Path="src/Modules/Notifications/RY.Notifications/RY.Notifications.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Orders/">
+    <Project Path="src/Modules/Orders/RY.Orders/RY.Orders.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Organizations/">
     <Project Path="src/Modules/Organizations/RY.Organizations/RY.Organizations.csproj" />
   </Folder>
   <Project Path="src/BuildingBlocks/RY.SharedKernel/RY.SharedKernel.csproj" />
+  <Folder Name="/src/Modules/Payments/">
+    <Project Path="src/Modules/Payments/RY.Payments/RY.Payments.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Products/">
     <Project Path="src/Modules/Products/RY.Products/RY.Products.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Reconciliation/">
+    <Project Path="src/Modules/Reconciliation/RY.Reconciliation/RY.Reconciliation.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Risk/">
     <Project Path="src/Modules/Risk/RY.Risk/RY.Risk.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Settlement/">
+    <Project Path="src/Modules/Settlement/RY.Settlement/RY.Settlement.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Treasury/">
+    <Project Path="src/Modules/Treasury/RY.Treasury/RY.Treasury.csproj" />
   </Folder>
   <Project Path="src/BuildingBlocks/RY.DocumentImages/RY.DocumentImages.csproj" />
   <Project Path="src/Modules/Identity/RY.Identity/RY.Identity.csproj" />

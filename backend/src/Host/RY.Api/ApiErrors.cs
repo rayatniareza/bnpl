@@ -52,6 +52,15 @@ internal static class ApiErrors
                 UnauthorizedAccessException => Problem(403),
                 LedgerException ledger => Problem(ledger.Status, ledger.Code),
                 CreditOperationException credit => Problem(credit.Status, credit.Code),
+                RY.Orders.Contracts.OrderError order => Problem(order.Status, order.Message),
+                RY.Lending.Contracts.LendingError lending => Problem(lending.Status, lending.Message),
+                RY.Payments.Contracts.PaymentException payment => Problem(payment.Message switch
+                {
+                    "payment.not_found" => 404,
+                    "payment.invalid_page" or "payment.invalid" => 400,
+                    "payment.simulation_forbidden" => 403,
+                    _ => 409
+                }, payment.Message),
                 CreditApplicationException application => Problem(application.Status, application.Code),
                 TransactionInDoubtException => Problem(503, "COMMIT_OUTCOME_UNKNOWN"),
                 TransactionAbortedException => Problem(409, "TRANSACTION_ABORTED"),

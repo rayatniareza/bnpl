@@ -9,6 +9,7 @@ x-api: &api
     Browser__CustomerOrigin: http://localhost:${CUSTOMER_PORT:-5173}
     Browser__AdminOrigin: http://localhost:${BACKOFFICE_PORT:-5176}
     Browser__MerchantOrigin: http://localhost:${MERCHANT_PORT:-5174}
+    Browser__GatewayOrigin: http://localhost:${GATEWAY_PORT:-5175}
     Identity__Otp__MaxPerIp: ${OTP_MAX_PER_IP:-60}
     Documents__MaxBytes: ${DOCUMENT_MAX_BYTES:-5242880}
     ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}

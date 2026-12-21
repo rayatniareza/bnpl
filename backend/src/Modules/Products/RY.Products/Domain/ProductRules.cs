@@ -40,6 +40,18 @@ internal static class ProductRules
     }
 }
 
+internal sealed class PurchaseBreakdown : IPurchaseBreakdown
+{
+    public (long Initial, long Financed, long[] Future) Calculate(ProductTerms terms, long grossRial)
+    {
+        if (grossRial <= 0 || !ProductRules.Valid(terms)) throw new ArgumentOutOfRangeException(nameof(grossRial));
+        var result = ProductRules.Preview(terms, grossRial);
+        if (result.Future.Any(amount => amount <= 0) || terms.InitialPaymentBasisPoints > 0 && result.Initial == 0)
+            throw new ArgumentOutOfRangeException(nameof(grossRial));
+        return result;
+    }
+}
+
 internal sealed class ProductEligibility : IProductEligibilityService
 {
     public ProductEligibilityResult Evaluate(ProductTerms product, ProductEligibilityFacts facts)

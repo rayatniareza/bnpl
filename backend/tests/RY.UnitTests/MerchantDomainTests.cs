@@ -11,7 +11,7 @@ public sealed class MerchantDomainTests
     private static readonly DateTimeOffset Now = new(2026, 12, 20, 1, 0, 0, TimeSpan.Zero);
     private static readonly DateOnly Today = new(2026, 12, 20);
     private static readonly Guid Actor = Guid.Parse("00000000-0000-0000-0000-000000000001");
-    private static readonly Settlement Daily = new(SettlementFrequency.Daily, null, null, null, 0, null, CalendarPolicy.CalendarDays);
+    private static readonly RY.Merchants.Domain.Settlement Daily = new(SettlementFrequency.Daily, null, null, null, 0, null, CalendarPolicy.CalendarDays);
     private static readonly Commission FivePercent = new(500, 0, null, null);
 
     private static Merchant Business(BusinessChannel channel = BusinessChannel.Physical) => new("RY-M-00000001",

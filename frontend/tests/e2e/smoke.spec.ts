@@ -59,10 +59,9 @@ for (const [app, name, path] of [
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
     if (app === 'backoffice') await expect(page.locator('[name=search]')).toBeVisible()
     else if (app === 'customer') {
-      await expect(page.getByText('برای مشاهده اعتبار و درخواست طرح خرید اعتباری وارد شوید.')).toBeVisible()
-      await expect(page.getByRole('link', { name: 'ورود یا ثبت‌نام' })).toHaveAttribute('href', '/login')
-    }
-    else await expect(page.getByText(/در دست توسعه است/)).toBeVisible()
+      await expect(page.getByText('هنوز خط اعتباری ندارید')).toBeVisible()
+      await expect(page.getByRole('link', { name: 'درخواست اعتبار', exact: true })).toHaveAttribute('href', '/credit/products')
+    } else await expect(page.getByText(/در دست توسعه است/)).toBeVisible()
     if (app !== 'customer') {
       await page.setViewportSize({ width: 1440, height: 960 })
       await page.getByRole('button', { name: 'تغییر اندازه منو' }).click()
@@ -71,6 +70,12 @@ for (const [app, name, path] of [
     }
   })
 }
+test('anonymous credit navigation offers sign-in without showing private data', async ({ page }) => {
+  await page.goto(`${url('customer')}/credit`)
+  await expect(page.getByText('برای مشاهده اعتبار و درخواست طرح خرید اعتباری وارد شوید.')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'ورود یا ثبت‌نام' })).toHaveAttribute('href', '/login')
+})
+
 test('checkout rejects invalid links and ignores external return URLs', async ({ page }) => {
   await page.goto(`${url('gateway')}/checkout/invalid?returnUrl=https://example.invalid`)
   await expect(page.getByText('نشست پرداخت معتبر نیست')).toBeVisible()

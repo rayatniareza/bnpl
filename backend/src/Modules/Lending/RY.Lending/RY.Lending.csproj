@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <InternalsVisibleTo Include="RY.UnitTests" />
+    <InternalsVisibleTo Include="RY.IntegrationTests" />
+    <ProjectReference Include="../../Products/RY.Products/RY.Products.csproj" />
+    <ProjectReference Include="../../Customers/RY.Customers/RY.Customers.csproj" />
+    <ProjectReference Include="../../Credit/RY.Credit/RY.Credit.csproj" />
+    <ProjectReference Include="../../Payments/RY.Payments/RY.Payments.csproj" />
+    <ProjectReference Include="../../Ledger/RY.Ledger/RY.Ledger.csproj" />
+    <ProjectReference Include="../../Audit/RY.Audit/RY.Audit.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/RY.SharedKernel/RY.SharedKernel.csproj" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+  </ItemGroup>
+</Project>

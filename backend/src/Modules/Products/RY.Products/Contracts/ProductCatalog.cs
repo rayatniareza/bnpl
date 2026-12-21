@@ -8,6 +8,11 @@ public interface IProductCatalogQuery
     Task<ProductTerms?> GetVersionAsync(Guid versionId, CancellationToken ct);
 }
 
+public interface IPurchaseBreakdown
+{
+    (long Initial, long Financed, long[] Future) Calculate(ProductTerms terms, long grossRial);
+}
+
 public interface IProductEligibilityService
 {
     ProductEligibilityResult Evaluate(ProductTerms product, ProductEligibilityFacts facts);

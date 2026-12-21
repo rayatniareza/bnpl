@@ -48,7 +48,8 @@ export async function capture(page: Page, name: string, sizes = widths, phase = 
 }
 
 function cli(script: string, argument: string, input?: string) {
-  const result = spawnSync(`./scripts/${script}.sh`, [argument], {
+  const shell = process.platform === 'win32' ? process.env.RY_BASH ?? 'C:/Program Files/Git/bin/bash.exe' : 'bash'
+  const result = spawnSync(shell, [`./scripts/${script}.sh`, argument], {
     input,
     encoding: 'utf8',
     timeout: 90000,
@@ -111,7 +112,9 @@ export async function adminLogin(
   page: Page,
   staff?: ReturnType<typeof account>,
   screenshots = false,
+  freshOwner = false,
 ) {
+  if (freshOwner) owner = undefined
   const user = staff ?? owner ?? account()
   if (!staff && !owner) cli('create-dev-admin', user.username, user.password + '\n')
   await page.goto(url('backoffice'))

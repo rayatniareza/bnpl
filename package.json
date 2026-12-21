@@ -8,7 +8,7 @@
     "lint": "eslint frontend --max-warnings 0",
     "format": "prettier --write frontend package.json pnpm-workspace.yaml",
     "test": "vitest run --config frontend/vitest.config.ts",
-    "build": "pnpm -r --filter './frontend/apps/*' build",
+    "build": "pnpm -r --fail-if-no-match --filter \"./frontend/apps/*\" build",
     "e2e": "playwright test -c frontend/playwright.config.ts"
   },
   "devDependencies": {

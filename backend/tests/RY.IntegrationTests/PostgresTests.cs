@@ -37,7 +37,7 @@ public sealed class PostgresTests(PostgresFixture database)
     private const string Allowed = "https://customer.example";
     private static readonly (string Module, int Count)[] Histories =
         [("Identity", 3), ("Customers", 2), ("Audit", 1), ("Merchants", 1), ("Organizations", 1), ("Ledger", 1),
-            ("Products", 1), ("Risk", 1), ("Credit", 1)];
+            ("Products", 1), ("Risk", 1), ("Credit", 1), ("Payments", 1), ("Orders", 1), ("Lending", 1)];
 
     private sealed class Factory(string connection, string environment = "Development") : WebApplicationFactory<Program>
     {

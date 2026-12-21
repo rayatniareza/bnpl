@@ -22,6 +22,7 @@ public static class ProductsModule
         services.AddScoped<ProductCatalog>();
         services.AddScoped<IProductCatalogQuery>(sp => sp.GetRequiredService<ProductCatalog>());
         services.AddSingleton<IProductEligibilityService, ProductEligibility>();
+        services.AddSingleton<IPurchaseBreakdown, PurchaseBreakdown>();
     }
 
     public static async Task MigrateAsync(IServiceProvider scope, CancellationToken token)

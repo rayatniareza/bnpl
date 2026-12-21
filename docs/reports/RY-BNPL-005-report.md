@@ -2,7 +2,7 @@
 
 ## Delivery
 
-Products, Risk and Credit are implemented as independent modules. The development stack exposes the Customer credit flow and Backoffice catalog, risk, application and facility operations. The isolated backend and targeted Chrome runs verify the core workflows. A clean uninterrupted regression result is required for acceptance; the last completed attempt did not reach the browser suite.
+Products, Risk and Credit are implemented as independent modules. The development stack exposes the Customer credit flow and Backoffice catalog, risk, application and facility operations. On 2026-12-21 the full Windows regression gate passed in one uninterrupted execution with 356 tests and no failures or skips.
 
 Products stores versioned eligibility and purchase terms. The seeded Individual and Corporate four-installment products use a 25% upfront payment; Pay Later and Pay in Two start in Draft. Preview is illustrative. Risk applies typed, ordered rules to persisted versioned facts; missing critical evidence is not favorable. Simulations do not allocate credit. Applications pin accepted terms, persist assessment and review outcomes, and revalidate eligibility before approval. Activation is unique per application. Material limit adjustments require a second identity. Capacity uses integer IRR and a separate movement journal.
 
@@ -20,14 +20,27 @@ The migrations applied on the existing local database and were reapplied. Each s
 
 Isolated PostgreSQL assertions covered a 200,000,000 IRR facility, reservation of 60,000,000 IRR, capture moving that amount from reserved to utilized, restoration of 20,000,000 IRR, and a 30,000,000 IRR block. At freeze, raw capacity remained 130,000,000 IRR and spendable capacity was zero. In the non-revolving case, a 100,000,000 IRR facility drew 60,000,000 IRR and repaid 30,000,000 IRR, leaving 30,000,000 IRR utilized and 40,000,000 IRR of original draw capacity. An insufficient-capacity request did not change the stored projection or movement history.
 
-The integration run tested fifty identical requests, independent reservations against insufficient capacity, concurrent terminal operations, repeated principal restoration, restart expiry, rollback and lost-acknowledgement replay. Routine credit capacity operations left the isolated Ledger snapshot unchanged. The last stored development Ledger integrity result was valid; that database query does not substitute for a fresh integrity run. No new credit-based accounting posting policy was introduced.
+Against a 500,000,000 IRR program ceiling with 450,000,000 already reserved, exactly one of two concurrent 40,000,000 IRR requests succeeded. Final exposure was 490,000,000 IRR. Corporate suspension left personal capacity usable for the same customer. Freeze and limit-decrease races preserved valid positions, and an unrelated customer could reserve while a different customer lock was held.
+
+Fifty identical requests committed once. Twenty independent requests of 10,000,000 IRR against 50,000,000 IRR yielded five reservations. Tests covered competing terminal operations, duplicate principal restoration, restart expiry, rollback and lost-acknowledgement replay. Routine credit operations left the isolated Ledger journal, line and balance snapshots unchanged. Chrome ran the Ledger integrity check before and after an API restart; the latest persisted result was valid. No new accounting policy was introduced.
 
 ## Validation Evidence
 
-- An uninterrupted attempt passed locked restore, neutral generator compilation, Release build with zero warnings and errors, 146 backend unit tests, 7 architecture tests and 74 PostgreSQL integration tests, with no failures or skips in those suites. TypeScript and ESLint passed in the same attempt. The shell's 20-minute limit interrupted Vitest before the full gate completed. An earlier attempt failed during Testcontainers image parsing under host contention; the later run passed initialization without bypassing those checks.
-- The targeted credit browser suite passed the KYC blocker, rejection confidentiality and versioning cases on one run. After correcting the combined fixture and Persian reason handling, the remaining combined individual, corporate, dual-control, freeze and reactivation case passed on a focused rerun. These are separate runs, not a clean full regression result.
+`PLAYWRIGHT_CHANNEL=chrome ./scripts/test.sh` ran through Git Bash on Windows with .NET SDK 10.0.405, Node 24.18.1, pnpm 10.28.2 and Docker Engine 29.6.2. Only the final run is counted. Locked restore, neutral generator, Release build (0 warnings and errors), strict TypeScript, ESLint and all four production builds passed. Chrome completed 45 cases in 9.8 minutes, including workflows A-G and prior regressions.
+
+| Suite | Passed | Failed | Skipped |
+|---|---:|---:|---:|
+| Backend unit | 146 | 0 | 0 |
+| Architecture | 7 | 0 | 0 |
+| PostgreSQL and API | 79 | 0 | 0 |
+| Frontend unit | 79 | 0 | 0 |
+| Playwright | 45 | 0 | 0 |
+| Total | 356 | 0 | 0 |
+
+TRX evidence is under `backend/tests/*/TestResults/` (11:11:06, 11:11:11 and 11:12:22 local time). Windows changes enforce LF for Bash, launch the CLI through Git Bash, and make unmatched production build filters fail. Tests distinguish authenticated and anonymous navigation, wait for refreshed membership data and isolate the Excel operator without changing rate limits.
+
+Earlier fixes:
 - The adjustment defect was reproduced against the live stack: localized explanations were first rejected as ASCII identifiers, then rejected by Audit when passed as codes. Credit now stores the explanation and sends a stable machine code to Audit. The passing combined Chrome run covered both authorized operators and the audit records.
-- A separate Backoffice build and 35 Backoffice unit tests passed. A standalone four-app build attempt was interrupted by host wall time. The final gate must verify all four production builds together.
 
 Representative Chrome evidence is under [RY-BNPL-005 screenshots](../../artifacts/screenshots/RY-BNPL-005/), including `a-individual-credit-390.png`, `a-risk-review-1440.png`, `b-corporate-credit-390.png`, `e-adjusted-limit-1440.png`, `f-frozen-credit-390.png` and `g-product-versions-1440.png`.
 
@@ -42,7 +55,7 @@ Representative Chrome evidence is under [RY-BNPL-005 screenshots](../../artifact
 | Swagger | http://localhost:8080/swagger/index.html |
 | API readiness | http://localhost:8080/health/ready |
 
-All six responded HTTP 200 after deployment. Docker's initial frontend replacement failed; `docker compose up -d --wait` recovered without removing persistent volumes. The existing services remain running.
+All six responded HTTP 200 after the regression restart checks. All six required containers remain healthy. PostgreSQL is bound to `127.0.0.1:5432` on this Windows machine. The Windows environment initialized its own named volume, not a copy of the Mac database. The pinned PostgreSQL and Node digests resolved through the configured registry mirror.
 
 ## Owner Walkthrough
 
@@ -54,4 +67,4 @@ All six responded HTTP 200 after deployment. Docker's initial frontend replaceme
 
 ## Outstanding Acceptance And Phase 006
 
-Do not treat this as production underwriting or as Phase 006 readiness. The complete uninterrupted regression outcome, isolated 450,000,000-to-490,000,000 IRR corporate program contention case, and independent-scope, freeze and limit-decrease race coverage must be verified before closing acceptance. Product eligibility is rechecked on mutations, but concurrent product and policy changes still need explicit race coverage and a verified transaction guard strategy across module boundaries. Payment and repayment evidence adapters deliberately fail closed in the running stack. Tasks 006 and 007 must supply authoritative, deduplicated evidence and explicit transaction or recovery orchestration before enabling commercial capture or restoration. No real payment, credit bureau, lending schedule, collection or payout is implemented. Phase 006 has not started.
+Ready for development review, not production underwriting. Transactional version reads use shared PostgreSQL locks. Dedicated races for simultaneous policy edits and duplicate customer applications are not separately evidenced by this run. Payment and repayment adapters deliberately fail closed. Tasks 006 and 007 must supply authoritative, deduplicated evidence and explicit transaction or recovery orchestration before commercial capture or restoration. No real payment, credit bureau, lending schedule, collection or payout is implemented. Phase 006 has not started.

@@ -138,7 +138,8 @@ type Import = {
 test('003 D: downloaded Excel template validates, previews without writes, then imports once', async ({
   page,
 }) => {
-  await adminLogin(page)
+  // Keep the import operator's request budget independent of previous onboarding scenarios.
+  await adminLogin(page, undefined, false, true)
   const org = await onboardOrganization(page, false, true)
   const path = `${org.base}/imports`
   const employees = async (): Promise<{ items: Employee[]; total: number }> =>

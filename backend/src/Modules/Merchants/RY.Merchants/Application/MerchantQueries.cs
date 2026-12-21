@@ -3,8 +3,28 @@ using RY.Merchants.Domain;
 
 namespace RY.Merchants.Application;
 
-internal sealed class MerchantQueries(IMerchantsStore store) : IMerchantQueries
+internal sealed class MerchantQueries(IMerchantsStore store) : IMerchantQueries, IMerchantSales
 {
+    public async Task<SalesScope?> ScopeAsync(Guid identityId, Guid merchantId, CancellationToken ct)
+    {
+        var m = (await store.MembershipsAsync(identityId, ct)).SingleOrDefault(x => x.MerchantId == merchantId && x.Status == MembershipStatus.Active);
+        if (m is null) return null;
+        var manager = m.Role is MerchantRole.MerchantOwner or MerchantRole.MerchantManager or MerchantRole.BranchManager;
+        return new(m.BranchId, manager || m.Role == MerchantRole.Cashier, manager,
+            m.Role == MerchantRole.MerchantOwner && m.BranchId is null);
+    }
+
+    public async Task<SalesTerms?> QuoteAsync(Guid merchantId, Guid branchId, Guid terminalId, DateOnly date, long grossRial, CancellationToken ct)
+    {
+        if (await GetTerminalStatus(merchantId, terminalId, date, ct) is not { Operational: true } terminal ||
+            terminal.BranchId != branchId || await GetApplicableMerchantContract(merchantId, date, ct) is not { } agreement ||
+            await GetMerchantSummary(merchantId, ct) is not { } merchant) return null;
+        var terms = agreement.Commission;
+        var commission = new Commission(terms.PercentageBasisPoints, terms.FixedAmountRial, terms.MinimumCommissionRial, terms.MaximumCommissionRial);
+        var (fee, net) = commission.Calculate(new(grossRial));
+        return new(merchant.DisplayName, agreement, fee.AmountRial, net.AmountRial);
+    }
+
     public Task LockForCreditEligibilityAsync(Guid merchantId, CancellationToken ct) =>
         store.LockAsync(merchantId.ToString("D"), ct);
     public async Task<MerchantSummary?> GetMerchantSummary(Guid merchantId, CancellationToken ct) =>

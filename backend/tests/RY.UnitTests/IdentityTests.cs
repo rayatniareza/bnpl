@@ -99,7 +99,9 @@ public sealed class IdentityTests
             Assert.NotEmpty(p.Name);
             Assert.NotEmpty(p.Description);
         });
-        Assert.Equal(16, Permissions.Defaults.Count);
+        Assert.Equal(18, Permissions.Defaults.Count);
+        Assert.Contains("lending.read", Permissions.Defaults["LendingOfficer"]);
+        Assert.Contains("payments.inquire", Permissions.Defaults["PaymentOperator"]);
         Assert.All(new[] { "ProductManager", "RiskManager", "CreditOfficer", "CreditApprover", "CreditAuditor" },
             name => Assert.True(Permissions.Defaults.ContainsKey(name), $"Missing phase 005 role: {name}"));
         Assert.All(Permissions.Defaults.Values, grants => Assert.True(Permissions.MayDelegate(Permissions.All, grants)));

@@ -143,7 +143,8 @@ it.each(['confirm', 'decline', 'dispute'] as const)('reviews an eligible invitat
   fireEvent.click(await screen.findByTestId(`organization-${action}`))
   expect(post).not.toHaveBeenCalled()
   fireEvent.click(await screen.findByTestId('organization-submit'))
-  expect(await screen.findByText({ confirm: 'طرح آزمایشی', decline: 'دعوت‌نامه رد شد.', dispute: 'گزارش مغایرت برای بررسی ثبت شد.' }[action])).toBeVisible()
+  const outcome = { confirm: 'طرح آزمایشی', decline: 'دعوت‌نامه رد شد.', dispute: 'گزارش مغایرت برای بررسی ثبت شد.' }[action]
+  await waitFor(() => expect(screen.getByText(outcome)).toBeVisible())
   expect(post).toHaveBeenCalledWith(`${invitationsPath}/invitation/${action}`, { version: 3 })
   if (action === 'confirm') expect(screen.getByText(/تخصیص اعتبار پس از بررسی شرایط/)).toBeVisible()
 })

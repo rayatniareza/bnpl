@@ -23,6 +23,7 @@ public static class MerchantsModule
             db => db.MigrationsHistoryTable("migration_history", Schema)));
         services.AddScoped<IMerchantsStore>(sp => sp.GetRequiredService<MerchantsDbContext>());
         services.AddScoped<IMerchantQueries, MerchantQueries>();
+        services.AddScoped<IMerchantSales, MerchantQueries>();
         services.AddScoped<MerchantService>();
         services.AddHttpContextAccessor();
         services.AddSingleton(sp => new DocumentLimits(Math.Clamp(sp.GetRequiredService<IConfiguration>()

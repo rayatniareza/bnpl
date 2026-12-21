@@ -1,5 +1,14 @@
 namespace RY.Merchants.Contracts;
 
+public interface IMerchantSales
+{
+    Task<SalesScope?> ScopeAsync(Guid identityId, Guid merchantId, CancellationToken ct);
+    Task<SalesTerms?> QuoteAsync(Guid merchantId, Guid branchId, Guid terminalId, DateOnly date, long grossRial, CancellationToken ct);
+}
+
+public sealed record SalesScope(Guid? BranchId, bool CanSell, bool CanRefund, bool CanManageClients);
+public sealed record SalesTerms(string MerchantName, MerchantContract Agreement, long FeeRial, long NetRial);
+
 public interface IMerchantQueries
 {
     /// <summary>Holds the merchant mutation guard until the caller's ambient transaction completes.</summary>
