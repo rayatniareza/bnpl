@@ -7,17 +7,18 @@
     "build": "vite build"
   },
   "dependencies": {
-    "react": "catalog:",
-    "react-dom": "catalog:",
-    "react-router": "catalog:",
-    "lucide-react": "catalog:",
+    "@hookform/resolvers": "5.2.2",
     "@ry/api-client": "workspace:*",
     "@ry/localization": "workspace:*",
-    "@tanstack/react-query": "catalog:",
-    "@hookform/resolvers": "5.2.2",
-    "react-hook-form": "7.71.2",
-    "zod": "catalog:",
+    "@ry/shell": "workspace:*",
     "@ry/ui": "workspace:*",
-    "@ry/shell": "workspace:*"
+    "@tanstack/react-query": "catalog:",
+    "lucide-react": "catalog:",
+    "qrcode.react": "4.2.0",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-hook-form": "7.71.2",
+    "react-router": "catalog:",
+    "zod": "catalog:"
   }
 }

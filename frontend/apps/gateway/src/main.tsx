@@ -4,6 +4,7 @@ import { Button, Card, ErrorState, Spinner } from '@ry/ui'
 import { Brand, mount, useApi, useOnline } from '@ry/shell'
 import { ApiError } from '@ry/api-client'
 import { useEffect, useState } from 'react'
+import { Payment } from './Payment'
 
 const messages = {
   invalid: 'نشست پرداخت معتبر نیست',
@@ -20,6 +21,7 @@ function Checkout() {
   const [attempt, setAttempt] = useState(0),
     [state, setState] = useState<State>('loading')
   useEffect(() => {
+    if (sessionId && /^[A-F0-9]{64}$/.test(sessionId)) return
     if (import.meta.env.DEV && sessionId === 'expired') {
       setState('expired')
       return
@@ -34,7 +36,7 @@ function Checkout() {
     }
     const controller = new AbortController()
     setState('loading')
-    // Until checkout exists, probe service availability only. Never transmit a session ID to health.
+    // Legacy links probe service availability only. Never transmit a session ID to health.
     api
       .live(controller.signal)
       .then((result) => {
@@ -51,6 +53,8 @@ function Checkout() {
       })
     return () => controller.abort()
   }, [sessionId, api, online, attempt])
+  if (sessionId && /^[A-F0-9]{64}$/.test(sessionId))
+    return <Payment key={sessionId} token={sessionId} />
   if (state === 'loading') return <Spinner label="در حال بررسی نشست پرداخت" />
   return (
     <>

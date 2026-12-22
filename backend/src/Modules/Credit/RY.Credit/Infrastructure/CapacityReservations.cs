@@ -9,6 +9,25 @@ internal sealed partial class CapacityEngine
 {
     private const string Checkout = "Checkout";
 
+    // Only the server-side checkout handler supplies these IDs. This cannot authorize a draw.
+    public async Task ProtectPaymentAsync(Guid reservationId, Guid customerId, Guid orderId, Guid paymentId, CancellationToken ct)
+    {
+        MutationAllowed(trusted: false);
+        if (System.Transactions.Transaction.Current is null || paymentId == Guid.Empty) throw Invalid();
+        var (facility, reservation) = await LockReservation(await Reservation(reservationId, customerId, ct), ct);
+        var reference = orderId.ToString("N");
+        if (reservation.SourceModule != Checkout || reservation.SourceReferenceId != reference ||
+            reservation.Status != ReservationStatus.Active || reservation.ExpiresAtUtc <= Now || reservation.ImmediatePaymentRial <= 0)
+            throw Error("reservation_not_capturable");
+        reservation.Status = ReservationStatus.PendingResolution;
+        reservation.PaymentConfirmationReference = paymentId.ToString("N");
+        reservation.CaptureReference = reference;
+        reservation.ConcurrencyVersion = checked(reservation.ConcurrencyVersion + 1);
+        await Move(facility, facility.Position, "ReservationPendingResolution", 0, Checkout, reference,
+            $"hold:{paymentId:N}", "payment_initiated", null, Now, ct);
+        await db.SaveChangesAsync(ct);
+    }
+
     public Task<ReservationView> ReserveAsync(ReserveCredit command, CancellationToken ct = default)
     {
         MutationAllowed(trusted: true);

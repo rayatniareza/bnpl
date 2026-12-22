@@ -74,7 +74,7 @@ services:
     ports: ['127.0.0.1:${CUSTOMER_PORT:-5173}:5173']
   merchant:
     <<: *web
-    environment: {<<: *public, APP: merchant}
+    environment: {<<: *public, APP: merchant, VITE_GATEWAY_URL: 'http://localhost:${GATEWAY_PORT:-5175}'}
     ports: ['127.0.0.1:${MERCHANT_PORT:-5174}:5173']
   gateway:
     <<: *web

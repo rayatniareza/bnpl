@@ -98,6 +98,19 @@ internal sealed class SalesDesk(OrdersDbContext db, IMerchantQueries merchants, 
 
     internal async Task Record(Purchase sale, Guid? actor, string action, CancellationToken ct)
     {
+        if (action is "OrderCreated" or "PurchaseConfirmed" or "PurchaseFailed" or "OrderExpired" or "OrderCancelled" or "RefundCompleted" or "RefundFailed")
+        {
+            var targets = await db.Set<ApiClient>().Where(c => c.MerchantId == sale.MerchantId && c.TerminalId == sale.TerminalId &&
+                c.Subscribed && c.RevokedAt == null).Select(c => c.Id).ToArrayAsync(ct);
+            foreach (var target in targets)
+            {
+                var now = clock.GetUtcNow();
+                var eventId = Guid.NewGuid();
+                db.Add(new Delivery { Id = eventId, ClientId = target, OrderId = sale.Id, OrderVersion = sale.Version,
+                    Event = action, NextAttempt = now, Payload = JsonSerializer.Serialize(new { eventId, version = 1, type = action,
+                        orderId = sale.Id, status = sale.Status.ToString(), atUtc = now }) });
+            }
+        }
         db.Add(new Transition(sale.Id, sale.Version, sale.Status.ToString(), actor, clock.GetUtcNow(),
             Activity.Current?.TraceId.ToString() ?? Guid.NewGuid().ToString("N")));
         await db.SaveChangesAsync(ct);

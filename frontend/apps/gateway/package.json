@@ -13,6 +13,8 @@
     "lucide-react": "catalog:",
     "@ry/ui": "workspace:*",
     "@ry/api-client": "workspace:*",
+    "@ry/localization": "workspace:*",
+    "@tanstack/react-query": "catalog:",
     "@ry/shell": "workspace:*"
   }
 }

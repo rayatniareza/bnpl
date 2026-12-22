@@ -9,6 +9,7 @@
     <ProjectReference Include="../../Products/RY.Products/RY.Products.csproj" />
     <ProjectReference Include="../../Payments/RY.Payments/RY.Payments.csproj" />
     <ProjectReference Include="../../Lending/RY.Lending/RY.Lending.csproj" />
+    <ProjectReference Include="../../Settlement/RY.Settlement/RY.Settlement.csproj" />
     <ProjectReference Include="../../Ledger/RY.Ledger/RY.Ledger.csproj" />
     <ProjectReference Include="../../Audit/RY.Audit/RY.Audit.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/RY.SharedKernel/RY.SharedKernel.csproj" />

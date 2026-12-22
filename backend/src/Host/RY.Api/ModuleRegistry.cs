@@ -10,6 +10,7 @@ using RY.Credit;
 using RY.Payments;
 using RY.Orders;
 using RY.Lending;
+using RY.Settlement;
 
 namespace RY.Api;
 
@@ -19,7 +20,7 @@ internal static class ModuleRegistry
 {
     private static readonly string[] Planned =
     [
-        "Settlement", "Treasury", "Reconciliation", "Collections",
+        "Treasury", "Reconciliation", "Collections",
         "Notifications", "Reporting"
     ];
 
@@ -37,6 +38,7 @@ internal static class ModuleRegistry
         new("Payments", PaymentsModule.Schema, "Foundation"),
         new("Orders", OrdersModule.Schema, "Foundation"),
         new("Lending", LendingModule.Schema, "Foundation"),
+        new("Settlement", SettlementModule.Schema, "Foundation"),
         .. Planned.Select(name => new ModuleInfo(name, name.ToLowerInvariant(), "Planned"))
     ];
 
@@ -54,6 +56,7 @@ internal static class ModuleRegistry
         PaymentsModule.Register(services, postgres);
         OrdersModule.Register(services, postgres);
         LendingModule.Register(services, postgres);
+        SettlementModule.Register(services, postgres);
     }
 
     public static async Task MigrateAsync(IServiceProvider provider, IHostEnvironment environment, CancellationToken token)
@@ -73,5 +76,6 @@ internal static class ModuleRegistry
         await PaymentsModule.MigrateAsync(scope.ServiceProvider, token);
         await OrdersModule.MigrateAsync(scope.ServiceProvider, token);
         await LendingModule.MigrateAsync(scope.ServiceProvider, token);
+        await SettlementModule.MigrateAsync(scope.ServiceProvider, token);
     }
 }

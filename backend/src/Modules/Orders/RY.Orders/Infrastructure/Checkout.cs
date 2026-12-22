@@ -15,7 +15,7 @@ namespace RY.Orders.Infrastructure;
 internal sealed class Checkout(OrdersDbContext db, SalesDesk desk, ICustomerCreditLookup customers,
     IMerchantSales sales, IMerchantQueries merchants, ICreditFacilityQuery facilities,
     IProductCatalogQuery catalog, IPurchaseBreakdown pricing, IProductEligibilityService eligibility,
-    IPaymentOperations payments, TimeProvider clock) : ICheckout
+    IPaymentOperations payments, ICreditReservationService reservations, RY.Lending.Contracts.IInstallmentSchedule schedule, TimeProvider clock) : ICheckout
 {
     private static string Text(long amount) => amount.ToString(CultureInfo.InvariantCulture);
     private static OrderError Missing() => new("checkout.not_found", 404);
@@ -37,7 +37,8 @@ internal sealed class Checkout(OrdersDbContext db, SalesDesk desk, ICustomerCred
                 var price = pricing.Calculate(terms, order.GrossRial);
                 if (price.Financed > long.Parse(f.SpendableRial, CultureInfo.InvariantCulture)) continue;
                 result.Add((new(f.Id, terms.VersionId, terms.DisplayName, f.SpendableRial, Text(price.Initial), Text(price.Financed),
-                    price.Future.Select(Text).ToArray()), terms));
+                    price.Future.Select(Text).ToArray(), schedule.Calculate(terms, order.GrossRial, SalesDesk.BusinessDate(now))
+                        .Where(x => !x.Checkout).Select(x => x.DueDate).ToArray()), terms));
             }
             catch (ArgumentOutOfRangeException) { continue; } // An installment would be zero.
         }
@@ -80,6 +81,7 @@ internal sealed class Checkout(OrdersDbContext db, SalesDesk desk, ICustomerCred
                     _ => throw new OrderError("checkout.invalid_simulation", 400)
                 };
                 if (mode != Simulation.Cancel && (!eligible || expired)) throw new OrderError("checkout.expired");
+                await reservations.ProtectPaymentAsync(sale.ReservationId!.Value, customer, sale.Id, intent, ct);
                 var payment = await payments.SimulateAsync(intent, mode, ct);
                 sale.Transition(payment.Status == PaymentStatus.PendingResolution ? Phase.PendingResolution : Phase.ProcessingConfirmation);
                 await desk.Record(sale, actor, "CheckoutPaymentAttempted", ct);

@@ -49,7 +49,7 @@ internal sealed class CheckoutWorker(IServiceScopeFactory services, TimeProvider
 
 internal sealed class CheckoutProcessor(OrdersDbContext db, SalesDesk desk, TimeProvider clock, IMerchantQueries merchants,
     IMerchantSales sales, ICreditReservationService reservations, ICreditCaptureService capture, IPaymentOperations payments,
-    IHostEnvironment environment)
+    IHostEnvironment environment, PurchaseConfirmation confirmation)
 {
     public Task<Guid[]> Scan(CancellationToken ct)
     {
@@ -117,7 +117,18 @@ internal sealed class CheckoutProcessor(OrdersDbContext db, SalesDesk desk, Time
         if (sale.Status is not (Phase.PendingResolution or Phase.ProcessingConfirmation)) return;
         var payment = sale.IntentId is { } intentId ? await payments.InquireAsync(intentId, ct) : null;
         var unresolved = payment?.Status is PaymentStatus.PendingResolution or PaymentStatus.Pending;
-        if (payment?.Status == PaymentStatus.Succeeded || sale.ImmediateRial == 0) return;
+        if (payment?.Status == PaymentStatus.Succeeded || sale.ImmediateRial == 0)
+        {
+            if (sale.Status == Phase.PendingResolution)
+            {
+                // Commit a newly observed delayed receipt before trying the financial transaction.
+                sale.Transition(Phase.ProcessingConfirmation);
+                await desk.Record(sale, null, "PaymentResolved", ct);
+                return;
+            }
+            await confirmation.Apply(sale, ct);
+            return;
+        }
         var heldPayment = await capture.CaptureAsync(new(sale.ReservationId!.Value, sale.CustomerId!.Value, reference,
             sale.IntentId?.ToString("N"), $"{(unresolved ? "protect" : "capture")}:{reference}"), ct);
         if (heldPayment.Status == "PendingResolution") return;

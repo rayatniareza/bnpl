@@ -7,6 +7,7 @@ import { Brand, Connection, Information, Planned } from '@ry/shell'
 import { Portal } from '@ry/shell/portal'
 import { ApiError } from '@ry/api-client'
 import { api, auth, can, MerchantContext, MerchantIdentityContext, message, root, type Identity, type Membership, type Session } from './api'
+import { CreateOrder, Orders } from './Orders'
 import { Login, Password } from './AuthForms'
 import { Business, Dashboard } from './Business'
 import { Branches, BranchDetails, Contracts, Terminals, TerminalDetails } from './Operations'
@@ -114,7 +115,9 @@ function Workspace({ identity, onSession, onLogout }: { identity: Identity; onSe
         <Route path="/password" element={<Password onSession={onSession} forced={false} />} />
         <Route path="/info" element={<Information />} />
         {scopedPages.map(page => <Route key={page.path} path={page.path} element={scoped(membership && can(membership, page.permission) ? page.element : <ErrorState message="اجازه دسترسی به این بخش را ندارید." />)} />)}
-        {features.map(item => <Route key={item.path} path={item.path} element={<Planned {...item} />} />)}
+        <Route path="/orders" element={scoped(<Orders />)} />
+        <Route path="/links" element={scoped(<CreateOrder />)} />
+        {features.filter(item => !['/orders', '/links'].includes(item.path)).map(item => <Route key={item.path} path={item.path} element={<Planned {...item} />} />)}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes></MerchantIdentityContext.Provider>
     </PrivateCache>

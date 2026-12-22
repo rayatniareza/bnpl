@@ -16,6 +16,7 @@ internal static class BrowserSecurity
         var path = http.Request.Path;
         var (scheme, defaultOrigin) = path switch
         {
+            var p when p.StartsWithSegments("/api/v1/integration") => ("MerchantClient", ""),
             var p when p.StartsWithSegments("/api/v1/admin") || p.StartsWithSegments("/api/v1/auth/admin") => ("Admin", "http://localhost:5176"),
             var p when p.StartsWithSegments("/api/v1/merchant") || p.StartsWithSegments("/api/v1/auth/merchant") => ("Merchant", "http://localhost:5174"),
             var p when p.StartsWithSegments("/api/v1/customers") || p.StartsWithSegments("/api/v1/auth/customer") => ("Customer", "http://localhost:5173"),
@@ -39,7 +40,8 @@ internal static class BrowserSecurity
             (path.StartsWithSegments("/api/v1/customers/me/checkout") || path.StartsWithSegments("/api/v1/auth/customer/otp") ||
              path == "/api/v1/auth/customer/csrf" || path == "/api/v1/auth/customer/status") &&
             http.Request.Headers.Origin.ToString() == (config["Browser:GatewayOrigin"] ?? "http://localhost:5175");
-        if (!gateway && !string.Equals(http.Request.Headers.Origin.ToString(), allowed, StringComparison.Ordinal))
+        var integration = scheme == "MerchantClient";
+        if (integration ? http.Request.Headers.ContainsKey("Origin") : !gateway && !string.Equals(http.Request.Headers.Origin.ToString(), allowed, StringComparison.Ordinal))
         {
             await ApiErrors.Problem(403, "ORIGIN_DENIED").ExecuteAsync(http);
             return;
@@ -61,7 +63,7 @@ internal static class BrowserSecurity
             {
                 var auth = await http.AuthenticateAsync(scheme);
                 if (auth.Succeeded) http.User = auth.Principal!;
-                if (!HttpMethods.IsGet(http.Request.Method) &&
+                if (!integration && !HttpMethods.IsGet(http.Request.Method) &&
                     !await http.RequestServices.GetRequiredService<IAntiforgery>().IsRequestValidAsync(http))
                 {
                     await ApiErrors.Problem(400, "CSRF_INVALID").ExecuteAsync(http);
@@ -70,7 +72,7 @@ internal static class BrowserSecurity
                 {
                     await next(http);
                     // Expected denials may persist security events, lockouts and attempt counters.
-                    var atomicCommand = path.StartsWithSegments("/api/v1/admin/finance") ||
+                    var atomicCommand = integration || path.StartsWithSegments("/api/v1/merchant/clients") || path.StartsWithSegments("/api/v1/admin/finance") ||
                         path.StartsWithSegments("/api/v1/customers/me/checkout") || path.StartsWithSegments("/api/v1/merchant/orders") ||
                         path.StartsWithSegments("/api/v1/admin/payments") ||
                         path.StartsWithSegments("/api/v1/admin/credit") || path.StartsWithSegments("/api/v1/customers/me/credit") ||

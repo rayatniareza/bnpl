@@ -10,6 +10,19 @@ internal sealed class OrdersDbContext(DbContextOptions<OrdersDbContext> options)
     protected override void OnModelCreating(ModelBuilder builder)
     {
         builder.HasDefaultSchema(OrdersModule.Schema);
+        var clients = builder.Entity<ApiClient>().ToTable("api_clients");
+        clients.HasIndex(x => new { x.MerchantId, x.TerminalId });
+        var deliveries = builder.Entity<Delivery>().ToTable("webhook_outbox");
+        deliveries.HasIndex(x => new { x.ClientId, x.OrderId, x.OrderVersion }).IsUnique();
+        deliveries.HasIndex(x => x.NextAttempt).HasFilter("delivered_at IS NULL");
+        deliveries.HasOne<ApiClient>().WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Restrict);
+        deliveries.HasOne<Purchase>().WithMany().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Restrict);
+        var attempts = builder.Entity<DeliveryAttempt>().ToTable("delivery_attempts");
+        attempts.HasKey(x => new { x.DeliveryId, x.Number });
+        attempts.HasOne<Delivery>().WithMany().HasForeignKey(x => x.DeliveryId).OnDelete(DeleteBehavior.Restrict);
+        var receipts = builder.Entity<LocalReceipt>().ToTable("local_receipts");
+        receipts.HasKey(x => x.DeliveryId);
+        receipts.HasOne<Delivery>().WithMany().HasForeignKey(x => x.DeliveryId).OnDelete(DeleteBehavior.Restrict);
         var orders = builder.Entity<Purchase>().ToTable("purchases", table =>
         {
             table.HasCheckConstraint("order_amounts", "gross_rial > 0 AND commission_rial >= 0 AND merchant_net_rial = gross_rial - commission_rial AND merchant_net_rial >= 0");

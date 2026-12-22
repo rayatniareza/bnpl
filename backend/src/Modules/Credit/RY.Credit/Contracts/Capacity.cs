@@ -66,6 +66,7 @@ public interface ICreditAvailabilityService
 
 public interface ICreditReservationService
 {
+    Task ProtectPaymentAsync(Guid reservationId, Guid customerId, Guid orderId, Guid paymentId, CancellationToken ct);
     Task<ReservationView> ReserveAsync(ReserveCredit command, CancellationToken ct = default);
     Task<ReservationView?> GetReservationAsync(Guid reservationId, Guid customerId, CancellationToken ct = default);
     Task<ReservationView> ReleaseAsync(ReleaseCredit command, CancellationToken ct = default);

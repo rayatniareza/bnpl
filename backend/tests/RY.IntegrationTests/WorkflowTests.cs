@@ -43,6 +43,7 @@ public sealed partial class WorkflowTests(PostgresFixture database) : IAsyncLife
             .UseSetting("ConnectionStrings:Postgres", connection)
             .UseSetting("Cors:Origins", $"{CustomerOrigin},{AdminOrigin},{MerchantOrigin}")
             .UseSetting("DevelopmentAuth:Enabled", "true")
+            .UseSetting("Orders:WorkerEnabled", "false")
             .UseSetting("Documents:MaxBytes", "1048576")
             .ConfigureServices(services => services.AddSingleton<TimeProvider>(clock));
     }

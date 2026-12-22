@@ -8,12 +8,14 @@ namespace RY.Settlement;
 public static class SettlementModule
 {
     public const string Schema = "settlement";
+    public static void MapEndpoints(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app) => Presentation.PayableEndpoints.Map(app);
 
     public static void Register(IServiceCollection services, string postgres)
     {
         services.AddDbContext<SettlementDbContext>(options => options.UseNpgsql(postgres,
             db => db.MigrationsHistoryTable("migration_history", Schema)));
         services.AddScoped<ISettlementStore>(sp => sp.GetRequiredService<SettlementDbContext>());
+        services.AddScoped<Contracts.IMerchantPayables, PayableBook>();
     }
 
     public static Task MigrateAsync(IServiceProvider scope, CancellationToken token) =>

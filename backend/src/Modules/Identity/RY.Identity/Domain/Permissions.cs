@@ -104,7 +104,10 @@ internal static class Permissions
         new("credit.integrity.execute", "کنترل یکپارچگی اعتبار", "تطبیق وضعیت اعتبار با گردش ثبت‌شده"),
         new("payments.read", "مشاهده پرداخت‌ها", "مرور سوابق و مدارک پرداخت آزمایشی"),
         new("payments.inquire", "استعلام پرداخت", "استعلام نتیجه ثبت‌شده در ارائه‌دهنده آزمایشی"),
-        new("lending.read", "مشاهده قراردادهای اعتباری", "مرور برنامه اقساط و مانده اصل قرارداد")
+        new("lending.read", "مشاهده قراردادهای اعتباری", "مرور برنامه اقساط و مانده اصل قرارداد"),
+        new("settlement.read", "مشاهده تسویه", "مشاهده مطالبات پذیرندگان"),
+        new("settlement.prepare", "تهیه دسته تسویه", "انتخاب مطالبات قابل پرداخت"),
+        new("settlement.approve", "تأیید تسویه", "بررسی و تأیید دسته تسویه")
     ];
 
     internal static readonly string[] All = Catalog.Select(p => p.Code).ToArray();
@@ -133,6 +136,8 @@ internal static class Permissions
         ["FinancialAuditor"] = [.. FinanceRead, "finance.reports.export", "finance.integrity.read"],
         ["PaymentOperator"] = ["payments.read", "payments.inquire"],
         ["LendingOfficer"] = ["lending.read"],
+        ["SettlementOperator"] = ["settlement.read", "settlement.prepare"],
+        ["SettlementApprover"] = ["settlement.read", "settlement.approve"],
         ["ProductManager"] = ["products.read", "products.manage"],
         ["RiskManager"] = ["risk.policies.read", "risk.policies.manage", "risk.assessments.read", "risk.simulate", "products.read"],
         ["CreditOfficer"] = ["credit.applications.read", "credit.applications.review", "credit.facilities.read",

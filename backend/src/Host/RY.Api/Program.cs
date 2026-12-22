@@ -139,6 +139,7 @@ if (development && app.Configuration.GetValue<bool>("DevelopmentAuth:Enabled"))
     RY.Payments.PaymentsModule.MapEndpoints(app);
     RY.Orders.OrdersModule.MapEndpoints(app);
     RY.Lending.LendingModule.MapEndpoints(app);
+    RY.Settlement.SettlementModule.MapEndpoints(app);
 }
 await app.RunAsync();
 

@@ -61,7 +61,10 @@ for (const [app, name, path] of [
     else if (app === 'customer') {
       await expect(page.getByText('هنوز خط اعتباری ندارید')).toBeVisible()
       await expect(page.getByRole('link', { name: 'درخواست اعتبار', exact: true })).toHaveAttribute('href', '/credit/products')
-    } else await expect(page.getByText(/در دست توسعه است/)).toBeVisible()
+    } else {
+      await expect(page.getByRole('link', { name: 'ایجاد سفارش', exact: true })).toHaveAttribute('href', '/links')
+      await expect(page.getByRole('button', { name: 'تازه‌سازی', exact: true })).toBeVisible()
+    }
     if (app !== 'customer') {
       await page.setViewportSize({ width: 1440, height: 960 })
       await page.getByRole('button', { name: 'تغییر اندازه منو' }).click()

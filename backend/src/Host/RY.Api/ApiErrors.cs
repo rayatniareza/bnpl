@@ -54,6 +54,7 @@ internal static class ApiErrors
                 CreditOperationException credit => Problem(credit.Status, credit.Code),
                 RY.Orders.Contracts.OrderError order => Problem(order.Status, order.Message),
                 RY.Lending.Contracts.LendingError lending => Problem(lending.Status, lending.Message),
+                RY.Settlement.Contracts.SettlementError settlement => Problem(settlement.Status, settlement.Message),
                 RY.Payments.Contracts.PaymentException payment => Problem(payment.Message switch
                 {
                     "payment.not_found" => 404,

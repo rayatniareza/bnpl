@@ -608,6 +608,7 @@
           "RY.Merchants": "[0.1.0, )",
           "RY.Payments": "[0.1.0, )",
           "RY.Products": "[0.1.0, )",
+          "RY.Settlement": "[0.1.0, )",
           "RY.SharedKernel": "[0.1.0, )"
         }
       },
@@ -664,6 +665,10 @@
         "dependencies": {
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
+          "RY.Audit": "[0.1.0, )",
+          "RY.Ledger": "[0.1.0, )",
+          "RY.Merchants": "[0.1.0, )",
+          "RY.Payments": "[0.1.0, )",
           "RY.SharedKernel": "[0.1.0, )"
         }
       },
