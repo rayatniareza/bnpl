@@ -44,23 +44,27 @@ export const officeApplications = `${adminCredit}/applications`
 export const facilities = (page: Page) =>
   readCredit<{ items: Facility[] }>(page, `${myCredit}/facilities`)
 
-export async function submitCredit(page: Page, product: ProductOffer, requested = customerAmount) {
+export async function submitCredit(page: Page, product: ProductOffer) {
   await page.goto(`${creditHome}/products`)
   await page.getByLabel('انتخاب نوع اعتبار').selectOption(product.applicationType)
   if (product.applicationType === 'Corporate' && product.organizationId)
     await page.getByLabel('انتخاب سازمان').selectOption(product.organizationId)
   await page.getByTestId(`credit-product-${product.productVersionId}`).click()
-  await page.getByTestId('credit-amount').fill(requested)
+  expect(product.maximumEligibleAmountRial).toMatch(/^[1-9]\d*$/)
+  await expect(page.getByTestId('credit-amount')).toHaveAttribute('data-rial', product.maximumEligibleAmountRial!)
+  await expect(page.getByRole('textbox')).toHaveCount(0)
   const draft = await mutation<Application>(page, customerApplications, () =>
     page.getByTestId('credit-save-draft').click(),
   )
   expect(draft).toMatchObject({
     status: 'Draft',
-    requestedAmountRial: requested,
+    requestedAmountRial: product.maximumEligibleAmountRial,
     applicationType: product.applicationType,
     productVersionId: product.productVersionId,
   })
   await expect(page).toHaveURL(`${creditHome}/applications/${draft.id}`)
+  await expect(page.getByTestId('credit-submit')).toBeDisabled()
+  await expect(page.getByRole('textbox')).toHaveCount(0)
   await page.getByTestId('credit-accept-terms').check()
   const submitted = await mutation<Application>(
     page,

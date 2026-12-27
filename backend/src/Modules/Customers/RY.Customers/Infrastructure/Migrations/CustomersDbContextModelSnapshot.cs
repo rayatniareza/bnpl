@@ -349,6 +349,8 @@ namespace RY.Customers.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasAlternateKey("Id", "CustomerId");
+
                     b.HasIndex("CustomerId")
                         .IsUnique()
                         .HasFilter("status IN ('Draft','Submitted','UnderReview')");
@@ -359,6 +361,49 @@ namespace RY.Customers.Infrastructure.Migrations
                     b.HasIndex("Status", "SubmittedAt");
 
                     b.ToTable("kyc_applications", "customers");
+                });
+
+            modelBuilder.Entity("RY.Customers.Domain.KycFollowUp", b =>
+                {
+                    b.Property<Guid>("TrackingReference")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tracking_reference");
+
+                    b.Property<Guid>("ApplicationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("application_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<DateTimeOffset?>("ResolvedAt")
+                        .IsConcurrencyToken()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("resolved_at");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("TrackingReference");
+
+                    b.HasIndex("ApplicationId", "CustomerId")
+                        .IsUnique()
+                        .HasFilter("resolved_at IS NULL");
+
+                    b.HasIndex("ApplicationId", "CustomerId", "CreatedAt");
+
+                    b.HasIndex("CustomerId", "CreatedAt");
+
+                    b.ToTable("kyc_follow_ups", "customers", t =>
+                        {
+                            t.HasCheckConstraint("ck_kyc_follow_ups_version", "version > 0");
+                        });
                 });
 
             modelBuilder.Entity("RY.Customers.Infrastructure.Storage.PostgresDocumentStorage+DocumentObject", b =>
@@ -406,6 +451,16 @@ namespace RY.Customers.Infrastructure.Migrations
                     b.HasOne("RY.Customers.Domain.Customer", null)
                         .WithMany("Applications")
                         .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("RY.Customers.Domain.KycFollowUp", b =>
+                {
+                    b.HasOne("RY.Customers.Domain.KycApplication", null)
+                        .WithMany()
+                        .HasForeignKey("ApplicationId", "CustomerId")
+                        .HasPrincipalKey("Id", "CustomerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

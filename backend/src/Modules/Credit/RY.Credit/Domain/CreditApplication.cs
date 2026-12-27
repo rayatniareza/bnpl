@@ -15,11 +15,13 @@ internal sealed class CreditApplication
 {
     private CreditApplication() { }
 
-    public CreditApplication(string number, Guid customerId, ApplicationSelection selection, Guid actor, DateTimeOffset now)
+    public CreditApplication(string number, Guid customerId, ApplicationSelection selection, Guid actor, DateTimeOffset now,
+        bool requiresMaximumEligibleAmount = false)
     {
         ApplicationNumber = number;
         CustomerId = customerId;
         CreatedAtUtc = now;
+        RequiresMaximumEligibleAmount = requiresMaximumEligibleAmount;
         SetTerms(selection);
         Record(CreditApplicationStatus.Draft, "draft_created", actor, now);
     }
@@ -36,6 +38,7 @@ internal sealed class CreditApplication
     public Guid? OrganizationProgramId { get; private set; }
     public Guid? OrganizationContractId { get; private set; }
     public long RequestedAmountRial { get; private set; }
+    public bool RequiresMaximumEligibleAmount { get; private set; }
     public long? RecommendedAmountRial { get; private set; }
     public long? MaximumEligibleAmountRial { get; private set; }
     public long? ApprovedAmountRial { get; private set; }
@@ -69,6 +72,8 @@ internal sealed class CreditApplication
     public void Edit(long version, ApplicationSelection selection, Guid actor, DateTimeOffset now)
     {
         Expect(version, CreditApplicationStatus.Draft);
+        if (RequiresMaximumEligibleAmount && selection != (Selection() with { AmountRial = selection.AmountRial }))
+            throw new CreditApplicationException("credit.application_selection_locked");
         SetTerms(selection);
         Record(Status, "draft_updated", actor, now);
     }

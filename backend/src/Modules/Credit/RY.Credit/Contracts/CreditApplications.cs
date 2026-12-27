@@ -12,7 +12,10 @@ public record CreditApplicationView(Guid Id, string ApplicationNumber, Guid Cust
     Guid? OrganizationContractId, string RequestedAmountRial, string? RecommendedAmountRial, string? MaximumEligibleAmountRial,
     string? ApprovedAmountRial, string Status, DateTimeOffset? SubmittedAtUtc, DateTimeOffset? TermsAcceptedAtUtc,
     string? CustomerVisibleMessage, long Version, Guid? FacilityId, DateTimeOffset CreatedAtUtc, DateTimeOffset UpdatedAtUtc,
-    ImmutableArray<CreditApplicationStatusView> History, string Currency = "IRR", bool DevelopmentOnly = true);
+    ImmutableArray<CreditApplicationStatusView> History, string Currency = "IRR", bool DevelopmentOnly = true)
+{
+    public bool RequiresMaximumEligibleAmount { get; init; }
+}
 
 public sealed record CreditApplicationStatusView(string Status, DateTimeOffset AtUtc, string? CustomerVisibleMessage);
 

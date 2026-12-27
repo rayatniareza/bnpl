@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
-import { Alert, Button, Card, Input, PageHeader, Switch } from '@ry/ui'
+import { Alert, Button, Card, Input, PageHeader, PasswordInput } from '@ry/ui'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
@@ -15,7 +15,6 @@ const passwordSchema = z.object({
 }).refine(data => data.newPassword === data.confirmPassword, { path: ['confirmPassword'], message: 'تکرار رمز با رمز تازه یکسان نیست.' })
 
 export function Login({ onSession }: { onSession: (session: Identity) => void }) {
-  const [visible, setVisible] = useState(false)
   const [error, setError] = useState('')
   const { register, handleSubmit, resetField, formState: { errors } } = useForm({ resolver: zodResolver(loginSchema) })
   const login = useMutation({
@@ -33,8 +32,7 @@ export function Login({ onSession }: { onSession: (session: Identity) => void })
       login.mutate(input)
     })}>
       <Input label="نام کاربری" data-testid="merchant-username" dir="ltr" autoComplete="username" maxLength={128} error={errors.username?.message} {...register('username')} />
-      <Input label="رمز عبور" data-testid="merchant-password" type={visible ? 'text' : 'password'} dir="ltr" autoComplete="current-password" maxLength={128} error={errors.password?.message} {...register('password')} />
-      <Switch label="نمایش رمز عبور" checked={visible} onChange={event => setVisible(event.target.checked)} />
+      <PasswordInput label="رمز عبور" data-testid="merchant-password" autoComplete="current-password" maxLength={128} error={errors.password?.message} {...register('password')} />
       {error && <Alert tone="danger">{error}</Alert>}
       <Button data-testid="merchant-login" type="submit" disabled={login.isPending}>ورود</Button>
     </form>
@@ -56,9 +54,9 @@ export function Password({ onSession, forced }: { onSession: (session: Identity)
     {forced && <Alert>پیش از استفاده از پنل، رمز موقت خود را تغییر دهید.</Alert>}
     <p>رمز تازه باید دست‌کم ۱۲ نویسه، شامل حروف بزرگ و کوچک، عدد و نشانه باشد.</p>
     <form className="stack" onSubmit={handleSubmit(input => { setError(''); change.mutate(input) })}>
-      <Input label="رمز فعلی" data-testid="merchant-current-password" type="password" dir="ltr" autoComplete="current-password" maxLength={128} error={errors.currentPassword?.message} {...register('currentPassword')} />
-      <Input label="رمز تازه" data-testid="merchant-new-password" type="password" dir="ltr" autoComplete="new-password" maxLength={128} error={errors.newPassword?.message} {...register('newPassword')} />
-      <Input label="تکرار رمز تازه" data-testid="merchant-confirm-password" type="password" dir="ltr" autoComplete="new-password" maxLength={128} error={errors.confirmPassword?.message} {...register('confirmPassword')} />
+      <PasswordInput label="رمز فعلی" data-testid="merchant-current-password" autoComplete="current-password" maxLength={128} error={errors.currentPassword?.message} {...register('currentPassword')} />
+      <PasswordInput label="رمز تازه" data-testid="merchant-new-password" autoComplete="new-password" maxLength={128} error={errors.newPassword?.message} {...register('newPassword')} />
+      <PasswordInput label="تکرار رمز تازه" data-testid="merchant-confirm-password" autoComplete="new-password" maxLength={128} error={errors.confirmPassword?.message} {...register('confirmPassword')} />
       {error && <Alert tone="danger">{error}</Alert>}
       <Button data-testid="merchant-change-password" type="submit" disabled={change.isPending}>تغییر رمز عبور</Button>
     </form>

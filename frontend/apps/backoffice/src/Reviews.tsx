@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { Alert, Badge, Button, Card, Checkbox, Input, Select, Spinner, Textarea } from '@ry/ui'
 import { admin, api, Confirm, date, errorText, Facts, Listing, Resource, useStaff } from './common'
+import { ReviewFollowUps } from './ReviewFollowUps'
 
 export type Identity = {
   customerNumber: string
@@ -24,6 +25,7 @@ export type Application = Identity & {
   customerId: string
   status: string
   assignedReviewerId: string | null
+  hasOpenFollowUp?: boolean
   internalReviewNotes: string | null
   customerVisibleMessage: string | null
   applicationVersion: number
@@ -190,7 +192,10 @@ export function Queue() {
       row={(a) => [
         a.customerNumber,
         name(a),
-        <Status value={a.status} />,
+        <div className="row">
+          <Status value={a.status} />
+          {a.hasOpenFollowUp && <Badge tone="warning">پیگیری باز</Badge>}
+        </div>,
         date(a.submittedAt),
         a.assignedReviewerId === id ? 'من' : a.assignedReviewerId ? 'واگذارشده' : 'بدون مسئول',
         <Button asChild variant="outline">
@@ -393,6 +398,7 @@ export function Review({ id }: { id: string }) {
               <Link to={`/customers/${a.customerId}`}>مشاهده پرونده مشتری</Link>
             )}
           </Card>
+          <ReviewFollowUps applicationPath={path} assignedReviewerId={a.assignedReviewerId} />
           <Documents
             items={a.documents}
             review={a.status === 'UnderReview' && a.assignedReviewerId === staff.id}

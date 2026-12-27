@@ -20,10 +20,11 @@ function destination(item: Notice) {
 
 export function RecentNotices() {
   const inbox = usePrivate<Notice[]>(path)
+  if (inbox.isSuccess && !inbox.data.length) return null
   return <Card className="stack">
     <h2>اعلان‌های اخیر</h2>
     {inbox.isPending ? <Spinner /> : inbox.isError ? <ErrorState message={message(inbox.error)} retry={inbox.refetch} />
-      : inbox.data.length ? <ul className="stack" aria-label="اعلان‌های اخیر">
+      : <ul className="stack" aria-label="اعلان‌های اخیر">
         {inbox.data.slice(0, 3).map(item => {
           const action = destination(item)
           const title = titles[item.kind] ?? 'اعلان حساب'
@@ -32,7 +33,7 @@ export function RecentNotices() {
             {!item.readAtUtc && <Badge>خوانده نشده</Badge>}
           </li>
         })}
-      </ul> : <p>هنوز اعلانی ثبت نشده است.</p>}
+      </ul>}
     <Link to="/notifications">همه اعلان‌ها</Link>
   </Card>
 }

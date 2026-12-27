@@ -62,7 +62,8 @@ internal sealed record KycView(Guid? Id, Guid CustomerId, string CustomerNumber,
     DateTimeOffset? SubmittedAt, DateTimeOffset? ReviewedAt, Guid? AssignedReviewerId, DateTimeOffset? DecidedAt,
     string? CustomerVisibleMessage, string? DecisionReasonCode, DocumentView[] Documents, int Version,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? InternalReviewNotes,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] KycView[]? History)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] KycView[]? History,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? HasOpenFollowUp = null)
 {
     public static KycView For(Customer c, KycApplication? a, bool self = false, bool documents = false,
         bool sensitive = false, bool notes = false, bool history = false)

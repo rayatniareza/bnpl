@@ -68,6 +68,7 @@ internal sealed class CreditApplicationPersistence(CreditDbContext db) : IApplic
         application.Ignore(x => x.OrganizationId);
         application.Property(x => x.Id).ValueGeneratedNever();
         application.Property(x => x.Version).IsConcurrencyToken();
+        application.Property(x => x.RequiresMaximumEligibleAmount).HasDefaultValue(false);
         application.Property(x => x.Type).HasConversion<string>().HasMaxLength(16);
         application.Property(x => x.Status).HasConversion<string>().HasMaxLength(24);
         application.Property(x => x.ApplicationNumber).HasMaxLength(30);

@@ -57,6 +57,20 @@ public sealed class RiskEngineTests
         Assert.Equal(RiskRecommendation.AdditionalInformationRequired, Evaluate(corporate with { EmployeeCeilingRial = null }).Recommendation);
     }
 
+    [Fact]
+    public void Preliminary_maximum_uses_exact_policy_limits_without_implying_approval()
+    {
+        const long cap = 9_007_199_254_740_995;
+        var rules = RiskEngine.Defaults().Select(r => r.RuleCode == "AggregateCreditLimit" ? r with { MaximumAmountRial = cap } : r).ToArray();
+        var manual = Eligible with { RequiresManualApproval = true };
+        Assert.Equal(cap, RiskEngine.MaximumEligibleLimit(Guid.Empty, manual, rules, At));
+        Assert.Equal(RiskRecommendation.ManualReviewRequired, Evaluate(manual, cap, rules).Recommendation);
+        Assert.Equal(RiskRecommendation.Ineligible, Evaluate(manual, cap + 1, rules).Recommendation);
+        Assert.Null(RiskEngine.MaximumEligibleLimit(Guid.Empty, Eligible with { MinimumCreditLimitRial = cap + 1 }, rules, At));
+        Assert.Null(RiskEngine.MaximumEligibleLimit(Guid.Empty, Eligible with { KycApproved = null }, rules, At));
+        Assert.Null(RiskEngine.MaximumEligibleLimit(Guid.Empty, Eligible with { KycApproved = false }, rules, At));
+    }
+
     private static RiskAssessmentResult Evaluate(RiskFacts facts, long amount = 1, IEnumerable<RiskRule>? rules = null) =>
         RiskEngine.Evaluate(new(Guid.Empty, Guid.Empty, Guid.Empty, Guid.Empty, amount, facts), rules ?? RiskEngine.Defaults(),
             At, Guid.Empty, "Development", null, policyEffective: true);

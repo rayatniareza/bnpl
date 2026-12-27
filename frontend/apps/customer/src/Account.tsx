@@ -5,7 +5,7 @@ import { Alert, Button, ErrorState, PageHeader, Spinner } from '@ry/ui'
 import { ApiError } from '@ry/api-client'
 import { api, auth, me, message, usePrivate, type Identity, type Customer } from './api'
 import { Login } from './Login'
-import { Dashboard, Profile, Sessions } from './Profile'
+import { Dashboard, Profile, QuickServices, Sessions } from './Profile'
 import { EditProfile } from './EditProfile'
 import { Kyc } from './Kyc'
 import { Documents } from './Documents'
@@ -40,13 +40,13 @@ function Welcome() {
   )
 }
 
-function PrivateRoutes({ services, onLogout }: { services: ReactNode; onLogout: () => void }) {
+function PrivateRoutes({ onLogout }: { onLogout: () => void }) {
   const profile = usePrivate<Customer>(me)
   if (profile.isPending) return <Spinner />
   if (profile.isError) return <ErrorState message={message(profile.error)} retry={profile.refetch} />
   const customer = profile.data
   return <Routes>
-    <Route path="/" element={<><Dashboard customer={customer} />{customer.kycStatus === 'Approved' && <HomeFinances />}{services}</>} />
+    <Route path="/" element={<><Dashboard customer={customer} />{customer.kycStatus === 'Approved' && <HomeFinances />}<QuickServices /></>} />
     <Route path="/profile" element={<Profile customer={customer} onLogout={onLogout} />} />
     <Route path="/profile/edit" element={<EditProfile customer={customer} />} />
     <Route path="/sessions" element={<Sessions onLogout={onLogout} />} />
@@ -74,7 +74,7 @@ function PrivateScope({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={cache}>{children}</QueryClientProvider>
 }
 
-export function Account({ services }: { services: ReactNode }) {
+export function Account() {
   const outer = useQueryClient()
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -135,12 +135,12 @@ export function Account({ services }: { services: ReactNode }) {
   if (identity.isPending) return <Spinner label="در حال بررسی ورود" />
   if (identity.isError) return <ErrorState message={message(identity.error)} retry={identity.refetch} />
   if (!identity.data) {
-    if (pathname === '/') return <><Welcome />{services}</>
+    if (pathname === '/') return <Welcome />
     if (pathname === '/credit') return <><PageHeader title="اعتبار" /><p>برای مشاهده اعتبار و درخواست طرح خرید اعتباری وارد شوید.</p><Button asChild><Link to="/login">ورود یا ثبت‌نام</Link></Button></>
     if (pathname !== '/login') return <Navigate to="/login" replace />
     return <>{expired && <Alert>نشست شما پایان یافته است. دوباره وارد شوید.</Alert>}<Login onLogin={changeSession} /></>
   }
   return <PrivateScope key={identity.data.sessionId}>
-    <PrivateRoutes services={services} onLogout={() => changeSession(null)} />
+    <PrivateRoutes onLogout={() => changeSession(null)} />
   </PrivateScope>
 }

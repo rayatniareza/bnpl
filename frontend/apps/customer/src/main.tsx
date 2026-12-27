@@ -1,56 +1,27 @@
-import { Link, NavLink, Routes, Route } from 'react-router'
-import { Bell, CalendarDays, ChevronLeft, House, ShoppingBag, Store, UserRound, Wallet, Info } from 'lucide-react'
-import { Button, PageHeader } from '@ry/ui'
+import { NavLink, Routes, Route } from 'react-router'
+import { CalendarDays, House, Store, UserRound, Wallet } from 'lucide-react'
+import { PageHeader } from '@ry/ui'
 import { Brand, Connection, Information, mount } from '@ry/shell'
 import { Account } from './Account'
 import { Installments } from './Installments'
 import './style.css'
 
 const pages = [
-  { path: '/credit', title: 'اعتبار', icon: Wallet, detail: 'اعتبار خرید و پیگیری درخواست‌ها' },
-  { path: '/stores', title: 'فروشگاه‌ها', icon: Store, detail: 'پذیرندگان طرف قرارداد' },
-  { path: '/installments', title: 'اقساط', icon: CalendarDays, detail: 'سررسید و پرداخت' },
-  { path: '/profile', title: 'پروفایل', icon: UserRound, detail: 'اطلاعات شخصی' },
-]
-const services = [...pages,
-  { path: '/purchases', title: 'خریدهای من', detail: 'خریدهای تأییدشده و جزئیات هر سفارش', icon: ShoppingBag },
-  { path: '/notifications', title: 'اعلان‌ها', detail: 'تأیید خرید و یادآوری پرداخت', icon: Bell },
+  { path: '/credit', title: 'اعتبار', icon: Wallet },
+  { path: '/stores', title: 'فروشگاه‌ها', icon: Store },
+  { path: '/installments', title: 'اقساط', icon: CalendarDays },
+  { path: '/profile', title: 'پروفایل', icon: UserRound },
 ]
 function BottomNav() {
   return (
     <nav aria-label="منوی اصلی" className="dock">
       {[{ path: '/', title: 'خانه', icon: House }, ...pages].map(({ path, title, icon: Icon }) => (
         <NavLink key={path} to={path}>
-          <Icon />
+          <Icon aria-hidden="true" />
           {title}
         </NavLink>
       ))}
     </nav>
-  )
-}
-function Services() {
-  return (
-    <>
-      <h2>خدمات رای</h2>
-      <section className="services">
-        {services.map(({ path, title, detail, icon: Icon }) => (
-          <Link className="panel shortcut" key={path} to={path}>
-            <Icon className="tile" />
-            <div>
-              <h3>{title}</h3>
-              <small>{detail}</small>
-            </div>
-            <ChevronLeft size={18} />
-          </Link>
-        ))}
-      </section>
-      <Button asChild variant="ghost">
-        <Link to="/info">
-          <Info size={20} />
-          درباره برنامه
-        </Link>
-      </Button>
-    </>
   )
 }
 function Customer() {
@@ -72,7 +43,7 @@ function Customer() {
             }
           />
           <Route path="/installments" element={<Installments />} />
-          <Route path="*" element={<Account services={<Services />} />} />
+          <Route path="*" element={<Account />} />
         </Routes>
       </main>
       <BottomNav />

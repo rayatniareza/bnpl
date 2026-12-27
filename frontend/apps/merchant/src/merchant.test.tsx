@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
+import userEvent from '@testing-library/user-event'
 import { ApiError } from '@ry/api-client'
 import { api, auth, MerchantContext, merchantPath, root, type Identity, type Membership } from './api'
 import { Merchant } from './Merchant'
@@ -97,6 +98,26 @@ it('redirects an anonymous deep link and does not fetch private data', async () 
   show('/branches/private')
   expect(await screen.findByTestId('merchant-login')).toBeVisible()
   expect(get.mock.calls.map(([path]) => path)).toEqual([`${auth}/status`])
+})
+it('keeps the registered login password and submits only after explicit login', async () => {
+  vi.spyOn(api, 'get').mockResolvedValue({ authenticated: false })
+  const post = vi.spyOn(api, 'post').mockRejectedValue(new ApiError('http', 401))
+  const user = userEvent.setup()
+  show('/login')
+  const input = await screen.findByTestId('merchant-password')
+  fill('merchant-username', 'operator')
+  await user.type(input, 'TestOnly123!')
+  const toggle = screen.getByRole('button', { name: 'نمایش رمز عبور' })
+  await user.click(toggle)
+  expect(input).toHaveAttribute('type', 'text')
+  expect(input).toHaveFocus()
+  await user.click(toggle)
+  expect(input).toHaveAttribute('type', 'password')
+  expect(post).not.toHaveBeenCalled()
+  await user.click(screen.getByTestId('merchant-login'))
+  await waitFor(() => expect(post).toHaveBeenCalledExactlyOnceWith(`${auth}/login`, {
+    username: 'operator', password: 'TestOnly123!',
+  }))
 })
 
 it('requires password change before fetching merchant data and submits only the two passwords', async () => {

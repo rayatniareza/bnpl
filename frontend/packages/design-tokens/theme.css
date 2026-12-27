@@ -2,15 +2,16 @@
 @import 'tailwindcss';
 @theme {
   --font-sans: 'Vazirmatn Variable', Tahoma, Arial, sans-serif;
-  --color-ink: #102941;
-  --color-muted: #52657a;
-  --color-line: #dce4ea;
+  --color-ink: #19233b;
+  --color-muted: #515c72;
+  --color-line: #dce2ed;
   --color-paper: #fff;
-  --color-canvas: #f4f7fa;
-  --color-primary: #0f766e;
-  --color-deep: #115e59;
-  --color-mint: #e2f6f1;
-  --color-accent: #41e0b5;
+  --color-canvas: #f5f7fb;
+  --color-primary: #374bc3;
+  --color-deep: #29388d;
+  --color-brand-soft: #e9edff;
+  --color-accent: #b9efdc;
+  --color-success-light: #e2f6ed;
   --color-danger: #ae2626;
   --color-warning: #984309;
   --color-success: #126540;
@@ -18,20 +19,25 @@
   --color-danger-light: #fff1f1;
   --color-info: #075985;
   --color-info-light: #eef7fc;
-  --color-focus: #086c9a;
+  --color-focus: #3448bd;
   --color-on-brand: #ffffff;
-  --color-disabled-text: #52657a;
-  --color-disabled-surface: #edf2f6;
+  --color-subtle-on-brand: #dbe3ff;
+  --color-divider-on-brand: #ffffff52;
+  --color-facility-corporate: #24465b;
+  --color-facility-welfare: #473b69;
+  --color-disabled-text: #515c72;
+  --color-disabled-surface: #edf0f6;
   --radius-panel: 1rem;
   --radius-control: 0.625rem;
-  --shadow-panel: 0 4px 20px #10294108;
-  --shadow-float: 0 10px 40px #10294124;
+  --shadow-panel: 0 4px 20px #19233b0a;
+  --shadow-float: 0 10px 40px #19233b24;
   --spacing: 0.25rem;
   --text-body: 1rem;
   --font-weight-bold: 700;
   --breakpoint-portal: 60rem;
 }
 :root {
+  --color-facility-surface: var(--color-ink);
   --weight-medium: 500;
   --weight-semibold: 600;
   --weight-bold: 700;
@@ -48,7 +54,7 @@
   --duration-feedback: 150ms;
   --width-operations: 78rem;
   --width-sidebar: 16rem;
-  --width-sidebar-compact: 5rem;
+  --width-sidebar-compact: 4.75rem;
   --z-nav: 10;
   --z-modal: 50;
   --z-popup: 60;

@@ -94,10 +94,11 @@ it('validates credentials, toggles visibility and keeps login failures generic',
   expect(post).not.toHaveBeenCalled()
   await user.type(screen.getByLabelText(/نام کاربری/), 'operator')
   await user.type(screen.getByLabelText(/^رمز عبور/), 'invalid')
-  await user.click(screen.getByText('نمایش رمز عبور'))
+  await user.click(screen.getByRole('button', { name: 'نمایش رمز عبور' }))
   expect(screen.getByLabelText('رمز عبور')).toHaveAttribute('type', 'text')
   await user.click(submit)
   expect(await screen.findByText(/نادرست است/)).toBeVisible()
+  expect(post).toHaveBeenCalledExactlyOnceWith(`${auth}/login`, { username: 'operator', password: 'invalid' })
   expect(screen.queryByText('internal failure')).toBeNull()
 })
 const application: Application = {

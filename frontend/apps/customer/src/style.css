@@ -57,10 +57,17 @@
   gap: 1rem;
 }
 .customer progress {
-  accent-color: var(--color-primary);
+  appearance: none;
   width: 100%;
   height: 0.65rem;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--color-line);
+  overflow: hidden;
 }
+.customer progress::-webkit-progress-bar { background: var(--color-line); }
+.customer progress::-webkit-progress-value { background: var(--color-primary); }
+.customer progress::-moz-progress-bar { background: var(--color-primary); }
 .customer .document-preview {
   width: 100%;
   aspect-ratio: 1.6;
@@ -91,7 +98,7 @@
   border: 1px solid var(--color-line);
 }
 .customer .steps .done span {
-  background: var(--color-mint);
+  background: var(--color-success-light);
   color: var(--color-success);
 }
 .customer .steps [aria-current] {
@@ -108,16 +115,72 @@
 .customer .banner h1 {
   font-size: clamp(1.7rem, 4vw, 2.4rem);
 }
+.customer-greeting { gap: .55rem; }
+.customer-greeting .access-eyebrow { color: var(--color-accent); }
+.verified-identity {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--gap-inline);
+  min-block-size: var(--control-min);
+  color: var(--color-accent);
+  border-radius: var(--radius-control);
+}
+.verified-identity:hover .badge { text-decoration: underline; }
+.customer-greeting :focus-visible { outline-color: var(--color-accent); }
+.kyc-home { border-inline-start: .25rem solid var(--color-primary); }
+.kyc-home-progress, .home-credit-facts {
+  background: var(--color-canvas);
+  border-radius: var(--radius-control);
+  padding: clamp(.65rem, 2.5vw, 1rem);
+}
+.home-finance-grid {
+  display: grid;
+  gap: var(--gap-stack);
+  grid-template-columns: minmax(0, 1fr);
+}
+.home-credit-facts > :first-child { grid-column: 1 / -1; }
+.home-credit-facts .credit-balance { color: var(--color-primary); }
+.home-credit > a:last-child { justify-self: start; text-decoration: underline; }
+.home-finance-grid > :only-child { grid-column: 1 / -1; }
+.home-text-link { color: var(--color-primary); text-decoration: underline; padding-block: .6rem; }
+.home-offers-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap-stack); }
+.home-offers-grid > li { min-inline-size: 0; }
+.home-offer {
+  block-size: 100%;
+  overflow-wrap: anywhere;
+  border-block-start: .2rem solid var(--color-primary);
+}
+.home-offer:hover, .quick-service:hover { background: var(--color-brand-soft); }
+.home-offer-action { display: flex; align-items: center; gap: .35rem; color: var(--color-deep); font-weight: var(--weight-bold); }
+@media (min-width: 43rem) {
+  .home-finance-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .home-offers-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 28rem) {
+  .kyc-home .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: .7rem; }
+  .kyc-home-actions > :first-child { flex-basis: 100%; }
+}
 .services {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.8rem;
 }
+.quick-service {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(.25rem, 2vw, .65rem);
+  padding: .65rem;
+  min-block-size: var(--control-min);
+  color: var(--color-deep);
+  font-weight: var(--weight-bold);
+}
 .dock {
   position: fixed;
   inset: auto 0 0;
   z-index: var(--z-nav);
-  background: white;
+  background: var(--color-paper);
   display: flex;
   justify-content: space-evenly;
   box-shadow: var(--shadow-float);
@@ -134,23 +197,9 @@
   flex: 1;
 }
 .dock a.active {
-  background: var(--color-mint);
+  background: var(--color-brand-soft);
   color: var(--color-deep);
   font-weight: bold;
-}
-@media (max-width: 39rem) {
-  .services .shortcut {
-    align-items: start;
-    flex-direction: column;
-    gap: 0.35rem;
-    padding: 0.8rem;
-  }
-  .services .shortcut > :last-child {
-    display: none;
-  }
-  .services small {
-    font-size: 0.77rem;
-  }
 }
 @media (min-width: 40rem) {
   .dock {
@@ -166,21 +215,35 @@
   }
 }
 .credit-area { min-width: 0; }
-.credit-card {
-  padding: clamp(1.15rem, 4vw, 2rem);
-  border: var(--border-default) solid var(--color-deep);
-  border-radius: var(--radius-panel);
-  background: var(--color-ink);
-  color: var(--color-on-brand);
-  overflow: hidden;
+.credit-area > a:first-child { justify-self: start; color: var(--color-primary); text-decoration: underline; }
+.credit-grid { display: grid; gap: var(--gap-stack); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 43rem) {
+  .credit-grid:not([data-single='true']) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.credit-card .btn.outline { color: var(--color-on-brand); border-color: var(--color-line); justify-self: start; }
-.credit-card .btn.outline:hover { color: var(--color-ink); background: var(--color-mint); }
-.credit-card p, .credit-card dt { color: var(--color-line); }
+.credit-grid[data-single='true'] > .credit-card { max-inline-size: 34rem; }
+.credit-card {
+  padding: clamp(1.05rem, 3vw, 1.5rem);
+  border: var(--border-default) solid var(--color-facility-surface);
+  border-radius: var(--radius-panel);
+  background: var(--color-facility-surface);
+  color: var(--color-on-brand);
+  display: flex;
+  flex-direction: column;
+}
+.credit-card[data-facility-type='Corporate'] { --color-facility-surface: var(--color-facility-corporate); }
+.credit-card[data-facility-type='Welfare'] { --color-facility-surface: var(--color-facility-welfare); }
+.credit-card .btn.outline { margin-block-start: auto; color: var(--color-on-brand); border-color: var(--color-subtle-on-brand); align-self: start; }
+.credit-card .btn.outline:hover { color: var(--color-ink); background: var(--color-brand-soft); }
+.credit-card p, .credit-card dt, .facility-balance > span { color: var(--color-subtle-on-brand); }
 .credit-card :focus-visible { outline-color: var(--color-accent); }
 .credit-mark { display: inline-flex; gap: var(--gap-inline); align-items: center; font-weight: var(--weight-bold); color: var(--color-accent); }
 .credit-mark svg { width: var(--icon-standard); height: var(--icon-standard); }
+.facility-balance { padding-block: .6rem; border-block: 1px solid var(--color-divider-on-brand); }
 .credit-balance { display: block; font-size: clamp(1.35rem, 6vw, 2.2rem); overflow-wrap: anywhere; }
 .credit-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; margin: 0; }
 .credit-facts dt { font-size: .85rem; }
-.credit-facts dd { margin: .15rem 0 0; font-weight: 700; overflow-wrap: anywhere; }
+.credit-facts dd { margin: .15rem 0 0; font-weight: var(--weight-bold); overflow-wrap: anywhere; }
+.offer-card .btn, .application-amount .btn { justify-self: start; }
+.offer-card .btn { align-self: end; }
+.offer-card.offer-selected { border-color: var(--color-primary); box-shadow: inset 0 0 0 1px var(--color-primary); }
+.application-filter, .application-amount { border-inline-start: .25rem solid var(--color-primary); }

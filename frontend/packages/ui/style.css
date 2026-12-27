@@ -102,7 +102,7 @@
   }
   .btn.ghost:hover,
   .btn.outline:hover {
-    background: var(--color-mint);
+    background: var(--color-brand-soft);
     color: var(--color-deep);
   }
   .btn.icon {
@@ -139,7 +139,7 @@
     padding: 0.8rem;
     width: 3.25rem;
     height: 3.25rem;
-    background: var(--color-mint);
+    background: var(--color-brand-soft);
     color: var(--color-primary);
     border-radius: var(--radius-panel);
   }
@@ -170,7 +170,7 @@
   }
   .success {
     color: var(--color-success);
-    background: var(--color-mint);
+    background: var(--color-success-light);
   }
   .warning {
     color: var(--color-warning);
@@ -197,6 +197,34 @@
   }
   .field small {
     color: var(--color-danger);
+  }
+  .password-control {
+    position: relative;
+  }
+  .field .password-control input {
+    display: block;
+    inline-size: 100%;
+    min-block-size: calc(var(--control-min) + 2 * var(--border-default));
+  }
+  .field .password-control:dir(rtl) input {
+    padding-left: calc(var(--control-min) + var(--border-default));
+  }
+  .field .password-control:dir(ltr) input {
+    padding-right: calc(var(--control-min) + var(--border-default));
+  }
+  .password-control input::-ms-reveal {
+    display: none;
+  }
+  .password-control .icon {
+    position: absolute;
+    inset-inline-end: var(--border-default);
+    inset-block: var(--border-default);
+    margin-block: auto;
+    block-size: var(--control-min);
+    color: var(--color-muted);
+  }
+  .password-control .icon:focus-visible {
+    outline-offset: -3px;
   }
   .choice {
     min-height: var(--control-min);
@@ -274,7 +302,7 @@
   .menu-item[data-highlighted],
   [role='tab'][data-state='active'] {
     color: var(--color-deep);
-    background: var(--color-mint);
+    background: var(--color-brand-soft);
   }
   [role='tabpanel'] {
     padding: 1rem 0;

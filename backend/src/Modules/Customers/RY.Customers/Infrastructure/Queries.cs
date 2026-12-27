@@ -49,8 +49,12 @@ internal sealed partial class CustomersDbContext
             (_, true) => query.OrderBy(x => x.a.SubmittedAt), _ => query.OrderByDescending(x => x.a.SubmittedAt)
         };
         var total = await query.CountAsync(ct);
-        var rows = await ordered.ThenBy(x => x.a.Id).Skip(f.Offset).Take(f.Size).ToArrayAsync(ct);
-        return new(rows.Select(x => KycView.For(x.c, x.a)).ToArray(), total, f.Number, f.Size);
+        var rows = await ordered.ThenBy(x => x.a.Id).Skip(f.Offset).Take(f.Size).Select(x => new
+        {
+            x.a, x.c, HasOpenFollowUp = Set<KycFollowUp>().Any(followUp =>
+                followUp.ApplicationId == x.a.Id && followUp.CustomerId == x.c.Id && followUp.ResolvedAt == null)
+        }).ToArrayAsync(ct);
+        return new(rows.Select(x => KycView.For(x.c, x.a) with { HasOpenFollowUp = x.HasOpenFollowUp }).ToArray(), total, f.Number, f.Size);
     }
 
     public async Task<Page<ActivityView>> ActivityAsync(Guid id, Filters f, bool sensitive, CancellationToken ct)

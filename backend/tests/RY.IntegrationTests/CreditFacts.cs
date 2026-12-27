@@ -23,6 +23,7 @@ public sealed partial class CreditTests
         public readonly ConcurrentDictionary<Guid, (Guid Customer, EligibleProgramConfiguration Program)> Employees = new();
         public readonly ConcurrentDictionary<Guid, long> Ceilings = new();
         public readonly ConcurrentDictionary<Guid, byte> Suspended = new();
+        public Action? OnLockedCustomerLookup { get; set; }
 
         public void Register(IServiceCollection services)
         {
@@ -42,9 +43,12 @@ public sealed partial class CreditTests
         public Task<CustomerCreditProfile?> GetForIdentityAsync(Guid identityId, CancellationToken ct) =>
             GetForCustomerAsync(Customers.GetValueOrDefault(identityId), false, ct);
 
-        public Task<CustomerCreditProfile?> GetForCustomerAsync(Guid customerId, bool lockCurrent, CancellationToken ct) =>
-            Task.FromResult<CustomerCreditProfile?>(Customers.Values.Contains(customerId)
+        public Task<CustomerCreditProfile?> GetForCustomerAsync(Guid customerId, bool lockCurrent, CancellationToken ct)
+        {
+            if (lockCurrent) OnLockedCustomerLookup?.Invoke();
+            return Task.FromResult<CustomerCreditProfile?>(Customers.Values.Contains(customerId)
                 ? new(customerId, "TEST", "Synthetic", "Customer", "Active", "Approved", true) : null);
+        }
 
         public Task<IReadOnlyList<ProductTerms>> ListEffectiveAsync(DateTimeOffset at, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<ProductTerms>>(Products.Values.ToArray());

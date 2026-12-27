@@ -26,6 +26,7 @@ export type ProductOffer = {
   applicationType: Segment
   displayName: string
   eligible: boolean
+  maximumEligibleAmountRial: string | null
   reasonCodes: string[]
   organizationId?: string
   employeeMembershipId?: string

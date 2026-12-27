@@ -1,4 +1,4 @@
-import { useId, type ComponentProps, type ReactNode, type ReactElement } from 'react'
+import { useId, useState, type ComponentProps, type ReactNode, type ReactElement } from 'react'
 import {
   Dialog as D,
   DropdownMenu as Menu,
@@ -7,7 +7,7 @@ import {
   Toast as Notice,
   Slot,
 } from 'radix-ui'
-import { AlertCircle, ChevronLeft, Inbox, LoaderCircle, X, type LucideIcon } from 'lucide-react'
+import { AlertCircle, ChevronLeft, Eye, EyeOff, Inbox, LoaderCircle, X, type LucideIcon } from 'lucide-react'
 import { formatToman, jalali, type Money } from '@ry/localization'
 
 type Children = { children: ReactNode }
@@ -51,11 +51,54 @@ function Field({
     </label>
   )
 }
-export function Input({ label, error, ...props }: FieldProps & ComponentProps<'input'>) {
+export function Input({ label, error, 'aria-describedby': description, ...props }: FieldProps & ComponentProps<'input'>) {
   return (
     <Field label={label} error={error}>
-      {(aria) => <input {...props} {...aria} />}
+      {(aria) => <input {...props} {...aria} aria-describedby={[description, aria['aria-describedby']].filter(Boolean).join(' ') || undefined} />}
     </Field>
+  )
+}
+export function PasswordInput({
+  label,
+  error,
+  id,
+  'aria-describedby': description,
+  ...props
+}: FieldProps & Omit<ComponentProps<'input'>, 'type'>) {
+  const generatedId = useId()
+  const inputId = id ?? generatedId
+  const errorId = `${generatedId}-error`
+  const [visible, setVisible] = useState(false)
+  return (
+    <div className="field">
+      <label htmlFor={inputId}>{label}</label>
+      <div className="password-control">
+        <input
+          dir="ltr"
+          {...props}
+          id={inputId}
+          type={visible ? 'text' : 'password'}
+          aria-invalid={!!error}
+          aria-describedby={[description, error && errorId].filter(Boolean).join(' ') || undefined}
+        />
+        <IconButton
+          label={`نمایش ${label}`}
+          title={visible ? `پنهان کردن ${label}` : `نمایش ${label}`}
+          disabled={props.disabled}
+          aria-controls={inputId}
+          aria-pressed={visible}
+          onPointerDown={(event) => {
+            if (event.button === 0 && event.currentTarget.previousElementSibling === document.activeElement) {
+              event.preventDefault()
+            }
+          }}
+          onClick={() => setVisible((value) => !value)}
+        >
+          {visible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+        </IconButton>
+      </div>
+      {error && <small id={errorId} role="alert">{error}</small>}
+    </div>
   )
 }
 export function Textarea({ label, error, ...props }: FieldProps & ComponentProps<'textarea'>) {
@@ -128,12 +171,14 @@ type DialogProps = Children & {
   trigger: ReactElement
   open?: boolean
   onOpenChange?: (value: boolean) => void
+  onCloseAutoFocus?: ComponentProps<typeof D.Content>['onCloseAutoFocus']
 }
 export function Dialog({
   title,
   children,
   trigger,
   drawer,
+  onCloseAutoFocus,
   ...props
 }: DialogProps & { drawer?: boolean }) {
   return (
@@ -141,7 +186,7 @@ export function Dialog({
       <D.Trigger asChild>{trigger}</D.Trigger>
       <D.Portal>
         <D.Overlay className="veil" />
-        <D.Content aria-describedby={undefined} className={`modal ${drawer ? 'drawer' : ''}`}>
+        <D.Content aria-describedby={undefined} onCloseAutoFocus={onCloseAutoFocus} className={`modal ${drawer ? 'drawer' : ''}`}>
           <div className="between">
             <D.Title>{title}</D.Title>
             <D.Close asChild>

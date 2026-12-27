@@ -20,16 +20,18 @@ internal interface IRiskCorrelation
 internal sealed class RiskAssessments(IRiskStore store, RiskCatalog catalog, TimeProvider clock, RiskRuntime runtime,
     IRiskCorrelation correlation, IAuditWriter audit, IEnumerable<IRiskSimulationFactsProvider> providers) : IRiskAssessmentService
 {
-    public async Task<RiskAssessmentResult> AssessAsync(RiskAssessmentRequest request, CancellationToken ct)
+    public Task<RiskAssessmentResult> AssessAsync(RiskAssessmentRequest request, CancellationToken ct) =>
+        AssessAtAsync(request, clock.GetUtcNow(), ct);
+
+    public async Task<RiskAssessmentResult> AssessAtAsync(RiskAssessmentRequest request, DateTimeOffset at, CancellationToken ct)
     {
         runtime.RequireDevelopment();
         if (request.CustomerId == Guid.Empty || request.CreditApplicationId == Guid.Empty || request.ProductVersionId == Guid.Empty ||
             request.RequestedAmountRial <= 0 || request.Facts is null) throw new RiskError(400, "INVALID_RISK_ASSESSMENT");
-        var now = clock.GetUtcNow();
         var entry = await catalog.FindVersionAsync(request.RiskPolicyVersionId, ct) ?? throw new RiskError(404, "RISK_POLICY_VERSION_NOT_FOUND");
         if (entry.Version.ApprovedAt is null) throw new RiskError(409, "RISK_POLICY_NOT_APPROVED");
-        var result = RiskEngine.Evaluate(request, entry.Version.Rules, now, Guid.NewGuid(), runtime.EnvironmentName,
-            correlation.GetCorrelationId(), RiskCatalog.Effective(entry.Policy, entry.Version, now));
+        var result = RiskEngine.Evaluate(request, entry.Version.Rules, at, Guid.NewGuid(), runtime.EnvironmentName,
+            correlation.GetCorrelationId(), RiskCatalog.Effective(entry.Policy, entry.Version, at));
         await store.AppendAsync(new(result, request.Facts, request.RequestedAmountRial), ct);
         await audit.WriteAsync("Risk", "RiskAssessmentRecorded", "RiskAssessment", result.Id, reasonCode: result.Recommendation.ToString());
         return result;

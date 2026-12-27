@@ -24,6 +24,8 @@ internal static class CreditApplicationEndpoints
             await workflow.SaveDraft(null, await Customer(actor, workflow, ct), Actor(actor), input, ct));
         own.MapGet("/{id:guid}", async (Guid id, ClaimsPrincipal actor, CreditApplicationWorkflow workflow, CancellationToken ct) =>
             await workflow.GetAsync(id, await Customer(actor, workflow, ct), ct) ?? throw new CreditApplicationException("credit.application_not_found", 404));
+        own.MapGet("/{id:guid}/offer", async (Guid id, ClaimsPrincipal actor, CreditApplicationWorkflow workflow, CancellationToken ct) =>
+            await workflow.ApplicationOffer(id, await Customer(actor, workflow, ct), ct));
         own.MapPut("/{id:guid}", async (Guid id, ApplicationInput input, ClaimsPrincipal actor, CreditApplicationWorkflow workflow, CancellationToken ct) =>
             await workflow.SaveDraft(id, await Customer(actor, workflow, ct), Actor(actor), input, ct));
         own.MapPost("/{id:guid}/submit", async (Guid id, ApplicationSubmission input, ClaimsPrincipal actor, CreditApplicationWorkflow workflow, CancellationToken ct) =>

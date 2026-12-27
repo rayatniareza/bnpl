@@ -1,0 +1,8 @@
+.customer .document-upload-progress {
+  inline-size: 100%;
+  accent-color: var(--color-primary);
+}
+
+.customer .document-filename {
+  overflow-wrap: anywhere;
+}

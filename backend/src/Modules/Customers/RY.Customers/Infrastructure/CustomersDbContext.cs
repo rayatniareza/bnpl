@@ -46,6 +46,7 @@ internal sealed partial class CustomersDbContext(DbContextOptions<CustomersDbCon
         var log = model.Entity<CustomerActivity>().ToTable("customer_activity");
         log.HasOne<Customer>().WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
         log.HasIndex(x => new { x.CustomerId, x.OccurredAt });
+        ConfigureFollowUps(model);
         foreach (var type in model.Model.GetEntityTypes())
         {
             foreach (var p in type.GetProperties())

@@ -16,7 +16,7 @@ export async function prepareOperations(
   await creditOwner(office)
   const identity = employeeIdentity()
   const customer = await approveCustomer(buyer, office, identity)
-  const application = await submitCredit(buyer, await offerFor(buyer, 'Individual'), '200000000')
+  const application = await submitCredit(buyer, await offerFor(buyer, 'Individual'))
   await reviewCredit(office, application)
   await approveAndActivate(office, application, '200000000')
   const day = new Intl.DateTimeFormat('sv-SE', {

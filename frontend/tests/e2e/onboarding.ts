@@ -84,17 +84,16 @@ export async function upload(page: Page, side: (typeof sides)[number], replaceme
     },
     { side, replacement },
   )
+  const result = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && r.url() === endpoint(`${me}/documents`),
+  )
   await page.getByTestId(side).setInputFiles({
     name: `${side}.png`,
     mimeType: 'image/png',
     buffer: Buffer.from(png, 'base64'),
   })
-  await preview(page.getByTestId(`local-${side}`))
-  const result = page.waitForResponse(
-    (r) => r.request().method() === 'POST' && r.url() === endpoint(`${me}/documents`),
-  )
-  await page.getByTestId(`upload-${side}`).click()
   expect((await result).ok()).toBe(true)
+  await expect(page.getByTestId(`local-${side}`)).toBeHidden()
   await preview(page.getByTestId(`preview-${side}`))
 }
 

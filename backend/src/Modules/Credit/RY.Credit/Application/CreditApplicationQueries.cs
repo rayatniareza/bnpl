@@ -14,6 +14,15 @@ internal sealed partial class CreditApplicationWorkflow
         return application is null ? null : View(application);
     }
 
+    public async Task<CreditOffer> ApplicationOffer(Guid id, Guid customerId, CancellationToken ct)
+    {
+        var application = await Find(id, customerId, false, ct);
+        var now = time.GetUtcNow();
+        // A draft is not a competing application against itself.
+        var current = await eligibility.Resolve(customerId, application.Selection(), application.Id, false, now, ct);
+        return await eligibility.Preview(current, application.Type, now, ct);
+    }
+
     public async Task<OperatorApplication> Inspect(Guid id, IProductCatalogQuery catalog, IOrganizationQueries organizations, CancellationToken ct)
     {
         var a = await Find(id, null, false, ct);
@@ -59,7 +68,8 @@ internal sealed partial class CreditApplicationWorkflow
         Rial(a.ApprovedAmountRial), a.Status.ToString(), a.SubmittedAtUtc, a.TermsAcceptedAtUtc, a.CustomerVisibleMessage,
         a.Version, a.FacilityId, a.CreatedAtUtc, a.UpdatedAtUtc,
         a.History.OrderBy(h => h.Version).Where(h => h.Action is not ("officer_assigned" or "draft_updated"))
-            .Select(h => new CreditApplicationStatusView(h.Status.ToString(), h.AtUtc, h.CustomerVisibleMessage)).ToImmutableArray());
+            .Select(h => new CreditApplicationStatusView(h.Status.ToString(), h.AtUtc, h.CustomerVisibleMessage)).ToImmutableArray())
+        { RequiresMaximumEligibleAmount = a.RequiresMaximumEligibleAmount };
 
     private static OperatorApplication Operator(CreditApplication a) => new(View(a), a.RiskAssessmentId, a.RiskPolicyVersionId,
         a.AssignedOfficerId, a.ReviewedAtUtc, a.ApprovedBy, a.ApprovedAtUtc, a.ReasonCode, a.InternalNotes,

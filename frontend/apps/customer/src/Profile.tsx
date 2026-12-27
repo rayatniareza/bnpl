@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { useMutation } from '@tanstack/react-query'
-import { Check, LogOut, MonitorSmartphone, ShieldCheck } from 'lucide-react'
+import { Bell, Check, ChevronLeft, Info, LogOut, MonitorSmartphone, ShieldCheck, ShoppingBag } from 'lucide-react'
 import { jalali, persianDigits } from '@ry/localization'
 import { Alert, Badge, Button, Card, DateDisplay, ErrorState, PageHeader, Spinner } from '@ry/ui'
 import { api, auth, message, usePrivate, type Customer, type KycStatus, type NextAction, type Session } from './api'
@@ -24,6 +24,15 @@ const actions: Record<NextAction, [number, string, string]> = {
   WaitForReview: [5, 'پیگیری درخواست', '/kyc'],
   Revise: [6, 'مشاهده نتیجه و اصلاح درخواست', '/kyc'],
   Completed: [6, 'مشاهده نتیجه احراز هویت', '/kyc'],
+}
+const nextInstructions: Record<NextAction, string> = {
+  CompleteProfile: 'ابتدا اطلاعات فردی را تکمیل کنید. سپس می‌توانید مدارک را بارگذاری کنید.',
+  StartKyc: 'تصویر روی کارت ملی و پشت آن را آماده کنید تا درخواست بررسی را شروع کنید.',
+  UploadDocuments: 'تصویر خوانای روی کارت ملی و پشت آن را بارگذاری کنید.',
+  Submit: 'مدارک را مرور و درخواست بررسی را ارسال کنید.',
+  WaitForReview: 'درخواست شما در صف بررسی یا در حال بررسی است. تا اعلام نتیجه نیازی به اقدام نیست.',
+  Revise: 'نتیجه بررسی را بخوانید تا بدانید چه مواردی را باید اصلاح کنید.',
+  Completed: 'نتیجه بررسی آزمایشی در حساب شما ثبت شده است.',
 }
 
 export function Status({ status, historical }: { status: KycStatus; historical?: boolean }) {
@@ -50,19 +59,38 @@ function CustomerNumber({ customer }: { customer: Customer }) {
 export function Dashboard({ customer }: { customer: Customer }) {
   const { percentage, nextAction } = customer.onboarding
   const [, label, to] = actions[nextAction]
+  const verified = customer.kycStatus === 'Approved'
   return <>
-    <section className="banner stack">
+    <section className="banner customer-greeting stack">
+      <p className="access-eyebrow">حساب من · رای</p>
       <h1>{customer.firstName ? `سلام ${customer.firstName} ${customer.lastName ?? ''}` : 'به رای خوش آمدید'}</h1>
       <div className="between"><CustomerNumber customer={customer} /><bdi dir="ltr">{maskedMobile(customer.mobile)}</bdi></div>
+      {verified && <Link className="verified-identity" to="/kyc" aria-label="مشاهده نتیجه احراز هویت"><ShieldCheck size={18} aria-hidden="true" /><Status status={customer.kycStatus} /></Link>}
     </section>
-    <Card className="stack">
+    {!verified && <Card className="kyc-home stack">
       <div className="between"><h2>احراز هویت آزمایشی</h2><Status status={customer.kycStatus} /></div>
-      <div className="between"><label htmlFor="completion">تکمیل پروفایل</label>{persianDigits(String(percentage))}٪</div>
-      <progress id="completion" value={percentage} max={100} />
-      <Progress customer={customer} />
-      <Button asChild><Link data-testid="next-action" to={to}>{label}</Link></Button>
-    </Card>
+      <p>{nextInstructions[nextAction]}</p>
+      <div className="kyc-home-progress stack">
+        <div className="between"><span id="completion-label">تکمیل اطلاعات پروفایل</span>{persianDigits(String(percentage))}٪</div>
+        <progress aria-labelledby="completion-label" value={percentage} max={100} />
+        <Progress customer={customer} />
+      </div>
+      <div className="row kyc-home-actions">
+        <Button asChild><Link data-testid="next-action" to={to}>{label}</Link></Button>
+        {to !== '/kyc' && <Button asChild variant="ghost"><Link to="/kyc">جزئیات احراز هویت</Link></Button>}
+      </div>
+    </Card>}
   </>
+}
+
+export function QuickServices() {
+  return <section className="stack" aria-labelledby="quick-services-title">
+    <h2 id="quick-services-title">خدمات سریع</h2>
+    <div className="services">
+      <Link to="/purchases" className="panel quick-service"><ShoppingBag size={20} aria-hidden="true" /><span>خریدهای من</span><ChevronLeft size={16} aria-hidden="true" /></Link>
+      <Link to="/notifications" className="panel quick-service"><Bell size={20} aria-hidden="true" /><span>اعلان‌ها</span><ChevronLeft size={16} aria-hidden="true" /></Link>
+    </div>
+  </section>
 }
 
 type Logout = { onLogout: () => void }
@@ -102,6 +130,7 @@ export function Profile({ customer, onLogout }: Logout & { customer: Customer })
       <Button asChild variant="outline"><Link to="/documents">مدارک من</Link></Button>
       <Button asChild variant="outline"><Link to="/organizations" data-testid="customer-organizations">سازمان‌های من</Link></Button>
       <Button asChild variant="outline"><Link to="/sessions"><MonitorSmartphone size={20} />نشست‌های فعال</Link></Button>
+      <Button asChild variant="outline"><Link to="/info"><Info size={20} aria-hidden="true" />درباره برنامه</Link></Button>
     </div>
     <Exit onLogout={onLogout} />
   </>

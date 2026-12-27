@@ -10,7 +10,7 @@ internal sealed class RiskError(int status, string code) : Exception(code)
     public string Code { get; } = code;
 }
 
-internal sealed class RiskCatalog(IRiskStore store, TimeProvider clock, RiskRuntime runtime) : IRiskPolicyQuery
+internal sealed class RiskCatalog(IRiskStore store, TimeProvider clock, RiskRuntime runtime) : IRiskPolicyQuery, IRiskEligibilityPreview
 {
     public Task<RiskPolicy[]> ListAsync(CancellationToken ct) => store.ListAsync(ct);
 
@@ -22,6 +22,10 @@ internal sealed class RiskCatalog(IRiskStore store, TimeProvider clock, RiskRunt
 
     public async Task<bool> IsEffectiveAsync(Guid versionId, DateTimeOffset at, CancellationToken ct) =>
         await FindVersionAsync(versionId, ct) is { } entry && Effective(entry.Policy, entry.Version, at);
+
+    public async Task<long?> GetMaximumEligibleLimitAsync(Guid policyVersionId, RiskFacts facts, DateTimeOffset at, CancellationToken ct) =>
+        await FindVersionAsync(policyVersionId, ct) is { } entry && entry.Version.ApprovedAt is not null && Effective(entry.Policy, entry.Version, at)
+            ? RiskEngine.MaximumEligibleLimit(policyVersionId, facts, entry.Version.Rules, at) : null;
 
     public async Task<(RiskPolicy Policy, RiskPolicyVersion Version)?> FindVersionAsync(Guid versionId, CancellationToken ct)
     {

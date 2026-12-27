@@ -32,6 +32,31 @@
   font-size: 0.78rem;
   margin: 1.2rem 0.8rem 0.35rem;
 }
+.nav-group-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-inline);
+  inline-size: 100%;
+  min-block-size: var(--control-min);
+  padding-inline: 0.85rem;
+  margin-block: 0.25rem;
+  border-radius: var(--radius-control);
+  color: var(--color-muted);
+  font-size: var(--type-support);
+  font-weight: var(--weight-semibold);
+  text-align: start;
+}
+.nav-group-toggle:is(:hover, [data-active='true']) {
+  background: var(--color-canvas);
+  color: var(--color-deep);
+}
+.nav-group-toggle[aria-expanded='false'] svg {
+  rotate: 90deg;
+}
+.nav-group-toggle + div {
+  padding-inline-start: 0.5rem;
+}
 .navlist a {
   display: flex;
   align-items: center;
@@ -46,7 +71,7 @@
   background: var(--color-canvas);
 }
 .navlist a.active {
-  background: var(--color-mint);
+  background: var(--color-brand-soft);
   color: var(--color-deep);
   font-weight: 700;
 }
@@ -72,24 +97,50 @@
     fill: var(--color-accent);
   }
   .admin aside strong {
-    color: var(--color-line);
+    color: var(--color-subtle-on-brand);
+  }
+  .admin aside .nav-group-toggle {
+    color: var(--color-subtle-on-brand);
+  }
+  .admin aside .nav-group-toggle:is(:hover, [data-active='true']) {
+    background: var(--color-deep);
+    color: var(--color-on-brand);
   }
   .admin aside .navlist a:hover {
     background: var(--color-deep);
     color: var(--color-on-brand);
   }
-  .admin aside .active {
+  .admin aside .navlist a.active {
     background: var(--color-primary);
     color: var(--color-on-brand);
+    box-shadow: inset -3px 0 var(--color-accent);
+  }
+  .admin aside :focus-visible {
+    outline-color: var(--color-accent);
   }
   .compact {
     grid-template-columns: var(--width-sidebar-compact) minmax(0, 1fr);
   }
-  .compact aside :is(span, strong) {
+  .compact aside {
+    padding-inline: .5rem;
+  }
+  .compact aside .navlist :is(a > span, strong) {
     display: none;
   }
+  .compact aside .navlist a {
+    justify-content: center;
+    padding-inline: 0;
+  }
+  .compact aside .nav-group-start:not(:first-child) {
+    border-block-start: var(--border-default) solid var(--color-line);
+    padding-block-start: .25rem;
+    margin-block-start: .35rem;
+  }
+  .admin.compact aside .nav-group-start { border-block-start-color: var(--color-divider-on-brand); }
   .compact aside .brand {
     padding: 0;
+    display: flex;
+    justify-content: center;
   }
   .compact .brand svg {
     border: 0;
@@ -131,7 +182,7 @@
 .access-intro :focus-visible { outline-color: var(--color-accent); }
 .access-eyebrow { color: var(--color-accent); font-weight: var(--weight-semibold); font-size: var(--type-support); }
 .access-heading { color: var(--color-on-brand); font-size: clamp(1.4rem, 3.2vw, 2.45rem); line-height: var(--leading-heading); font-weight: var(--weight-bold); }
-.access-description { color: var(--color-line); max-inline-size: 32ch; }
+.access-description { color: var(--color-subtle-on-brand); max-inline-size: 32ch; }
 .access-content { min-inline-size: 0; align-content: center; padding: clamp(1rem, 4vw, 3rem); }
 @media (min-width: 48rem) {
   .access-layout { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); min-block-size: 29rem; }
@@ -177,7 +228,7 @@ dd {
   padding: clamp(1.25rem, 4vw, 2.5rem);
 }
 .banner p {
-  color: var(--color-line);
+  color: var(--color-subtle-on-brand);
   max-width: 28rem;
 }
 .banner:before {

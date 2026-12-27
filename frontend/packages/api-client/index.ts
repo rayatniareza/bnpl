@@ -121,8 +121,8 @@ export function createSessionClient(
       throw new Error('Invalid session API path')
     return url
   }
-  async function token() {
-    const result = await client.request(`${auth}/csrf`, z.object({ token: z.string().min(1) }))
+  async function token(signal?: AbortSignal) {
+    const result = await client.request(`${auth}/csrf`, z.object({ token: z.string().min(1) }), { signal })
     return result.token
   }
   function expired(path: string, status?: number) {
@@ -181,31 +181,42 @@ export function createSessionClient(
       path: string,
       data: FormData,
       progress?: (percent: number) => void,
+      signal?: AbortSignal,
     ): Promise<T> {
       const url = endpoint(path)
-      const csrf = await token()
-      return new Promise<T>((resolve, reject) => {
+      try {
+        if (signal?.aborted) throw new ApiError('cancelled')
+        const csrf = await token(signal)
+        if (signal?.aborted) throw new ApiError('cancelled')
         const xhr = new XMLHttpRequest()
-        xhr.open('POST', url)
-        xhr.timeout = 60000
-        xhr.withCredentials = true
-        xhr.responseType = 'json'
-        xhr.setRequestHeader('X-CSRF-TOKEN', csrf)
-        xhr.setRequestHeader('X-Correlation-ID', crypto.randomUUID())
-        xhr.upload.onprogress = (e) => {
-          if (e.lengthComputable) progress?.(Math.round((100 * e.loaded) / e.total))
-        }
-        xhr.onerror = () => reject(new ApiError('network'))
-        xhr.ontimeout = () => reject(new ApiError('timeout'))
-        xhr.onload = () => {
-          if (xhr.status >= 200 && xhr.status < 300) resolve(xhr.response as T)
-          else {
-            expired(path, xhr.status)
-            reject(new ApiError('http', xhr.status, problem.safeParse(xhr.response).data))
+        const abort = () => xhr.abort()
+        return await new Promise<T>((resolve, reject) => {
+          xhr.open('POST', url)
+          xhr.timeout = 60000
+          xhr.withCredentials = true
+          xhr.responseType = 'json'
+          xhr.setRequestHeader('X-CSRF-TOKEN', csrf)
+          xhr.setRequestHeader('X-Correlation-ID', crypto.randomUUID())
+          xhr.upload.onprogress = (e) => {
+            if (!signal?.aborted && e.lengthComputable && e.total > 0) {
+              progress?.(Math.min(100, Math.floor((100 * e.loaded) / e.total)))
+            }
           }
-        }
-        xhr.send(data)
-      })
+          xhr.onerror = () => reject(new ApiError('network'))
+          xhr.ontimeout = () => reject(new ApiError('timeout'))
+          xhr.onabort = () => reject(new ApiError('cancelled'))
+          xhr.onload = () => {
+            if (xhr.status >= 200 && xhr.status < 300) resolve(xhr.response as T)
+            else reject(new ApiError('http', xhr.status, problem.safeParse(xhr.response).data))
+          }
+          signal?.addEventListener('abort', abort, { once: true })
+          xhr.send(data)
+        }).finally(() => signal?.removeEventListener('abort', abort))
+      } catch (error) {
+        if (signal?.aborted) throw new ApiError('cancelled')
+        if (error instanceof ApiError) expired(path, error.status)
+        throw error
+      }
     },
   }
 }

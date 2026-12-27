@@ -10,7 +10,7 @@ using RY.Risk.Contracts;
 namespace RY.Credit.Application;
 
 internal sealed class ApplicationEligibility(ICustomerCreditLookup customers, IOrganizationQueries organizations,
-    IProductCatalogQuery catalog, IProductEligibilityService products, IRiskPolicyQuery policies, ICreditExposureQuery exposure,
+    IProductCatalogQuery catalog, IProductEligibilityService products, IRiskPolicyQuery policies, IRiskEligibilityPreview riskPreview, ICreditExposureQuery exposure,
     ICreditFacilityQuery facilities, IApplicationStore store, TimeProvider time) : IRiskSimulationFactsProvider
 {
     private static readonly TimeZoneInfo Tehran = TimeZoneInfo.FindSystemTimeZoneById("Asia/Tehran");
@@ -28,7 +28,7 @@ internal sealed class ApplicationEligibility(ICustomerCreditLookup customers, IO
         foreach (var term in terms.Where(p => p.Segment is "Individual" or "Both"))
         {
             var current = await Evaluate(customer, term, CreditApplicationType.Individual, null, null, Guid.Empty, now, ct);
-            offers.Add(Offer(current, CreditApplicationType.Individual));
+            offers.Add(await Preview(current, CreditApplicationType.Individual, now, ct));
         }
         foreach (var orgId in (await organizations.GetCustomerMemberships(customerId, ct)).Select(x => x.OrganizationId).Distinct())
         {
@@ -40,7 +40,7 @@ internal sealed class ApplicationEligibility(ICustomerCreditLookup customers, IO
             foreach (var term in terms.Where(p => p.Segment is "Corporate" or "Both"))
             {
                 var current = await Evaluate(customer, term, CreditApplicationType.Corporate, agreement, program, Guid.Empty, now, ct);
-                offers.Add(Offer(current, CreditApplicationType.Corporate, org?.DisplayName));
+                offers.Add(await Preview(current, CreditApplicationType.Corporate, now, ct, org?.DisplayName));
             }
         }
         return offers.ToArray();
@@ -153,8 +153,24 @@ internal sealed class ApplicationEligibility(ICustomerCreditLookup customers, IO
         return (await Evaluate(customer, product, type, null, null, Guid.Empty, time.GetUtcNow(), ct)).Facts;
     }
 
-    internal static CreditOffer Offer(Current current, CreditApplicationType type, string? organizationName = null) =>
-        Offer(current.Terms, type, current.Maximum, current.Reasons, current.Program, organizationName);
+    internal async Task<CreditOffer> Preview(Current current, CreditApplicationType type, DateTimeOffset now, CancellationToken ct,
+        string? organizationName = null)
+    {
+        var maximum = await MaximumEligible(current, now, ct);
+        return Offer(current.Terms, type, current.Maximum, current.Reasons, current.Program, organizationName) with
+        {
+            MaximumEligibleAmountRial = maximum is { } amount ? Rial(amount) : null
+        };
+    }
+
+    internal async Task<long?> MaximumEligible(Current current, DateTimeOffset now, CancellationToken ct)
+    {
+        if (!current.Reasons.IsEmpty) return null;
+        var riskMaximum = await riskPreview.GetMaximumEligibleLimitAsync(current.Terms.RiskPolicyVersionId, current.Facts, now, ct);
+        if (riskMaximum is not { } allowed) return null;
+        var maximum = Math.Min(current.Maximum, allowed);
+        return maximum >= current.Terms.MinimumCreditLimitRial ? maximum : null;
+    }
 
     internal static CreditOffer Offer(ProductTerms p, CreditApplicationType type, long max, ImmutableArray<string> reasons,
         EligibleProgramConfiguration? program = null, string? organizationName = null) => new(p.ProductId, p.VersionId, p.Code,

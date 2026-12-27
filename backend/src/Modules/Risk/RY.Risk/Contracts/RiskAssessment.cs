@@ -16,6 +16,14 @@ public interface IRiskPolicyQuery
 public interface IRiskAssessmentService
 {
     Task<RiskAssessmentResult> AssessAsync(RiskAssessmentRequest request, CancellationToken ct);
+    // Internal callers share one server-authored instant between quote revalidation and assessment.
+    Task<RiskAssessmentResult> AssessAtAsync(RiskAssessmentRequest request, DateTimeOffset at, CancellationToken ct);
+}
+
+// Read-only policy preview over trusted module-provided facts. Does not grant credit or persist assessment evidence.
+public interface IRiskEligibilityPreview
+{
+    Task<long?> GetMaximumEligibleLimitAsync(Guid policyVersionId, RiskFacts facts, DateTimeOffset at, CancellationToken ct);
 }
 
 public enum RiskRecommendation { EligibleForReview, ManualReviewRequired, AdditionalInformationRequired, Ineligible }

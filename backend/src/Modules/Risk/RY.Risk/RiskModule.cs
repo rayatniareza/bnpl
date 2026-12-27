@@ -29,6 +29,7 @@ public static class RiskModule
         services.AddScoped<IRiskCorrelation, HttpRiskCorrelation>();
         services.AddScoped<RiskCatalog>();
         services.AddScoped<IRiskPolicyQuery>(sp => sp.GetRequiredService<RiskCatalog>());
+        services.AddScoped<IRiskEligibilityPreview>(sp => sp.GetRequiredService<RiskCatalog>());
         services.AddScoped<RiskAssessments>();
         services.AddScoped<IRiskAssessmentService>(sp => sp.GetRequiredService<RiskAssessments>());
     }

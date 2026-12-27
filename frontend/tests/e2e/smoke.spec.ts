@@ -31,7 +31,7 @@ for (const app of Object.keys(apps) as App[]) {
       else await expect(page.getByText('متصل', { exact: true })).toBeVisible()
       if (app === 'merchant' || app === 'backoffice')
         await expect(
-          page.getByRole('button', { name: width < 960 ? 'باز کردن منو' : 'تغییر اندازه منو' }),
+          page.getByRole('button', { name: width < 960 ? 'باز کردن منو' : 'جمع کردن منو' }),
         ).toBeVisible()
       await capture(page, app, [width])
       if (app === 'backoffice') {
@@ -51,10 +51,9 @@ for (const [app, name, path] of [
     await page.setViewportSize({ width: 390, height: 844 })
     await open(page, app)
     if (app !== 'customer') await page.getByRole('button', { name: 'باز کردن منو' }).click()
-    await page
-      .getByRole('navigation', { name: 'منوی اصلی' })
-      .getByRole('link', { name, exact: true })
-      .click()
+    const nav = page.getByRole('navigation', { name: 'منوی اصلی' })
+    if (app === 'backoffice') await nav.getByRole('button', { name: 'مشتریان و اعتبار' }).click()
+    await nav.getByRole('link', { name, exact: true }).click()
     await expect(page).toHaveURL(`${url(app)}/${path}`)
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
     if (app === 'backoffice') await expect(page.locator('[name=search]')).toBeVisible()
@@ -66,8 +65,10 @@ for (const [app, name, path] of [
       await expect(page.getByRole('button', { name: 'تازه‌سازی', exact: true })).toBeVisible()
     }
     if (app !== 'customer') {
+      await expect(page.getByRole('dialog')).not.toBeVisible()
       await page.setViewportSize({ width: 1440, height: 960 })
-      await page.getByRole('button', { name: 'تغییر اندازه منو' }).click()
+      await page.getByRole('button', { name: 'جمع کردن منو' }).click()
+      await expect(page.getByRole('button', { name: 'باز کردن نوار کناری' })).toHaveAttribute('aria-expanded', 'false')
       await page.getByRole('link', { name: 'داشبورد', exact: true }).click()
       await expect(page).toHaveURL(`${url(app)}/`)
     }

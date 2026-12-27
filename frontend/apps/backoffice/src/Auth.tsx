@@ -3,10 +3,9 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { Eye, EyeOff } from 'lucide-react'
 import { ApiError } from '@ry/api-client'
 import { AccessLayout } from '@ry/shell'
-import { Alert, Button, ErrorState, Input, Spinner } from '@ry/ui'
+import { Alert, Button, ErrorState, Input, PasswordInput, Spinner } from '@ry/ui'
 import { api, auth, errorText, Staff, type Session } from './common'
 
 export const passwordHint = 'حداقل ۱۲ نویسه شامل حروف بزرگ و کوچک انگلیسی، عدد و نشانه'
@@ -39,9 +38,7 @@ export function CredentialsForm({
     formState: { errors, isSubmitting },
     setError,
   } = useForm<Credentials>()
-  const [visible, toggle] = useState(false)
   const title = change ? 'تغییر رمز عبور' : 'ورود به پنل مدیریت'
-  const type = visible ? 'text' : 'password'
   const required = 'این فیلد الزامی است.'
   return (
     <form
@@ -72,18 +69,14 @@ export function CredentialsForm({
       {expired && <Alert>نشست شما پایان یافته است. دوباره وارد شوید.</Alert>}
       {change ? (
         <>
-          <Input
+          <PasswordInput
             label="رمز عبور فعلی"
-            dir="ltr"
-            type={type}
             autoComplete="current-password"
             {...register('currentPassword', { required })}
             error={errors.currentPassword?.message}
           />
-          <Input
+          <PasswordInput
             label="رمز عبور جدید"
-            dir="ltr"
-            type={type}
             autoComplete="new-password"
             {...register('newPassword', {
               required,
@@ -92,10 +85,8 @@ export function CredentialsForm({
             error={errors.newPassword?.message}
           />
           <small>{passwordHint}</small>
-          <Input
+          <PasswordInput
             label="تکرار رمز عبور جدید"
-            dir="ltr"
-            type={type}
             autoComplete="new-password"
             {...register('confirmPassword', {
               required,
@@ -113,20 +104,14 @@ export function CredentialsForm({
             {...register('username', { required, validate: (v) => !!v.trim() || required })}
             error={errors.username?.message}
           />
-          <Input
+          <PasswordInput
             label="رمز عبور"
-            dir="ltr"
             autoComplete="current-password"
-            type={type}
             {...register('password', { required })}
             error={errors.password?.message}
           />
         </>
       )}
-      <Button variant="ghost" aria-pressed={visible} onClick={() => toggle(!visible)}>
-        {visible ? <EyeOff size={18} /> : <Eye size={18} />}{' '}
-        {visible ? 'پنهان کردن رمز' : 'نمایش رمز عبور'}
-      </Button>
       {errors.root && <Alert tone="danger">{errors.root.message}</Alert>}
       <Button type="submit" disabled={isSubmitting}>
         {isSubmitting ? 'در حال بررسی…' : change ? title : 'ورود'}

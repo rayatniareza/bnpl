@@ -6,9 +6,10 @@ using RY.Organizations.Contracts;
 namespace RY.Credit.Application;
 
 internal sealed record ApplicationInput(Guid ProductId, Guid ProductVersionId, string ApplicationType,
-    Guid? OrganizationId, Guid? EmployeeMembershipId, Guid? OrganizationProgramId, string RequestedAmountRial, long? Version);
+    Guid? OrganizationId, Guid? EmployeeMembershipId, Guid? OrganizationProgramId, string RequestedAmountRial, long? Version,
+    bool RequireMaximumEligibleAmount = false);
 internal sealed record ApplicationVersion(long Version);
-internal sealed record ApplicationSubmission(long Version, bool AcceptTerms);
+internal sealed record ApplicationSubmission(long Version, bool AcceptTerms, bool RequireCurrentEligibility = false);
 internal sealed record ApplicationAssignment(long Version, Guid? OfficerId);
 internal sealed record ApplicationDecision(long Version, string? ReasonCode, string? CustomerVisibleMessage, string? InternalNotes);
 internal sealed record ApplicationApproval(long Version, string ApprovedAmountRial, string? InternalNotes);
@@ -19,7 +20,8 @@ internal sealed record CreditOffer(Guid ProductId, Guid ProductVersionId, string
     Guid? OrganizationProgramId, string? ProgramName, string MinimumCreditLimitRial, string MaximumCreditLimitRial,
     int CreditValidityDays, bool IsRevolving, int InstallmentCount, int InitialPaymentBasisPoints,
     string RepaymentFrequency, string FirstPaymentTiming, int GracePeriodDays, bool Eligible,
-    ImmutableArray<string> ReasonCodes, string Currency = "IRR", bool DevelopmentOnly = true);
+    ImmutableArray<string> ReasonCodes, string Currency = "IRR", bool DevelopmentOnly = true,
+    string? MaximumEligibleAmountRial = null);
 
 internal sealed record OperatorHistory(long Version, string Status, string Action, Guid ActorId, DateTimeOffset AtUtc,
     string? ReasonCode, string? CustomerVisibleMessage, string? InternalNotes, Guid? AssignedOfficerId, Guid ProductVersionId,

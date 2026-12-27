@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { persianDigits } from '@ry/localization'
 import { Alert, Button, Card, DateDisplay, ErrorState, PageHeader, Spinner } from '@ry/ui'
 import { api, me, message, usePrivate, type Application, type Customer } from './api'
+import { KycFollowUps } from './KycFollowUps'
 import { Progress, Status } from './Profile'
 
 const explanations = {
@@ -48,11 +49,11 @@ function History() {
 }
 
 export function Kyc({ customer }: { customer: Customer }) {
-  const current = usePrivate<Application>(`${me}/kyc`)
+  const current = usePrivate<Application & { version: number }>(`${me}/kyc`)
   const start = useApplicationAction('start')
   if (current.isPending) return <Spinner />
   if (current.isError) return <ErrorState message={message(current.error)} retry={current.refetch} />
-  const { status, customerVisibleMessage, applicationVersion, submittedAt } = current.data
+  const { id, status, version, customerVisibleMessage, applicationVersion, submittedAt } = current.data
   const incomplete = customer.onboarding.nextAction === 'CompleteProfile'
   const canStart = ['NotStarted', 'Rejected', 'ChangesRequested'].includes(status)
   return <>
@@ -70,6 +71,12 @@ export function Kyc({ customer }: { customer: Customer }) {
       {status !== 'NotStarted' && <Button asChild variant={status === 'Draft' ? 'primary' : 'outline'}><Link to="/documents">مدارک من</Link></Button>}
       {!incomplete && <Button variant="ghost" asChild><Link to="/profile/edit">مشاهده و ویرایش اطلاعات فردی</Link></Button>}
     </Card>
+    {id && status !== 'NotStarted' && <KycFollowUps
+      key={id}
+      applicationId={id}
+      version={version}
+      canRequest={status === 'Submitted' || status === 'UnderReview'}
+    />}
     {(submittedAt || applicationVersion > 1) && <History />}
   </>
 }

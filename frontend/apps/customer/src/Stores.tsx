@@ -8,13 +8,14 @@ const directoryPath = `${me}/merchant-directory`
 
 export function MerchantPreview() {
   const directory = usePrivate<DirectoryPage>(`${directoryPath}?page=1`)
+  if (directory.isSuccess && !directory.data.items.length) return null
   return <Card className="stack">
     <h2>پذیرندگان فعال</h2>
     <p>پذیرنده سفارش و لینک پرداخت را ایجاد می‌کند. امکان استفاده از اعتبار برای هر سفارش در درگاه بررسی می‌شود.</p>
     {directory.isPending ? <Spinner /> : directory.isError ? <ErrorState message={message(directory.error)} retry={directory.refetch} />
-      : directory.data.items.length ? <ul className="stack" aria-label="نمونه پذیرندگان فعال">
+      : <ul className="stack" aria-label="نمونه پذیرندگان فعال">
         {directory.data.items.slice(0, 3).map(item => <li key={item.id}>{item.displayName}</li>)}
-      </ul> : <p>در این بخش هنوز پذیرنده فعالی نمایش داده نمی‌شود.</p>}
+      </ul>}
     <Button asChild variant="outline"><Link to="/stores">مشاهده فروشگاه‌ها</Link></Button>
   </Card>
 }

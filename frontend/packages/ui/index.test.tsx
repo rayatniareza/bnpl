@@ -3,7 +3,7 @@ import '@testing-library/jest-dom/vitest'
 import { it, expect, vi, afterEach } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Button, Dialog, EmptyState, ErrorState, Input, Skeleton, Spinner } from './index'
+import { Button, Dialog, EmptyState, ErrorState, Input, PasswordInput, Skeleton, Spinner } from './index'
 afterEach(cleanup)
 it('activates from keyboard, but not while disabled', async () => {
   const user = userEvent.setup(),
@@ -26,6 +26,37 @@ it('associates validation text with the invalid input', () => {
   const input = screen.getByRole('textbox', { name: /نام/ })
   expect(input).toBeInvalid()
   expect(input).toHaveAccessibleDescription('الزامی')
+})
+it('toggles a password in place without moving input focus or submitting the form', async () => {
+  const user = userEvent.setup()
+  const submit = vi.fn()
+  render(
+    <form dir="rtl" onSubmit={submit}>
+      <p id="hint">راهنما</p>
+      <PasswordInput label="رمز عبور" autoComplete="current-password" aria-describedby="hint" error="الزامی" />
+    </form>,
+  )
+  const input = screen.getByLabelText('رمز عبور')
+  const toggle = screen.getByRole('button', { name: 'نمایش رمز عبور' })
+  expect(toggle.parentElement).toContainElement(input)
+  expect(toggle).toHaveAttribute('aria-controls', input.id)
+  expect(input).toHaveAttribute('type', 'password')
+  expect(input).toHaveAttribute('dir', 'ltr')
+  expect(input).toHaveAccessibleDescription('راهنما الزامی')
+  await user.type(input, 'keep-this-value')
+  await user.click(toggle)
+  expect(input).toHaveFocus()
+  expect(input).toHaveAttribute('type', 'text')
+  expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await user.tab()
+  expect(toggle).toHaveFocus()
+  await user.keyboard('{Enter}')
+  expect(toggle).toHaveFocus()
+  expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  expect(screen.getByLabelText('رمز عبور')).toBe(input)
+  expect(input).toHaveAttribute('type', 'password')
+  expect(input).toHaveValue('keep-this-value')
+  expect(submit).not.toHaveBeenCalled()
 })
 it('names dialog, moves focus, closes on Escape and restores focus', async () => {
   const user = userEvent.setup()

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using System.Text.Json.Serialization;
 using RY.Customers.Application;
 using RY.Customers.Domain;
 using RY.Identity.Contracts;
@@ -19,6 +20,11 @@ internal static class CustomerEndpoints
         me.MapPut("/kyc/draft", (Profile p, CustomerService s, CancellationToken ct) => Send(s.Edit(p, true, ct))).Produces<KycView>();
         me.MapPost("/kyc", (CustomerService s, CancellationToken ct) => Send(s.ChangeKyc(false, ct))).Produces<KycView>();
         me.MapPost("/kyc/submit", (CustomerService s, CancellationToken ct) => Send(s.ChangeKyc(true, ct))).Produces<KycView>();
+        me.MapGet("/kyc/follow-ups", (CustomerService s, CancellationToken ct) => Send(s.MyFollowUps(ct)))
+            .Produces<FollowUpView[]>();
+        me.MapPost("/kyc/follow-ups", (FollowUpForm request, CustomerService s, CancellationToken ct) =>
+            Send(s.CreateFollowUp(request.ApplicationId, request.Version, ct), StatusCodes.Status201Created))
+            .Produces<FollowUpView>(StatusCodes.Status201Created);
         me.MapPost("/documents", Upload).Accepts<UploadForm>("multipart/form-data").Produces<DocumentView>();
         me.MapGet("/documents/{id:guid}", (Guid id, CustomerService s, CancellationToken ct) => Send(s.Download(id, true, ct)))
             .Produces(200, typeof(byte[]), "image/jpeg", "image/png");
@@ -46,6 +52,12 @@ internal static class CustomerEndpoints
         kyc.MapGet("", ([AsParameters] Filters f, CustomerService s, CancellationToken ct) => Send(s.Queue(f, ct))).Produces<Page<KycView>>();
         kyc.MapGet("/{id:guid}", (Guid id, bool? sensitive, CustomerService s, CancellationToken ct) =>
             Send(s.Details(id, true, sensitive == true, ct))).Produces<KycView>();
+        kyc.MapGet("/{id:guid}/follow-ups", (Guid id, CustomerService s, CancellationToken ct) =>
+            Send(s.ApplicationFollowUps(id, ct))).Produces<FollowUpView[]>();
+        kyc.MapPost("/{id:guid}/follow-ups/{trackingReference:guid}/resolve",
+                (Guid id, Guid trackingReference, CustomerService s, CancellationToken ct) =>
+                    Send(s.ResolveFollowUp(id, trackingReference, ct)))
+            .RequireAuthorization("customers.kyc.review").Produces<FollowUpView>();
         foreach (var (path, permission, status) in new[] { ("assign", "review", Verification.UnderReview),
                      ("approve", "approve", Verification.Approved), ("reject", "reject", Verification.Rejected),
                      ("request-changes", "request_changes", Verification.ChangesRequested) })
@@ -64,6 +76,9 @@ internal static class CustomerEndpoints
     }
 
     private sealed record UploadForm(string DocumentType, IFormFile File);
+    [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+    private sealed record FollowUpForm(Guid ApplicationId,
+        [property: JsonNumberHandling(JsonNumberHandling.Strict)] int Version);
     private static async Task<IResult> Upload(HttpRequest req, CustomerService service, CancellationToken ct)
     {
         if (!req.HasFormContentType) return Problem(Reply.Invalid("file"));
@@ -75,7 +90,7 @@ internal static class CustomerEndpoints
         return await Send(service.Upload(form["documentType"].ToString(), stream, file.ContentType, file.FileName, ct));
     }
 
-    private static async Task<IResult> Send(Task<Reply> task)
+    private static async Task<IResult> Send(Task<Reply> task, int statusCode = StatusCodes.Status200OK)
     {
         var reply = await task;
         if (reply.Error != null) return Problem(reply);
@@ -83,7 +98,8 @@ internal static class CustomerEndpoints
         {
             Image image => Results.File(image.Bytes, image.Type),
             null => Results.NoContent(),
-            _ => Results.Ok(reply.Data)
+            _ when statusCode == StatusCodes.Status200OK => Results.Ok(reply.Data),
+            _ => Results.Json(reply.Data, statusCode: statusCode)
         };
     }
 
@@ -92,7 +108,7 @@ internal static class CustomerEndpoints
         var status = reply.Error switch
         {
             "customer.not_found" => 404, "customer.forbidden" => 403,
-            "customer.conflict" or "kyc.identity_conflict" => 409, _ => 400
+            "customer.conflict" or "kyc.identity_conflict" or "kyc.follow_up_open" => 409, _ => 400
         };
         return Results.Problem(statusCode: status, extensions: new Dictionary<string, object?>
         {

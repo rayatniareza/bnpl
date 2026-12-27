@@ -264,6 +264,12 @@ namespace RY.Credit.Infrastructure.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("requested_amount_rial");
 
+                    b.Property<bool>("RequiresMaximumEligibleAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("requires_maximum_eligible_amount");
+
                     b.Property<DateTimeOffset?>("ReviewedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("reviewed_at_utc");

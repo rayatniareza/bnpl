@@ -20,6 +20,17 @@ internal static class RiskEngine
             r.EvaluationOrder is >= 0 and <= 1000 && r.MissingOutcome is "RequireInformation" or "RequireReview" or "Ineligible" &&
             (r.MaximumAmountRial is null || (r.RuleCode is "ProductLimits" or "EmployeeCeiling" or "AggregateCreditLimit" && r.MaximumAmountRial > 0)));
 
+    internal static long? MaximumEligibleLimit(Guid policyVersionId, RiskFacts facts, RiskRule[] rules, DateTimeOffset at)
+    {
+        // All amount rules accept a minimum and/or cap the upper bound. Evaluate at the minimum so a tighter
+        // policy cap does not erroneously make the entire offer ineligible.
+        if (facts.MinimumCreditLimitRial is not > 0) return null;
+        var result = Evaluate(new(Guid.Empty, Guid.Empty, Guid.Empty, policyVersionId, facts.MinimumCreditLimitRial.Value, facts),
+            rules, at, Guid.Empty, "", null, policyEffective: true);
+        return (result.Recommendation is RiskRecommendation.EligibleForReview or RiskRecommendation.ManualReviewRequired) &&
+            result.Rules.All(r => r.Outcome != RiskRuleOutcome.InsufficientData) ? result.MaximumEligibleLimitRial : null;
+    }
+
     public static RiskAssessmentResult Evaluate(RiskAssessmentRequest input, IEnumerable<RiskRule> rules, DateTimeOffset at,
         Guid assessmentId, string environment, string? correlationId, bool policyEffective)
     {

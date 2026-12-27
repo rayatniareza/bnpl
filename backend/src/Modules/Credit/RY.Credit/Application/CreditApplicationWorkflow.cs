@@ -20,14 +20,16 @@ internal sealed partial class CreditApplicationWorkflow(IApplicationStore store,
     {
         RequireDevelopment();
         var terms = Selection(input);
-        var now = time.GetUtcNow();
         var application = id is { } existing ? await Find(existing, customerId, true, ct) : null;
         application?.Expect(input.Version ?? 0, CreditApplicationStatus.Draft);
+        var now = time.GetUtcNow();
         var current = await eligibility.Resolve(customerId, terms, id ?? Guid.Empty, true, now, ct);
         RequireCurrent(current, terms.AmountRial);
+        if (application?.RequiresMaximumEligibleAmount == true || input.RequireMaximumEligibleAmount)
+            await RequireQuotedAmount(current, terms.AmountRial, exactMaximum: true, now, ct);
         if (application is null)
         {
-            application = new(await store.NextNumberAsync(ct), customerId, terms, actor, now);
+            application = new(await store.NextNumberAsync(ct), customerId, terms, actor, now, input.RequireMaximumEligibleAmount);
             store.Add(application);
         }
         else application.Edit(input.Version!.Value, terms, actor, now);
@@ -45,8 +47,17 @@ internal sealed partial class CreditApplicationWorkflow(IApplicationStore store,
         var current = await eligibility.Resolve(customerId, a.Selection(), a.Id, true, now, ct);
         if (a.Type == CreditApplicationType.Corporate && current.Program is null)
             throw new CreditApplicationException("credit.organization_not_eligible", 422);
+        if (a.RequiresMaximumEligibleAmount || input.RequireCurrentEligibility)
+        {
+            RequireCurrent(current, a.RequestedAmountRial);
+            await RequireQuotedAmount(current, a.RequestedAmountRial,
+                a.RequiresMaximumEligibleAmount && a.Status == CreditApplicationStatus.Draft, now, ct);
+        }
         a.Submit(input.Version, current.Agreement?.ContractId, current.Terms.RiskPolicyVersionId, actor, now);
-        var assessment = await Assess(a, current, a.RequestedAmountRial, ct);
+        var request = AssessmentRequest(a, current, a.RequestedAmountRial);
+        var assessment = a.RequiresMaximumEligibleAmount || input.RequireCurrentEligibility
+            ? await risk.AssessAtAsync(request, now, ct)
+            : await risk.AssessAsync(request, ct);
         var outcome = assessment.Recommendation switch
         {
             RiskRecommendation.EligibleForReview or RiskRecommendation.ManualReviewRequired => CreditApplicationStatus.PendingReview,
@@ -113,7 +124,7 @@ internal sealed partial class CreditApplicationWorkflow(IApplicationStore store,
         var now = time.GetUtcNow();
         var current = await eligibility.Resolve(a.CustomerId, a.Selection(), a.Id, true, now, ct);
         RequireDecisionContext(a, current, amount);
-        var fresh = await Assess(a, current, amount, ct);
+        var fresh = await risk.AssessAsync(AssessmentRequest(a, current, amount), ct);
         RequireApproval(fresh, amount);
         await activation.CheckAllocationAsync(Activation(a, actor, current, amount, now), ct);
         a.Approve(input.Version, amount, fresh.MaximumEligibleLimitRial, fresh.Id, note, actor, now);
@@ -138,8 +149,8 @@ internal sealed partial class CreditApplicationWorkflow(IApplicationStore store,
         return Operator(a);
     }
 
-    private Task<RiskAssessmentResult> Assess(CreditApplication a, ApplicationEligibility.Current current, long amount, CancellationToken ct) =>
-        risk.AssessAsync(new(a.CustomerId, a.Id, a.ProductVersionId, current.Terms.RiskPolicyVersionId, amount, current.Facts), ct);
+    private static RiskAssessmentRequest AssessmentRequest(CreditApplication a, ApplicationEligibility.Current current, long amount) =>
+        new(a.CustomerId, a.Id, a.ProductVersionId, current.Terms.RiskPolicyVersionId, amount, current.Facts);
 
     private static void RequireApproval(RiskAssessmentResult result, long amount)
     {
@@ -161,6 +172,15 @@ internal sealed partial class CreditApplicationWorkflow(IApplicationStore store,
             throw new CreditApplicationException(current.Reasons[0], current.Reasons[0] == "DUPLICATE_APPLICATION" ? 409 : 422);
         if (amount < current.Terms.MinimumCreditLimitRial || amount > current.Maximum)
             throw new CreditApplicationException("credit.application_amount_out_of_bounds", 422);
+    }
+
+    private async Task RequireQuotedAmount(ApplicationEligibility.Current current, long amount, bool exactMaximum,
+        DateTimeOffset now, CancellationToken ct)
+    {
+        if (await eligibility.MaximumEligible(current, now, ct) is not { } maximum)
+            throw new CreditApplicationException("credit.current_risk_ineligible", 422);
+        if (amount > maximum || (exactMaximum && amount != maximum))
+            throw new CreditApplicationException("credit.application_quote_changed", 409);
     }
 
     private static ActivateFacility Activation(CreditApplication a, Guid actor, ApplicationEligibility.Current current, long amount,

@@ -95,7 +95,7 @@ it('lets the customer focus an existing facility and restore the full list', asy
     return get(path, signal)
   })
   const user = userEvent.setup()
-  await act(async () => { show(<Account services={null} />, '/credit') })
+  await act(async () => { show(<Account />, '/credit') })
   const select = await screen.findByRole('combobox', { name: 'نمایش خط اعتباری' })
   expect(screen.getByTestId('credit-facility-personal')).toBeVisible()
   await user.selectOptions(select, 'corporate')
@@ -196,7 +196,7 @@ it('honors the server retry delay on throttled requests', async () => {
 
 it('does not request private profile data for an anonymous deep link', async () => {
   vi.mocked(api.get).mockResolvedValueOnce({ authenticated: false })
-  show(<Account services={null} />, '/documents')
+  show(<Account />, '/documents')
   expect(await screen.findByTestId('mobile')).toBeVisible()
   expect(api.get).toHaveBeenCalledTimes(1)
 })
@@ -220,7 +220,8 @@ it.each(['confirm', 'decline', 'dispute'] as const)('reviews an eligible invitat
     throw new Error('unexpected GET')
   })
   const post = vi.spyOn(api, 'post').mockImplementation(async () => { answered = true; return invitation })
-  show(<Account services={null} />, '/profile')
+  show(<Account />, '/profile')
+  expect(await screen.findByRole('link', { name: 'درباره برنامه' })).toHaveAttribute('href', '/info')
   fireEvent.click(await screen.findByTestId('customer-organizations'))
   fireEvent.click(await screen.findByTestId('organization-membership-invitation'))
   expect(await screen.findByText('0001')).toBeVisible()
@@ -241,7 +242,7 @@ it('explains required verification and does not offer organization decisions bef
     if (path === invitationsPath || path === organizationsPath) return []
     throw new Error('unexpected GET')
   })
-  show(<Account services={null} />, '/organizations/invitation')
+  show(<Account />, '/organizations/invitation')
   expect(await screen.findByRole('link', { name: 'پیگیری احراز هویت' })).toHaveAttribute('href', '/kyc')
   expect(await screen.findByText('عضویت یا دعوت‌نامه در دسترس نیست')).toBeVisible()
   expect(screen.queryByTestId('organization-confirm')).not.toBeInTheDocument()
@@ -250,7 +251,7 @@ it('explains required verification and does not offer organization decisions bef
 
 it.each(['logout', 'logout-all', 'expired'])('removes private account data after %s', async mode => {
   const post = vi.spyOn(api, 'post').mockResolvedValue(undefined)
-  const cache = show(<Account services={null} />, '/profile')
+  const cache = show(<Account />, '/profile')
   expect(await screen.findByTestId('customer-number')).toHaveTextContent(profile.customerNumber)
   if (mode === 'expired') {
     act(() => { window.dispatchEvent(new Event('ry:expired')) })
@@ -264,15 +265,181 @@ it.each(['logout', 'logout-all', 'expired'])('removes private account data after
 })
 
 it('renders server progress, a masked number and the next onboarding route', async () => {
-  show(<Account services={null} />)
+  show(<Account />)
   expect(await screen.findByTestId('next-action')).toHaveAttribute('href', '/profile/edit')
   expect(screen.getByRole('progressbar')).toHaveAttribute('value', '20')
   expect(screen.getByText('۰۹۱۰••••۰۰۰')).toBeVisible()
   expect(screen.queryByText(profile.mobile)).not.toBeInTheDocument()
 })
 
+it('shows approved identity compactly alongside the financial overview without onboarding progress', async () => {
+  const get = vi.mocked(api.get).getMockImplementation()!
+  const eligible = { productId: 'product', productVersionId: 'individual', displayName: 'طرح فروشگاهی', applicationType: 'Individual', eligible: true, reasonCodes: [], installmentCount: 4, minimumCreditLimitRial: '1001', maximumCreditLimitRial: '9001', maximumEligibleAmountRial: '5001' }
+  vi.mocked(api.get).mockImplementation(async (path, signal) => {
+    if (path === me) return { ...profile, status: 'Active', kycStatus: 'Approved', onboarding: { ...profile.onboarding, nextAction: 'Completed', percentage: 100 } }
+    if (path === `${me}/credit/summary`) return { creditLimitRial: '1001', spendableRial: '1001', utilizedAmountRial: '0', reservedAmountRial: '0' }
+    if (path === `${me}/loans` || path === `${me}/notifications`) return []
+    if (path === `${me}/credit/products`) return [eligible, { ...eligible, eligible: false, productVersionId: 'blocked' }, { ...eligible, maximumEligibleAmountRial: null, productVersionId: 'no-amount' }]
+    if (path === `${me}/purchases?page=1`) return { items: [], hasNext: false }
+    if (path === `${me}/merchant-directory?page=1`) return { items: [{ id: 'm', displayName: 'پذیرنده آزمایشی' }], hasNext: false }
+    return get(path, signal)
+  })
+  show(<Account />)
+  const result = await screen.findByRole('link', { name: 'مشاهده نتیجه احراز هویت' })
+  expect(result).toHaveAttribute('href', '/kyc')
+  expect(result).toHaveTextContent('تأیید شده (آزمایشی)')
+  expect(await screen.findByRole('region', { name: 'خلاصه مالی' })).toBeVisible()
+  expect(await screen.findByRole('heading', { name: 'اعتبار شما' })).toBeVisible()
+  expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+  expect(screen.queryByRole('list', { name: 'مراحل احراز هویت' })).not.toBeInTheDocument()
+  expect(screen.queryByTestId('next-action')).not.toBeInTheDocument()
+  expect(api.get).toHaveBeenCalledWith(`${me}/credit/summary`, expect.anything())
+  expect(await screen.findByTestId('home-credit-offer-individual')).toHaveAttribute('href', '/credit/products/individual')
+  expect(screen.queryByTestId('home-credit-offer-blocked')).not.toBeInTheDocument()
+  expect(screen.queryByTestId('home-credit-offer-no-amount')).not.toBeInTheDocument()
+  expect(await screen.findByText('پذیرنده آزمایشی')).toBeVisible()
+  await waitFor(() => {
+    expect(screen.queryByRole('heading', { name: 'خریدهای اخیر' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'اقساط پیش رو و معوق' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/مانده اصل بدهی/)).not.toBeInTheDocument()
+  })
+  const services = screen.getByRole('region', { name: 'خدمات سریع' })
+  expect(Array.from(services.querySelectorAll('a'), link => link.getAttribute('href'))).toEqual(['/purchases', '/notifications'])
+})
+
+it.each([
+  ['CompleteProfile', 'تکمیل اطلاعات فردی', '/profile/edit'],
+  ['StartKyc', 'شروع احراز هویت', '/kyc'],
+  ['UploadDocuments', 'بارگذاری مدارک', '/documents'],
+  ['Submit', 'ارسال درخواست احراز هویت', '/documents'],
+  ['WaitForReview', 'پیگیری درخواست', '/kyc'],
+  ['Revise', 'مشاهده نتیجه و اصلاح درخواست', '/kyc'],
+] as const)('keeps the %s next action and does not fetch approved-only home data', async (nextAction, label, href) => {
+  const get = vi.mocked(api.get).getMockImplementation()!
+  vi.mocked(api.get).mockImplementation(async (path, signal) => path === me
+    ? { ...profile, onboarding: { ...profile.onboarding, nextAction } }
+    : get(path, signal))
+  show(<Account />)
+  const action = await screen.findByTestId('next-action')
+  expect(action).toHaveTextContent(label)
+  expect(action).toHaveAttribute('href', href)
+  expect(screen.getByRole('progressbar')).toHaveAttribute('value', '20')
+  expect(screen.queryByRole('region', { name: 'خلاصه مالی' })).not.toBeInTheDocument()
+  const requested = vi.mocked(api.get).mock.calls.map(([path]) => path)
+  for (const path of [`${me}/credit/summary`, `${me}/credit/products`, `${me}/loans`, `${me}/purchases?page=1`, `${me}/notifications`, `${me}/merchant-directory?page=1`]) {
+    expect(requested).not.toContain(path)
+  }
+})
+
+it('filters credit plans and saves their exact policy-aware maximum before explicit submission', async () => {
+  const root = `${me}/credit`
+  const id = '11111111-1111-1111-1111-111111111111'
+  const offer = { productId: 'product', productVersionId: 'personal', displayName: 'طرح شخصی', applicationType: 'Individual', eligible: true, reasonCodes: [], installmentCount: 4, initialPaymentBasisPoints: 0, minimumCreditLimitRial: '9007199254740993', maximumCreditLimitRial: '9007199254741003', maximumEligibleAmountRial: '9007199254740995' }
+  const blocked = { ...offer, productVersionId: 'blocked', displayName: 'طرح غیرمجاز', eligible: false, reasonCodes: ['VERIFIED_KYC_REQUIRED'] }
+  const corporate = { ...offer, productVersionId: 'corporate', displayName: 'طرح سازمانی', applicationType: 'Corporate', organizationId: 'org', organizationName: 'سازمان نمونه', employeeMembershipId: 'member', organizationProgramId: 'program' }
+  const draft = { ...offer, id, applicationNumber: 'RY-APPLICATION', status: 'Draft', submittedAtUtc: null, requestedAmountRial: offer.maximumEligibleAmountRial, requiresMaximumEligibleAmount: true, approvedAmountRial: null, customerVisibleMessage: null, version: 3 }
+  const get = vi.mocked(api.get).getMockImplementation()!
+  vi.mocked(api.get).mockImplementation(async (path, signal) => {
+    if (path === `${root}/products`) return [offer, blocked, corporate]
+    if (path === `${root}/applications/${id}/offer`) return offer
+    if (path === `${root}/applications/${id}`) return draft
+    return get(path, signal)
+  })
+  const post = vi.spyOn(api, 'post').mockResolvedValue(draft)
+  const user = userEvent.setup()
+  show(<Account />, '/credit/products')
+  expect(await screen.findByTestId('credit-product-blocked')).toBeDisabled()
+  expect(screen.getByText('احراز هویت باید تأیید شود.')).toBeVisible()
+  expect(screen.queryByTestId('credit-product-corporate')).not.toBeInTheDocument()
+  await user.selectOptions(screen.getByRole('combobox', { name: 'انتخاب نوع اعتبار' }), 'Corporate')
+  expect(screen.getByTestId('credit-product-corporate')).toHaveAttribute('href', '/credit/products/corporate~org~member~program')
+  await user.selectOptions(screen.getByRole('combobox', { name: 'انتخاب سازمان' }), 'org')
+  expect(screen.getByTestId('credit-product-corporate')).toBeVisible()
+  await user.selectOptions(screen.getByRole('combobox', { name: 'انتخاب نوع اعتبار' }), 'Individual')
+  await user.click(screen.getByTestId('credit-product-personal'))
+  expect(await screen.findByTestId('credit-amount')).toHaveAttribute('data-rial', offer.maximumEligibleAmountRial)
+  expect(screen.getByRole('heading', { name: offer.displayName })).toHaveFocus()
+  expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+  expect(screen.queryByTestId('credit-submit')).not.toBeInTheDocument()
+  expect(post).not.toHaveBeenCalled()
+  await user.click(screen.getByTestId('credit-save-draft'))
+  await waitFor(() => expect(post).toHaveBeenCalledExactlyOnceWith(`${root}/applications`, expect.objectContaining({ productId: 'product', productVersionId: 'personal', applicationType: 'Individual', requestedAmountRial: offer.maximumEligibleAmountRial, requireMaximumEligibleAmount: true })))
+  expect(await screen.findByTestId('credit-submit')).toBeDisabled()
+  expect(post).toHaveBeenCalledTimes(1)
+  await user.click(screen.getByTestId('credit-accept-terms'))
+  expect(screen.getByTestId('credit-submit')).toBeEnabled()
+  expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+  await user.click(screen.getByTestId('credit-submit'))
+  await waitFor(() => expect(post).toHaveBeenCalledWith(`${root}/applications/${id}/submit`, { version: 3, acceptTerms: true, requireCurrentEligibility: true }))
+})
+
+it.each([false, true])('blocks a direct offer without a policy quote (catalog eligible: %s)', async eligible => {
+  const offer = { productId: 'product', productVersionId: 'blocked', displayName: 'طرح غیرمجاز', applicationType: 'Individual', eligible, reasonCodes: [], installmentCount: 4, initialPaymentBasisPoints: 0, minimumCreditLimitRial: '1', maximumCreditLimitRial: '999999999', maximumEligibleAmountRial: null }
+  const get = vi.mocked(api.get).getMockImplementation()!
+  vi.mocked(api.get).mockImplementation(async (path, signal) => path === `${me}/credit/products` ? [offer] : get(path, signal))
+  const post = vi.spyOn(api, 'post')
+  show(<Account />, '/credit/products/blocked')
+  expect(await screen.findByText('در حال حاضر امکان درخواست اعتبار برای این طرح وجود ندارد.')).toBeVisible()
+  expect(screen.queryByTestId('credit-amount')).not.toBeInTheDocument()
+  expect(screen.queryByTestId('credit-save-draft')).not.toBeInTheDocument()
+  expect(post).not.toHaveBeenCalled()
+})
+
+it('requires a draft to update to the current maximum and obtain fresh consent', async () => {
+  const root = `${me}/credit`
+  const id = '11111111-1111-1111-1111-111111111111'
+  const offer = { productId: 'product', productVersionId: 'personal', displayName: 'طرح شخصی', applicationType: 'Individual', eligible: true, reasonCodes: [], installmentCount: 4, initialPaymentBasisPoints: 0, minimumCreditLimitRial: '1', maximumCreditLimitRial: '9007199254741003', maximumEligibleAmountRial: '9007199254740995' }
+  let draft = { ...offer, id, applicationNumber: 'RY-DRAFT', status: 'Draft', submittedAtUtc: null, requestedAmountRial: '9007199254741003', requiresMaximumEligibleAmount: true, approvedAmountRial: null, customerVisibleMessage: null, version: 3 }
+  const get = vi.mocked(api.get).getMockImplementation()!
+  vi.mocked(api.get).mockImplementation(async (path, signal) => {
+    if (path === `${root}/applications/${id}/offer`) return offer
+    if (path === `${root}/applications/${id}`) return draft
+    return get(path, signal)
+  })
+  const put = vi.spyOn(api, 'put').mockImplementation(async <T,>() => {
+    draft = { ...draft, requestedAmountRial: offer.maximumEligibleAmountRial, version: 4 }
+    return draft as T
+  })
+  const post = vi.spyOn(api, 'post').mockResolvedValue(draft)
+  const user = userEvent.setup()
+  show(<Account />, `/credit/applications/${id}`)
+  expect(await screen.findByTestId('credit-submit')).toBeDisabled()
+  expect(screen.getByTestId('credit-accept-terms')).toBeDisabled()
+  expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+  await user.click(screen.getByTestId('credit-update-draft'))
+  await waitFor(() => expect(screen.getByTestId('credit-accept-terms')).toBeEnabled())
+  expect(put).toHaveBeenCalledExactlyOnceWith(`${root}/applications/${id}`, expect.objectContaining({ version: 3, requestedAmountRial: offer.maximumEligibleAmountRial, requireMaximumEligibleAmount: true }))
+  expect(screen.getByTestId('credit-submit')).toBeDisabled()
+  expect(post).not.toHaveBeenCalled()
+  await user.click(screen.getByTestId('credit-accept-terms'))
+  await user.click(screen.getByTestId('credit-submit'))
+  await waitFor(() => expect(post).toHaveBeenCalledExactlyOnceWith(`${root}/applications/${id}/submit`, { version: 4, acceptTerms: true, requireCurrentEligibility: true }))
+})
+
+it.each(['Draft', 'InformationRequested'])('allows a legacy %s application below the maximum to submit the saved amount', async status => {
+  const root = `${me}/credit`
+  const id = '11111111-1111-1111-1111-111111111111'
+  const application = { id, applicationNumber: 'RY-RETURNED', applicationType: 'Individual', status, requestedAmountRial: '100000007', requiresMaximumEligibleAmount: false, approvedAmountRial: null, version: 4, productVersionId: 'original', customerVisibleMessage: 'اطلاعات پروفایل را بررسی کنید.' }
+  const get = vi.mocked(api.get).getMockImplementation()!
+  vi.mocked(api.get).mockImplementation(async (path, signal) => {
+    if (path === `${root}/applications/${id}`) return application
+    if (path === `${root}/applications/${id}/offer`) return { displayName: 'طرح اصلی', eligible: true, installmentCount: 4, initialPaymentBasisPoints: 0, minimumCreditLimitRial: '100000000', maximumEligibleAmountRial: '200000007' }
+    return get(path, signal)
+  })
+  const post = vi.spyOn(api, 'post').mockResolvedValue(application)
+  const user = userEvent.setup()
+  show(<Account />, `/credit/applications/${id}`)
+  expect(await screen.findByText(application.customerVisibleMessage)).toBeVisible()
+  expect(screen.queryByRole('textbox', { name: 'اصلاح مبلغ درخواستی (ریال)' })).not.toBeInTheDocument()
+  expect(screen.queryByTestId('credit-update-draft')).not.toBeInTheDocument()
+  expect(await screen.findByTestId('credit-submit')).toBeDisabled()
+  await user.click(await screen.findByTestId('credit-accept-terms'))
+  await user.click(screen.getByTestId('credit-submit'))
+  await waitFor(() => expect(post).toHaveBeenCalledExactlyOnceWith(`${root}/applications/${id}/submit`, { version: 4, acceptTerms: true, requireCurrentEligibility: true }))
+})
+
 it('starts with an empty private cache on account change', async () => {
-  const cache = show(<Account services={null} />)
+  const cache = show(<Account />)
   expect(await screen.findByTestId('customer-number')).toHaveTextContent(profile.customerNumber)
   vi.mocked(api.get).mockResolvedValueOnce({ ...profile, customerNumber: 'RY-SECOND' })
   act(() => { cache.setQueryData(['customer-session'], { id: 'other', sessionId: 'other-session' }) })
@@ -327,8 +494,8 @@ it('retains the selected file on network failure, permits retry and revokes its 
   const file = new File(['image'], 'front.png', { type: 'image/png' })
   fireEvent.change(await screen.findByTestId('NationalCardFront'), { target: { files: [file] } })
   expect(byId('local-NationalCardFront')).toHaveAttribute('src', 'blob:local')
-  fireEvent.click(byId('upload-NationalCardFront'))
   expect(await screen.findByText(/اتصال اینترنت/)).toBeVisible()
+  expect(upload).toHaveBeenCalledTimes(1)
   expect(byId('submit-kyc')).toBeDisabled()
   fireEvent.click(byId('upload-NationalCardFront'))
   await waitFor(() => expect(revoke).toHaveBeenCalledWith('blob:local'))
