@@ -70,6 +70,13 @@ export async function secret(field: Locator, value: string) {
 
 export const mobileNumber = () => `091${randomInt(10000000, 100000000)}`
 
+export function developmentOtp(challengeId: string) {
+  if (!/^[a-f0-9-]{36}$/i.test(challengeId)) throw new Error('Missing OTP challenge')
+  const code = cli('dev-otp', challengeId)
+  if (!/^\d{6}$/.test(code)) throw new Error('Invalid development OTP output')
+  return code
+}
+
 export async function customerLogin(page: Page, mobile: string, screenshots = false) {
   await page.goto(`${url('customer')}/login`)
   await expect(page.getByTestId('mobile')).toBeVisible()
@@ -83,10 +90,8 @@ export async function customerLogin(page: Page, mobile: string, screenshots = fa
   expect(response.ok(), `OTP request: ${response.status()}`).toBe(true)
   const { challengeId, resendAfterSeconds } = await response.json()
   const nextRequest = Date.now() + (resendAfterSeconds + 1) * 1000
-  if (!/^[a-f0-9-]{36}$/i.test(challengeId)) throw new Error('Missing OTP challenge')
   await expect(page.getByTestId('otp')).toBeVisible()
-  const code = cli('dev-otp', challengeId)
-  if (!/^\d{6}$/.test(code)) throw new Error('Invalid development OTP output')
+  const code = developmentOtp(challengeId)
   if (screenshots) await capture(page, 'customer-otp', [390])
   await secret(page.getByTestId('otp'), code)
   const verified = page.waitForResponse(

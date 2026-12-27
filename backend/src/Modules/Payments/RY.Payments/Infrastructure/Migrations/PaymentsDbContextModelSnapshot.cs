@@ -29,6 +29,10 @@ namespace RY.Payments.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("intent_id");
 
+                    b.Property<int>("SequenceNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("sequence_number");
+
                     b.Property<long>("AmountRial")
                         .HasColumnType("bigint")
                         .HasColumnName("amount_rial");
@@ -51,7 +55,7 @@ namespace RY.Payments.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("visible_at_utc");
 
-                    b.HasKey("IntentId");
+                    b.HasKey("IntentId", "SequenceNumber");
 
                     b.HasIndex("Reference")
                         .IsUnique();
@@ -189,6 +193,92 @@ namespace RY.Payments.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("RY.Payments.Domain.PaymentResolution", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<DateTimeOffset?>("CompletedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at_utc");
+
+                    b.Property<Guid>("IntentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("intent_id");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("key");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("outcome");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTimeOffset>("RequestedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at_utc");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IntentId")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "RequestedAtUtc");
+
+                    b.ToTable("resolutions", "payments");
+                });
+
+            modelBuilder.Entity("RY.Payments.Domain.PspDeposit", b =>
+                {
+                    b.Property<Guid>("ReceiptId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("receipt_id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("IntentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("intent_id");
+
+                    b.Property<Guid?>("JournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("journal_id");
+
+                    b.Property<Guid>("RequestedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by");
+
+                    b.HasKey("ReceiptId");
+
+                    b.HasIndex("IntentId")
+                        .IsUnique();
+
+                    b.HasIndex("JournalId")
+                        .IsUnique();
+
+                    b.ToTable("psp_deposits", "payments");
+                });
+
             modelBuilder.Entity("RY.Payments.Domain.Attempt", b =>
                 {
                     b.HasOne("RY.Payments.Domain.Intent", null)
@@ -212,6 +302,30 @@ namespace RY.Payments.Infrastructure.Migrations
                     b.HasOne("RY.Payments.Domain.Intent", null)
                         .WithMany()
                         .HasForeignKey("IntentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("RY.Payments.Domain.PaymentResolution", b =>
+                {
+                    b.HasOne("RY.Payments.Domain.Intent", null)
+                        .WithMany()
+                        .HasForeignKey("IntentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("RY.Payments.Domain.PspDeposit", b =>
+                {
+                    b.HasOne("RY.Payments.Domain.Intent", null)
+                        .WithMany()
+                        .HasForeignKey("IntentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("RY.Payments.Domain.Intent", null)
+                        .WithMany()
+                        .HasForeignKey("ReceiptId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

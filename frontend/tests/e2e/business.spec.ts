@@ -314,7 +314,8 @@ test('003 F: suspension and termination preserve independent records across API 
   await expect(page.getByText('هنوز خط اعتباری ندارید')).toBeVisible()
   await expect(page.locator('[data-testid^="credit-facility-"]')).toHaveCount(0)
   await portal.goto(`${merchant}/settlement`)
-  await expect(portal.getByText(/در دست توسعه است/)).toBeVisible()
+  await expect(portal.getByRole('heading', { name: 'مطالبات و تسویه‌های آزمایشی' })).toBeVisible()
+  expect(await (await get(portal, `/merchant/payables?merchantId=${record.profile.id}`)).json()).toEqual([])
 
   const original = await (await get(office, record.documentPath)).body()
   expect(original.length).toBeGreaterThan(0)

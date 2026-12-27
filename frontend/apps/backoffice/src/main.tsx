@@ -28,6 +28,18 @@ import { Roles, Users as AdminUsers } from './Management'
 import { Audit } from './Audit'
 import { DetailLink, Filters, Status, text, type RecordView } from './Business'
 import { Listing } from './common'
+import {
+  CollectionOperations,
+  LoanOperations,
+  PaymentOperations,
+  ReconciliationOperations,
+  SettlementOperations,
+  TreasuryOperations,
+} from './Operations'
+import { FinancialOverview, SettlementBatchDetail } from './Operations'
+import { RefundDetail, RefundOperations } from './RefundOperations'
+import { InstallmentRegister } from './InstallmentRegister'
+import { OrderAllocationsDetail, OrderDetail, OrderOperations, OrderPayableDetail } from './OrderOperations'
 import './admin.css'
 import { financePages } from './finance/pages'
 import { ApplicationDetail, Applications } from './credit/Applications'
@@ -49,6 +61,9 @@ const FacilityDetail = lazy(() =>
 )
 const Reservations = lazy(() =>
   import('./credit/Capacity').then((module) => ({ default: module.Reservations })),
+)
+const ReservationDetail = lazy(() =>
+  import('./credit/Capacity').then((module) => ({ default: module.ReservationDetail })),
 )
 const ExposureReport = lazy(() =>
   import('./credit/Capacity').then((module) => ({ default: module.ExposureReport })),
@@ -135,6 +150,20 @@ const tools = [
       ]
     : []),
 ]
+const operationPermissions: Record<string, string> = {
+  '/orders': 'orders.read', '/transactions': 'payments.read', '/contracts': 'lending.read',
+  '/installments': 'lending.read', '/collections': 'collections.read', '/refunds': 'payments.read',
+  '/settlement': 'settlement.read', '/treasury': 'treasury.read', '/reconciliation': 'reconciliation.review',
+}
+const navigationGroups = ['مدیریت', 'مشتریان و اعتبار', 'پذیرندگان و سازمان‌ها', 'عملیات', 'مالی', 'پیکربندی']
+
+function navigationGroup(item: Item) {
+  if (item.group === 'مالی' || item.group === 'عملیات') return item.group
+  if (item.group === 'پذیرندگان' || item.group === 'سازمان‌ها') return 'پذیرندگان و سازمان‌ها'
+  if (item.group === 'اعتبار' || ['/customers', '/kyc'].includes(item.path)) return 'مشتریان و اعتبار'
+  if (['/settings', '/password', '/modules', '/design-system'].includes(item.path)) return 'پیکربندی'
+  return 'مدیریت'
+}
 const creditPages = [
   ...(import.meta.env.DEV
     ? [
@@ -408,12 +437,16 @@ function Backoffice({ actions }: { actions: ReactNode }) {
   const { pathname } = useLocation()
   const allowed = pages.filter((p) => can(p.permission))
   const links = [...allowed, ...tools.filter((p) => can(p.permission))]
-  const items = [
+  const grouped = [
     { path: '/', title: 'داشبورد', icon: LayoutDashboard },
     ...links,
     { path: '/password', title: 'تغییر رمز عبور', icon: KeyRound },
-    ...features,
-  ]
+    ...features.filter(item => {
+      const permission = operationPermissions[item.path]
+      return permission === undefined || can(permission)
+    }),
+  ].map((item) => ({ ...item, group: navigationGroup(item) }))
+  const items = navigationGroups.flatMap(group => grouped.filter(item => item.group === group))
   const creditTitle = pages.some((page) => matchPath(page.path, pathname))
     ? undefined
     : creditDetails.find((page) => matchPath(page.path, pathname))?.title
@@ -444,6 +477,7 @@ function Backoffice({ actions }: { actions: ReactNode }) {
                 {can('customers.read') && <Metrics />}
                 {can('merchants.read') && <MerchantMetrics />}
                 {can('organizations.read') && <OrganizationMetrics />}
+                {can('reconciliation.review') && <FinancialOverview />}
                 <Shortcuts items={links} />
               </>
             }
@@ -509,9 +543,56 @@ function Backoffice({ actions }: { actions: ReactNode }) {
               )
             }
           />
-          {features.map((item) => (
-            <Route key={item.path} path={item.path} element={<Planned {...item} />} />
-          ))}
+          <Route
+            path="/settlement"
+            element={can('settlement.read') ? <SettlementOperations /> : denied}
+          />
+          <Route
+            path="/treasury"
+            element={can('treasury.read') ? <TreasuryOperations /> : denied}
+          />
+          <Route
+            path="/reconciliation"
+            element={can('reconciliation.review') ? <ReconciliationOperations /> : denied}
+          />
+          <Route
+            path="/transactions"
+            element={can('payments.read') ? <PaymentOperations /> : denied}
+          />
+          <Route path="/transactions/:id" element={can('payments.read') ? <PaymentOperations /> : denied} />
+          <Route path="/orders" element={can('orders.read') ? <OrderOperations /> : denied} />
+          <Route path="/orders/:id" element={can('orders.read') ? <OrderDetail /> : denied} />
+          <Route path="/credit/reservations/:id" element={can('credit.reservations.read') ? <ReservationDetail /> : denied} />
+          <Route path="/settlement/payables/:orderId" element={can('settlement.read') ? <OrderPayableDetail /> : denied} />
+          <Route path="/settlement/batches/:id" element={can('settlement.read') ? <SettlementBatchDetail /> : denied} />
+          <Route path="/treasury/allocations/:orderId" element={can('treasury.read') ? <OrderAllocationsDetail /> : denied} />
+          <Route path="/contracts" element={can('lending.read') ? <LoanOperations /> : denied} />
+          <Route path="/contracts/:id" element={can('lending.read') ? <LoanOperations /> : denied} />
+          <Route path="/installments" element={can('lending.read') ? <InstallmentRegister /> : denied} />
+          <Route path="/refunds" element={can('payments.read') ? <RefundOperations /> : denied} />
+          <Route path="/refunds/:id" element={can('payments.read') ? <RefundDetail /> : denied} />
+          <Route
+            path="/collections"
+            element={can('collections.read') ? <CollectionOperations /> : denied}
+          />
+          {features
+            .filter(
+              (item) =>
+                ![
+                  '/settlement',
+                  '/treasury',
+                  '/reconciliation',
+                  '/transactions',
+                  '/orders',
+                  '/contracts',
+                  '/installments',
+                  '/refunds',
+                  '/collections',
+                ].includes(item.path),
+            )
+            .map((item) => (
+              <Route key={item.path} path={item.path} element={<Planned {...item} />} />
+            ))}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>

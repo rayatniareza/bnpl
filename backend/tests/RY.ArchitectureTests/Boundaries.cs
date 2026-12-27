@@ -13,7 +13,7 @@ public class Boundaries
         .Where(path => !Path.GetFileName(path).Contains("Tests"))
         .Select(Assembly.LoadFrom).Except([Host, Kernel, Images]).ToArray();
     private static readonly string[] ImplementedModules =
-        ["RY.Identity", "RY.Customers", "RY.Audit", "RY.Merchants", "RY.Organizations", "RY.Ledger", "RY.Products", "RY.Risk", "RY.Credit", "RY.Payments", "RY.Orders", "RY.Lending", "RY.Settlement"];
+        ["RY.Identity", "RY.Customers", "RY.Audit", "RY.Merchants", "RY.Organizations", "RY.Ledger", "RY.Products", "RY.Risk", "RY.Credit", "RY.Payments", "RY.Orders", "RY.Lending", "RY.Settlement", "RY.Treasury", "RY.Reconciliation", "RY.Notifications", "RY.Collections"];
 
     private static void Forbid(Assembly assembly, string source, params string[] forbidden)
     {
@@ -59,11 +59,14 @@ public class Boundaries
                 "RY.Products" => ["RY.Audit", "RY.Risk"],
                 "RY.Risk" => ["RY.Audit"],
                 "RY.Credit" => ["RY.Audit", "RY.Identity", "RY.Customers", "RY.Merchants", "RY.Organizations", "RY.Products", "RY.Risk"],
-                "RY.Notifications" => ["RY.Audit"],
-                "RY.Payments" => ["RY.Audit", "RY.Credit"],
-                "RY.Orders" => ["RY.Audit", "RY.Merchants", "RY.Customers", "RY.Credit", "RY.Products", "RY.Payments", "RY.Ledger", "RY.Lending", "RY.Settlement"],
-                "RY.Settlement" => ["RY.Audit", "RY.Merchants", "RY.Payments", "RY.Ledger"],
-                "RY.Lending" => ["RY.Audit", "RY.Customers", "RY.Credit", "RY.Products", "RY.Payments", "RY.Ledger"],
+                "RY.Notifications" => ["RY.Customers", "RY.Merchants"],
+                "RY.Payments" => ["RY.Audit", "RY.Credit", "RY.Ledger"],
+                "RY.Orders" => ["RY.Audit", "RY.Merchants", "RY.Customers", "RY.Credit", "RY.Products", "RY.Payments", "RY.Ledger", "RY.Lending", "RY.Settlement", "RY.Treasury", "RY.Notifications"],
+                "RY.Treasury" => ["RY.Audit", "RY.Payments", "RY.Ledger"],
+                "RY.Reconciliation" => ["RY.Audit", "RY.Payments", "RY.Credit", "RY.Lending", "RY.Settlement", "RY.Treasury", "RY.Ledger"],
+                "RY.Collections" => ["RY.Audit", "RY.Lending", "RY.Notifications"],
+                "RY.Settlement" => ["RY.Audit", "RY.Merchants", "RY.Payments", "RY.Ledger", "RY.Notifications"],
+                "RY.Lending" => ["RY.Audit", "RY.Customers", "RY.Credit", "RY.Products", "RY.Payments", "RY.Ledger", "RY.Notifications"],
                 _ => []
             };
             foreach (var dependency in module.GetReferencedAssemblies())

@@ -17,7 +17,14 @@ public static class LendingModule
             db => db.MigrationsHistoryTable("migration_history", Schema)));
         services.AddScoped<ILendingStore>(sp => sp.GetRequiredService<LendingDbContext>());
         services.AddSingleton<IInstallmentSchedule, Schedule>();
-        services.AddScoped<ILoanBook, LoanBook>();
+        services.AddScoped<LoanBook>();
+        services.AddScoped<IInstallmentRegister, InstallmentRegister>();
+        services.AddScoped<ILoanBook>(sp => sp.GetRequiredService<LoanBook>());
+        services.AddScoped<IDuePrincipalQuery>(sp => sp.GetRequiredService<LoanBook>());
+        services.AddScoped<Repayments>();
+        services.AddScoped<IRepayments>(sp => sp.GetRequiredService<Repayments>());
+        services.AddScoped<RY.Credit.Contracts.ICreditRestorationVerification>(sp => sp.GetRequiredService<Repayments>());
+        services.AddHostedService<RepaymentWorker>();
     }
 
     public static Task MigrateAsync(IServiceProvider scope, CancellationToken token) =>

@@ -29,7 +29,7 @@ internal sealed class Intent
     public bool Matches(PaymentPurpose purpose, Guid business, Guid party, long amount) =>
         Purpose == purpose && BusinessId == business && PartyId == party && AmountRial == amount;
 
-    public Evidence? Verify(Attempt attempt, DateTimeOffset now)
+    public Evidence? Verify(Attempt attempt, DateTimeOffset now, string provider = "RY-SIM")
     {
         if (attempt.IntentId != Id || attempt.AmountRial != AmountRial) throw new PaymentException("payment.mismatch");
         if (Status is not (PaymentStatus.Pending or PaymentStatus.PendingResolution)) return null;
@@ -42,12 +42,13 @@ internal sealed class Intent
             _ => PaymentStatus.PendingResolution
         };
         return Status == PaymentStatus.Succeeded
-            ? new Evidence(Guid.NewGuid(), Id, Purpose, BusinessId, PartyId, AmountRial, "RY-SIM", attempt.Reference, now)
+            ? new Evidence(Guid.NewGuid(), Id, Purpose, BusinessId, PartyId, AmountRial, provider, attempt.Reference, now)
             : null;
     }
 }
 
-internal sealed record Attempt(Guid IntentId, string Reference, Simulation Mode, long AmountRial, DateTimeOffset CreatedAtUtc, DateTimeOffset VisibleAtUtc);
+internal sealed record Attempt(Guid IntentId, int SequenceNumber, string Reference, Simulation Mode, long AmountRial,
+    DateTimeOffset CreatedAtUtc, DateTimeOffset VisibleAtUtc);
 internal sealed record Evidence(Guid Id, Guid IntentId, PaymentPurpose Purpose, Guid BusinessId, Guid PartyId,
     long AmountRial, string Provider, string ProviderReference, DateTimeOffset VerifiedAtUtc);
 internal sealed record Consumption(Guid EvidenceId, DateTimeOffset ConsumedAtUtc);

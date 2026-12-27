@@ -3,10 +3,10 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { Eye, EyeOff, ShieldCheck } from 'lucide-react'
+import { Eye, EyeOff } from 'lucide-react'
 import { ApiError } from '@ry/api-client'
-import { Brand } from '@ry/shell'
-import { Alert, Button, Card, ErrorState, Input, Spinner } from '@ry/ui'
+import { AccessLayout } from '@ry/shell'
+import { Alert, Button, ErrorState, Input, Spinner } from '@ry/ui'
 import { api, auth, errorText, Staff, type Session } from './common'
 
 export const passwordHint = 'حداقل ۱۲ نویسه شامل حروف بزرگ و کوچک انگلیسی، عدد و نشانه'
@@ -210,12 +210,7 @@ export function Auth({ children }: { children: (actions: ReactNode) => ReactNode
   )
   if (!session || pathname === '/password')
     return (
-      <main className="bo-auth">
-        <Card className="stack">
-          <div className="between">
-            <Brand title="مدیریت سامانه" />
-            <ShieldCheck />
-          </div>
+      <AccessLayout title="مدیریت سامانه" eyebrow="فضای کاری اپراتورها" heading="عملیات مالی رای" description="پیگیری سفارش‌ها، اعتبار و تسویه در یک پنل با دسترسی‌های مشخص.">
           {session?.mustChangePassword && <Alert>برای ادامه، رمز عبور موقت را تغییر دهید.</Alert>}
           <CredentialsForm
             key={pathname}
@@ -229,8 +224,7 @@ export function Auth({ children }: { children: (actions: ReactNode) => ReactNode
             }}
           />
           {session && logout}
-        </Card>
-      </main>
+      </AccessLayout>
     )
   return (
     <Staff.Provider key={session.sessionId} value={session}>

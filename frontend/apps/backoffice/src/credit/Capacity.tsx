@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useParams } from 'react-router'
-import { Alert, Button, Card, Input, Select, Spinner } from '@ry/ui'
+import { Link, useParams } from 'react-router'
+import { Alert, Button, Card, Input, PageHeader, Select, Spinner } from '@ry/ui'
 import { useMutation } from '@tanstack/react-query'
 import {
   api,
@@ -291,7 +291,7 @@ export function Reservations() {
       }
       headers={['رزرو', 'وضعیت', 'اصل رزروشده', 'انقضا', 'خط اعتباری']}
       row={(item) => [
-        <bdi>{item.reservationNumber}</bdi>,
+        <Link to={`/credit/reservations/${item.id}`}><bdi>{item.reservationNumber}</bdi></Link>,
         <State value={item.status} />,
         money(item.reservedPrincipalRial),
         date(item.expiresAtUtc),
@@ -303,6 +303,31 @@ export function Reservations() {
       ]}
     />
   )
+}
+export function ReservationDetail() {
+  const { id } = useParams()
+  const { can } = useStaff()
+  return <section className="stack"><PageHeader title="جزئیات رزرو اعتبار" />
+    <Link to="/credit/reservations">همه رزروها</Link>
+    <Resource<Reservation & {
+      sourceReferenceId: string; purchaseAmountRial: string; immediatePaymentRial: string;
+      drawId: string | null; capturedAtUtc: string | null;
+    }> path={`${base}/reservations/${encodeURIComponent(id ?? '')}`}>
+      {row => <Card className="stack">
+        <h2><bdi>{row.reservationNumber}</bdi> · <State value={row.status} /></h2>
+        <Facts values={{
+          'مرجع سفارش': <bdi>{row.sourceReferenceId}</bdi>,
+          'مبلغ خرید': money(row.purchaseAmountRial),
+          'اصل رزروشده': money(row.reservedPrincipalRial),
+          'پرداخت اولیه': money(row.immediatePaymentRial),
+          'زمان انقضا': date(row.expiresAtUtc),
+          ...(row.capturedAtUtc && { 'زمان ثبت مصرف اعتبار': date(row.capturedAtUtc) }),
+          ...(row.drawId && { 'شناسه برداشت اعتبار': <bdi>{row.drawId}</bdi> }),
+        }} />
+        {can('credit.facilities.read') && <Link to={`/credit/${row.facilityId}`}>خط اعتباری و گردش مصرف</Link>}
+      </Card>}
+    </Resource>
+  </section>
 }
 function ExposureFacts({ data }: { data: Exposure }) {
   const used = BigInt(data.utilizedRial) + BigInt(data.reservedRial)

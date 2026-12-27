@@ -9,6 +9,12 @@ public interface IMerchantSales
 public sealed record SalesScope(Guid? BranchId, bool CanSell, bool CanRefund, bool CanManageClients);
 public sealed record SalesTerms(string MerchantName, MerchantContract Agreement, long FeeRial, long NetRial);
 
+public sealed record PayoutDestination(Guid AccountId, long Version);
+public interface IMerchantPayoutDestination
+{
+    Task<PayoutDestination?> ApprovedAsync(Guid merchantId, DateOnly date, CancellationToken ct);
+}
+
 public interface IMerchantQueries
 {
     /// <summary>Holds the merchant mutation guard until the caller's ambient transaction completes.</summary>

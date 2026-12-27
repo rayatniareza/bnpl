@@ -4,14 +4,49 @@ using System.Transactions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
 using RY.Audit.Contracts;
+using RY.Credit.Contracts;
 using RY.Lending.Contracts;
 using RY.Lending.Domain;
 
 namespace RY.Lending.Infrastructure;
 
 internal sealed class LoanBook(LendingDbContext db, IInstallmentSchedule schedule, TimeProvider clock,
-    IAuditWriter audit, IHostEnvironment environment) : ILoanBook
+    IAuditWriter audit, IHostEnvironment environment, Repayments repayments, ICreditRestorationService credit) : ILoanBook, IDuePrincipalQuery
 {
+    public Task<decimal> OutstandingTotalAsync(CancellationToken ct) =>
+        db.Loans.SumAsync(x => (decimal)x.Financed - x.Repaid - x.Refunded, ct);
+
+    private IQueryable<DuePrincipal> Principal(IQueryable<Installment> installments) => from part in installments
+        join loan in db.Loans.AsNoTracking() on part.LoanId equals loan.Id
+        select new DuePrincipal(part.Id, loan.CustomerId, loan.Id, part.Due, part.Original - part.Paid - part.Reduction);
+
+    public async Task<DuePrincipal[]> ScanAsync(DateOnly date, Guid cursor, CancellationToken ct) => (await Principal(db.Set<Installment>().AsNoTracking()
+        .Where(x => !x.Checkout && x.Id.CompareTo(cursor) > 0 && x.Due <= date && x.Original - x.Paid - x.Reduction > 0)
+        .OrderBy(x => x.Id).Take(100)).ToArrayAsync(ct)).OrderBy(x => x.InstallmentId).ToArray();
+
+    public Task<DuePrincipal[]> FindAsync(Guid[] installmentIds, CancellationToken ct) => Principal(db.Set<Installment>().AsNoTracking()
+        .Where(x => installmentIds.Contains(x.Id))).ToArrayAsync(ct);
+
+    public async Task<long> ReduceForRefundAsync(Guid loanId, Guid refundId, long grossRefund, CancellationToken ct)
+    {
+        if (!environment.IsDevelopment() || Transaction.Current is null || loanId == Guid.Empty || refundId == Guid.Empty || grossRefund <= 0)
+            throw new LendingError("lending.invalid_refund");
+        await repayments.Lock(loanId, ct);
+        if (await db.Set<PrincipalCorrection>().FindAsync([refundId], ct) is { } prior)
+            return prior.LoanId == loanId && prior.GrossRefund == grossRefund ? prior.Principal : throw new LendingError("lending.refund_conflict");
+        var loan = await db.Loans.Include(l => l.Parts).SingleAsync(l => l.Id == loanId, ct);
+        if (await db.Set<Repayment>().AnyAsync(r => r.LoanId == loanId && r.Status == "Pending", ct))
+            throw new LendingError("lending.pending_repayment");
+        var principal = Math.Min(loan.Outstanding, grossRefund);
+        var now = clock.GetUtcNow();
+        if (principal > 0) db.AddRange(loan.Allocate(refundId, principal, true, now));
+        db.Add(new PrincipalCorrection(refundId, loanId, grossRefund, principal, now));
+        await db.SaveChangesAsync(ct);
+        if (principal > 0) await credit.ReverseDrawAsync(new(loan.DrawId, loan.CustomerId, principal,
+            refundId.ToString("N"), $"refund:{refundId:N}"), ct);
+        return principal;
+    }
+
     public async Task<Guid> OpenAsync(LoanOpening opening, CancellationToken ct)
     {
         if (!environment.IsDevelopment() || Transaction.Current is null || opening.PrincipalRial <= 0 ||

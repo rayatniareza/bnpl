@@ -12,6 +12,20 @@ namespace RY.Settlement.Infrastructure;
 
 internal sealed class PayableBook(SettlementDbContext db, IMerchantSales sales, IAuditWriter audit, IHostEnvironment env) : IMerchantPayables
 {
+    public async Task<MerchantControlTotals> ControlTotalsAsync(CancellationToken ct) => new(
+        await db.Payables.SumAsync(x => x.Net - x.Adjusted > x.Paid ? (decimal)x.Net - x.Adjusted - x.Paid : 0m, ct),
+        await db.Payables.SumAsync(x => x.Net - x.Adjusted < x.Paid ? (decimal)x.Paid - x.Net + x.Adjusted : 0m, ct));
+
+    public async Task<(long PayableReduction, long MerchantReceivable)> AdjustForRefundAsync(Guid orderId, long netReduction, CancellationToken ct)
+    {
+        if (!env.IsDevelopment() || Transaction.Current is null) throw new SettlementError("settlement.transaction_required");
+        var row = await db.Payables.FromSqlInterpolated($"SELECT * FROM settlement.payables WHERE order_id={orderId} FOR UPDATE")
+            .SingleOrDefaultAsync(ct) ?? throw new SettlementError("settlement.payable_missing", 404);
+        var result = row.Reduce(netReduction);
+        await db.SaveChangesAsync(ct);
+        return result;
+    }
+
     public async Task AccrueAsync(SaleAccrual sale, CancellationToken ct)
     {
         if (!env.IsDevelopment() || Transaction.Current is null || sale.Agreement.MerchantId != sale.MerchantId ||
@@ -27,7 +41,7 @@ internal sealed class PayableBook(SettlementDbContext db, IMerchantSales sales, 
         {
             OrderId = sale.OrderId, MerchantId = sale.MerchantId, BranchId = sale.BranchId, JournalId = sale.JournalId,
             AgreementId = sale.Agreement.ContractId, Snapshot = snapshot, Gross = sale.GrossRial, Commission = sale.CommissionRial,
-            Net = sale.NetRial, Threshold = s.MinimumAmountRial,
+            Net = sale.NetRial, Threshold = s.MinimumAmountRial, HistoricalAccountId = s.ContractSettlementAccountId,
             EligibleOn = Payable.Cutoff(sale.SaleDate, s.Frequency, s.DelayDays, s.DayOfWeek, s.DayOfMonth, s.CalendarPolicy)
         });
         await db.SaveChangesAsync(ct);

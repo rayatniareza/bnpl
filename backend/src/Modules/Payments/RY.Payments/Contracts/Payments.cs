@@ -1,6 +1,6 @@
 namespace RY.Payments.Contracts;
 
-public enum PaymentPurpose { PurchaseInitialPayment, InstallmentRepayment, PartialRepayment, EarlySettlement, CustomerRefund, MerchantPayout, FundingReceipt, FundingRepayment }
+public enum PaymentPurpose { PurchaseInitialPayment, InstallmentRepayment, PartialRepayment, EarlySettlement, CustomerRefund, MerchantPayout, FundingReceipt, FundingRepayment, PspDeposit }
 public enum Simulation { Success, Failure, Cancel, Timeout, Unknown, DelayedSuccess }
 public enum PaymentStatus { Pending, Succeeded, Failed, Cancelled, PendingResolution }
 
@@ -8,6 +8,15 @@ public enum PaymentStatus { Pending, Succeeded, Failed, Cancelled, PendingResolu
 public sealed record PaymentRequest(PaymentPurpose Purpose, Guid BusinessId, Guid PartyId, long AmountRial, string Key);
 public sealed record PaymentResult(Guid Id, PaymentPurpose Purpose, Guid BusinessId, Guid PartyId,
     long AmountRial, PaymentStatus Status, Guid? EvidenceId, string? ProviderReference, DateTimeOffset CreatedAtUtc);
+public sealed record ManualPaymentResolutionInput(string Outcome, string Reason);
+public sealed record PaymentResolutionView(Guid Id, Guid IntentId, PaymentStatus Outcome, string Reason, Guid ActorId,
+    string Status, DateTimeOffset RequestedAtUtc, DateTimeOffset? CompletedAtUtc);
+
+public interface IManualPaymentResolution
+{
+    Task<PaymentResolutionView> RequestAsync(Guid actor, Guid intentId, string key, ManualPaymentResolutionInput input, CancellationToken ct);
+    Task<PaymentResolutionView[]> ListAsync(string? status, int page, CancellationToken ct);
+}
 
 public interface IPaymentOperations
 {
@@ -20,3 +29,11 @@ public interface IPaymentOperations
 }
 
 public sealed class PaymentException(string code) : Exception(code);
+
+public sealed record ReceiptMatch(string Reference, PaymentPurpose Purpose, long AmountRial, bool Applied);
+public interface IPaymentReconciliation
+{
+    Task<decimal> UnsettledPspTotalAsync(CancellationToken ct);
+    Task<ReceiptMatch[]> MatchAsync(string[] references, CancellationToken ct);
+    Task<long> CountUnappliedAsync(CancellationToken ct);
+}

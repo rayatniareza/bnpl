@@ -1,8 +1,9 @@
 import { Link, NavLink, Routes, Route } from 'react-router'
-import { CalendarDays, ChevronLeft, House, Store, UserRound, Wallet, Info } from 'lucide-react'
+import { Bell, CalendarDays, ChevronLeft, House, ShoppingBag, Store, UserRound, Wallet, Info } from 'lucide-react'
 import { Button, PageHeader } from '@ry/ui'
-import { Brand, Connection, Information, mount, Planned } from '@ry/shell'
+import { Brand, Connection, Information, mount } from '@ry/shell'
 import { Account } from './Account'
+import { Installments } from './Installments'
 import './style.css'
 
 const pages = [
@@ -10,6 +11,10 @@ const pages = [
   { path: '/stores', title: 'فروشگاه‌ها', icon: Store, detail: 'پذیرندگان طرف قرارداد' },
   { path: '/installments', title: 'اقساط', icon: CalendarDays, detail: 'سررسید و پرداخت' },
   { path: '/profile', title: 'پروفایل', icon: UserRound, detail: 'اطلاعات شخصی' },
+]
+const services = [...pages,
+  { path: '/purchases', title: 'خریدهای من', detail: 'خریدهای تأییدشده و جزئیات هر سفارش', icon: ShoppingBag },
+  { path: '/notifications', title: 'اعلان‌ها', detail: 'تأیید خرید و یادآوری پرداخت', icon: Bell },
 ]
 function BottomNav() {
   return (
@@ -28,7 +33,7 @@ function Services() {
     <>
       <h2>خدمات رای</h2>
       <section className="services">
-        {pages.map(({ path, title, detail, icon: Icon }) => (
+        {services.map(({ path, title, detail, icon: Icon }) => (
           <Link className="panel shortcut" key={path} to={path}>
             <Icon className="tile" />
             <div>
@@ -66,18 +71,7 @@ function Customer() {
               </>
             }
           />
-          {pages.filter(page => !['/profile', '/credit'].includes(page.path)).map((page) => (
-            <Route
-              key={page.path}
-              path={page.path}
-              element={
-                <>
-                  <PageHeader title={page.title} />
-                  <Planned {...page} />
-                </>
-              }
-            />
-          ))}
+          <Route path="/installments" element={<Installments />} />
           <Route path="*" element={<Account services={<Services />} />} />
         </Routes>
       </main>

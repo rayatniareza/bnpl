@@ -63,7 +63,7 @@ export async function verifiedEmployee(page: Page, office: Page) {
   return { user, ...organization, employee }
 }
 
-type Role = 'CreditOfficer' | 'CreditApprover'
+type Role = 'CreditOfficer' | 'CreditApprover' | 'TreasuryApprover' | 'SettlementApprover'
 
 export async function creditOperator(owner: Page, page: Page, ...roles: Role[]) {
   const credentials = account()

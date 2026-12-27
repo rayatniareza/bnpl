@@ -99,7 +99,7 @@ public sealed class IdentityTests
             Assert.NotEmpty(p.Name);
             Assert.NotEmpty(p.Description);
         });
-        Assert.Equal(20, Permissions.Defaults.Count);
+        Assert.Equal(24, Permissions.Defaults.Count);
         Assert.DoesNotContain("settlement.approve", Permissions.Defaults["SettlementOperator"]);
         Assert.Contains("lending.read", Permissions.Defaults["LendingOfficer"]);
         Assert.Contains("payments.inquire", Permissions.Defaults["PaymentOperator"]);

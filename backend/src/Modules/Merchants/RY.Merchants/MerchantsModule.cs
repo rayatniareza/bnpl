@@ -24,6 +24,7 @@ public static class MerchantsModule
         services.AddScoped<IMerchantsStore>(sp => sp.GetRequiredService<MerchantsDbContext>());
         services.AddScoped<IMerchantQueries, MerchantQueries>();
         services.AddScoped<IMerchantSales, MerchantQueries>();
+        services.AddScoped<IMerchantPayoutDestination, MerchantQueries>();
         services.AddScoped<MerchantService>();
         services.AddHttpContextAccessor();
         services.AddSingleton(sp => new DocumentLimits(Math.Clamp(sp.GetRequiredService<IConfiguration>()

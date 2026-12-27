@@ -20,7 +20,14 @@ public static class PaymentsModule
         services.AddScoped<IPaymentProvider, LocalProvider>();
         services.AddScoped<PaymentOperations>();
         services.AddScoped<IPaymentOperations>(sp => sp.GetRequiredService<PaymentOperations>());
+        services.AddScoped<ManualPaymentResolution>();
+        services.AddScoped<IManualPaymentResolution>(sp => sp.GetRequiredService<ManualPaymentResolution>());
+        services.AddScoped<IPaymentReconciliation>(sp => sp.GetRequiredService<PaymentOperations>());
         services.AddScoped<ICreditPaymentVerification>(sp => sp.GetRequiredService<PaymentOperations>());
+        services.AddScoped<PspDeposits>();
+        services.AddScoped<IPspDeposits>(sp => sp.GetRequiredService<PspDeposits>());
+        services.AddHostedService<DepositWorker>();
+        services.AddHostedService<PaymentResolutionWorker>();
     }
 
     public static Task MigrateAsync(IServiceProvider scope, CancellationToken token) =>

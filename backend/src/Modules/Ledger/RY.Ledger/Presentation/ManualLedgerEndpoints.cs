@@ -50,6 +50,10 @@ internal static class ManualLedgerEndpoints
         periods.MapPost("/{id:guid}/close", (Guid id, ActionInput input, HttpContext http, IManualLedger ledger, CancellationToken ct) =>
             ledger.ClosePeriodAsync(id, input, Actor(http), ct)).RequireAuthorization("finance.periods.close");
 
+        finance.MapGet("/cash-holds", async (int? page, IOperatingCashGuard cash, CancellationToken ct) =>
+            page is < 1 or > 100_000 ? Results.Problem(statusCode: 400, title: "Invalid page") : Results.Ok(await cash.ActiveHoldsAsync(page ?? 1, ct)))
+            .RequireAuthorization("finance.reports.read");
+
         var journals = finance.MapGroup("/journals").RequireAuthorization("finance.journals.read");
         journals.MapGet("/{id:guid}", (Guid id, IManualLedger ledger, CancellationToken ct) => ledger.JournalAsync(id, ct));
         journals.MapGet("/{id:guid}/history", (Guid id, IManualLedger ledger, CancellationToken ct) => ledger.HistoryAsync(id, ct));

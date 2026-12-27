@@ -4,6 +4,8 @@ using RY.Merchants.Domain;
 namespace RY.Merchants.Application;
 
 internal sealed record MerchantPage<T>(T[] Items, int Total, int Page, int PageSize);
+internal sealed record MerchantDirectoryItem(Guid Id, string DisplayName);
+internal sealed record MerchantDirectoryPage(MerchantDirectoryItem[] Items, bool HasNext);
 internal sealed record MerchantMetrics(int TotalMerchants, int ActiveMerchants, int TotalBranches, int TotalTerminals);
 internal sealed record MerchantFilter(int Page, int PageSize, string? Search, MerchantStatus? Status, string? Sort, bool Ascending);
 internal sealed record Decision(string? Reason = null, long? Version = null);

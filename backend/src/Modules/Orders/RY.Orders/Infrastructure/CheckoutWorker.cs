@@ -7,6 +7,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RY.Credit.Contracts;
 using RY.Merchants.Contracts;
+using RY.Orders.Contracts;
 using RY.Orders.Domain;
 using RY.Payments.Contracts;
 
@@ -38,6 +39,31 @@ internal sealed class CheckoutWorker(IServiceScopeFactory services, TimeProvider
                         logger.LogError("Checkout {OrderId} retained for recovery: {FailureType}", id, ex.GetType().Name);
                     }
                 }
+                foreach (var id in await scan.ServiceProvider.GetRequiredService<Refunds>().Scan(stoppingToken))
+                {
+                    try
+                    {
+                        await using var scope = services.CreateAsyncScope();
+                        await scope.ServiceProvider.GetRequiredService<Refunds>().Process(id, stoppingToken);
+                    }
+                    catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
+                    {
+                        logger.LogError("Refund {RefundId} retained: {FailureType}", id, ex.GetType().Name);
+                    }
+                }
+                var deliveries = await scan.ServiceProvider.GetRequiredService<LocalWebhook>().Scan(stoppingToken);
+                foreach (var id in deliveries)
+                {
+                    try
+                    {
+                        await using var scope = services.CreateAsyncScope();
+                        await scope.ServiceProvider.GetRequiredService<LocalWebhook>().Deliver(id, stoppingToken);
+                    }
+                    catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
+                    {
+                        logger.LogError("Local webhook {EventId} retained: {FailureType}", id, ex.GetType().Name);
+                    }
+                }
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
@@ -54,7 +80,7 @@ internal sealed class CheckoutProcessor(OrdersDbContext db, SalesDesk desk, Time
     public Task<Guid[]> Scan(CancellationToken ct)
     {
         var now = clock.GetUtcNow();
-        return db.Orders.AsNoTracking().Where(x => x.Status == Phase.CheckoutStarted || x.Status == Phase.ProcessingConfirmation ||
+        return db.Orders.AsNoTracking().Where(x => x.Status == Phase.CancelRequested || x.Status == Phase.CheckoutStarted || x.Status == Phase.ProcessingConfirmation ||
             x.Status == Phase.PendingResolution || ((x.Status == Phase.AwaitingCustomer || x.Status == Phase.AwaitingInitialPayment) && x.ExpiresAtUtc <= now))
             .OrderBy(x => x.Sequence).Select(x => x.Id).Take(100).ToArrayAsync(ct);
     }
@@ -75,6 +101,16 @@ internal sealed class CheckoutProcessor(OrdersDbContext db, SalesDesk desk, Time
     {
         var now = clock.GetUtcNow();
         var reference = sale.Id.ToString("N");
+        if (sale.Status == Phase.CancelRequested)
+        {
+            var cancelledIntent = sale.IntentId ?? throw new OrderError("order.invalid_intent");
+            var cancellation = await payments.SimulateAsync(cancelledIntent, Simulation.Cancel, ct);
+            if (cancellation.Status != PaymentStatus.Cancelled) throw new OrderError("order.recovery_required");
+            await reservations.ReleaseAsync(new(sale.ReservationId!.Value, sale.CustomerId!.Value, $"cancelled:{reference}"), ct);
+            sale.Transition(Phase.Cancelled);
+            await desk.Record(sale, null, "OrderCancelled", ct);
+            return;
+        }
         if (sale.ExpiresAtUtc <= now && sale.Status is Phase.AwaitingCustomer or Phase.CheckoutStarted or Phase.AwaitingInitialPayment)
         {
             if (sale.ReservationId is { } held)
@@ -126,7 +162,19 @@ internal sealed class CheckoutProcessor(OrdersDbContext db, SalesDesk desk, Time
                 await desk.Record(sale, null, "PaymentResolved", ct);
                 return;
             }
-            await confirmation.Apply(sale, ct);
+            var reservation = await reservations.GetReservationAsync(sale.ReservationId!.Value, sale.CustomerId!.Value, ct)
+                ?? throw new OrderError("order.reservation_missing");
+            if (now >= sale.ExpiresAtUtc || now >= reservation.ExpiresAtUtc)
+            {
+                if (payment?.Status == PaymentStatus.Succeeded) await confirmation.RecognizeLateReceipt(sale, ct);
+                else
+                {
+                    await reservations.ReleaseAsync(new(reservation.Id, reservation.CustomerId, $"expired:{reference}"), ct);
+                    sale.Transition(Phase.Expired);
+                    await desk.Record(sale, null, "OrderExpired", ct);
+                }
+            }
+            else await confirmation.Apply(sale, ct);
             return;
         }
         var heldPayment = await capture.CaptureAsync(new(sale.ReservationId!.Value, sale.CustomerId!.Value, reference,

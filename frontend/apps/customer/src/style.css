@@ -6,6 +6,25 @@
 .customer main {
   gap: 1.4rem;
 }
+.customer-welcome {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1.25rem, 4vw, 2.75rem);
+  color: var(--color-on-brand);
+  background: var(--color-ink);
+  padding: clamp(1.25rem, 5vw, 3rem);
+  border-radius: var(--radius-panel);
+}
+.customer-welcome h1 { font-size: clamp(1.5rem, 4vw, 2.6rem); }
+.customer-welcome h1 + p { color: var(--color-line); }
+.customer-welcome :focus-visible { outline-color: var(--color-accent); }
+.customer-guide { background: var(--color-deep); padding: 1rem; border-radius: var(--radius-control); }
+.customer-guide ol { padding-inline-start: 1.5rem; list-style: decimal; color: var(--color-line); }
+.customer-guide li + li { margin-block-start: .45rem; }
+@media (min-width: 46rem) {
+  .customer-welcome { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+}
 .customer .login {
   width: min(100%, 28rem);
   margin: clamp(0.5rem, 6vh, 4rem) auto;
@@ -149,15 +168,18 @@
 .credit-area { min-width: 0; }
 .credit-card {
   padding: clamp(1.15rem, 4vw, 2rem);
-  border: 1px solid #6c5dcf;
-  border-radius: 1.5rem;
-  background: radial-gradient(ellipse at 10% 0%, #5345a3 0%, transparent 58%), #211747;
-  color: #fff;
+  border: var(--border-default) solid var(--color-deep);
+  border-radius: var(--radius-panel);
+  background: var(--color-ink);
+  color: var(--color-on-brand);
   overflow: hidden;
 }
-.credit-card .btn.outline { color: #fff; border-color: #b6a8ff; align-self: flex-start; }
-.credit-card .btn.outline:hover { color: #211747; background: #e6deff; }
-.credit-mark { display: inline-flex; gap: .55rem; align-items: center; font-weight: 800; }
+.credit-card .btn.outline { color: var(--color-on-brand); border-color: var(--color-line); justify-self: start; }
+.credit-card .btn.outline:hover { color: var(--color-ink); background: var(--color-mint); }
+.credit-card p, .credit-card dt { color: var(--color-line); }
+.credit-card :focus-visible { outline-color: var(--color-accent); }
+.credit-mark { display: inline-flex; gap: var(--gap-inline); align-items: center; font-weight: var(--weight-bold); color: var(--color-accent); }
+.credit-mark svg { width: var(--icon-standard); height: var(--icon-standard); }
 .credit-balance { display: block; font-size: clamp(1.35rem, 6vw, 2.2rem); overflow-wrap: anywhere; }
 .credit-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; margin: 0; }
 .credit-facts dt { font-size: .85rem; }

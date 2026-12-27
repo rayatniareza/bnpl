@@ -204,8 +204,9 @@ const movementNames: Record<string, string> = {
   Captured: 'مصرف اعتبار', Restored: 'بازگشت اعتبار', Blocked: 'مسدودی اعتبار', Unblocked: 'رفع مسدودی اعتبار', Expired: 'انقضای رزرو',
 }
 function FacilityCard({ item, linked }: { item: Facility; linked?: boolean }) {
+  const restricted = ['Frozen', 'Suspended', 'Expired', 'Closed'].includes(item.status)
   return <article className="credit-card stack" data-testid={`credit-facility-${item.id}`} data-status={item.status}>
-    <div className="between"><span className="credit-mark"><Wallet aria-hidden /> رای</span><Badge>{statuses[item.status] ?? 'وضعیت نامشخص'}</Badge></div>
+    <div className="between"><span className="credit-mark"><Wallet aria-hidden /> رای</span><Badge tone={restricted ? 'warning' : item.status === 'Active' ? 'success' : 'neutral'}>{statuses[item.status] ?? 'وضعیت نامشخص'}</Badge></div>
     <h2>{types[item.facilityType] ?? 'خط اعتباری'}</h2>
     <div><span>اعتبار قابل استفاده</span><strong className="credit-balance" data-testid="credit-available" data-rial={item.spendableRial}>{toman(item.spendableRial)}</strong></div>
     <dl className="credit-facts">
@@ -213,10 +214,25 @@ function FacilityCard({ item, linked }: { item: Facility; linked?: boolean }) {
       <div><dt>اعتبار مصرف‌شده</dt><dd data-testid="credit-used" data-rial={item.utilizedAmountRial}>{toman(item.utilizedAmountRial)}</dd></div>
       <div><dt>اعتبار رزروشده</dt><dd data-testid="credit-reserved" data-rial={item.reservedAmountRial}>{toman(item.reservedAmountRial)}</dd></div>
       <div><dt>اعتبار مسدودشده</dt><dd data-testid="credit-blocked" data-rial={item.blockedAmountRial}>{toman(item.blockedAmountRial)}</dd></div>
-      <div><dt>تاریخ اعتبار</dt><dd>{when(item.expiresAtUtc)}</dd></div>
+      {item.expiresAtUtc && <div><dt>پایان اعتبار</dt><dd>{when(item.expiresAtUtc)}</dd></div>}
     </dl>
+    {restricted && <p>با این خط اعتباری فعلاً نمی‌توانید خرید جدید انجام دهید.</p>}
     {linked && <Button asChild variant="outline"><Link to={`/credit/facilities/${item.id}`}>جزئیات اعتبار</Link></Button>}
   </article>
+}
+
+function FacilityChoices({ items }: { items: Facility[] }) {
+  const [selected, setSelected] = useState('')
+  const focused = items.find(item => item.id === selected)
+  return <section className="stack" aria-label="خطوط اعتباری شما">
+    {items.length > 1 && <Select label="نمایش خط اعتباری" value={focused?.id ?? ''} onChange={event => setSelected(event.currentTarget.value)}>
+      <option value="">همه خطوط این صفحه</option>
+      {items.map((item, index) => <option key={item.id} value={item.id}>
+        {types[item.facilityType] ?? 'خط اعتباری'} · {(index + 1).toLocaleString('fa-IR')} · {toman(item.creditLimitRial)}
+      </option>)}
+    </Select>}
+    {(focused ? [focused] : items).map(item => <FacilityCard key={item.id} item={item} linked />)}
+  </section>
 }
 
 function History({ facilityId }: { facilityId?: string }) {
@@ -235,7 +251,13 @@ function FacilityDetail() {
 
 function Home({ customer }: { customer: Customer }) {
   return <><PageHeader title="اعتبار" />
-    <Paged<Facility> path={`${root}/facilities`}>{items => items.length ? items.map(item => <FacilityCard key={item.id} item={item} linked />) : <Card className="stack"><EmptyState title="هنوز خط اعتباری ندارید">پس از فعال‌سازی، جزئیات اعتبار شما اینجا نمایش داده می‌شود.</EmptyState><NextAction customer={customer} /></Card>}</Paged>
+    <Card className="stack">
+      <h2>چطور از اعتبارم استفاده کنم؟</h2>
+      <p>از پذیرنده طرف قرارداد بخواهید سفارش شما را ثبت کند. لینک پرداخت یا کد QR را از پذیرنده بگیرید، وارد درگاه رای شوید و خط اعتباری خود را انتخاب کنید. پس از تأیید خرید، جزئیات سفارش و اقساط در حساب شما نمایش داده می‌شود.</p>
+      <Button asChild><Link to="/stores">مشاهده فروشگاه‌های فعال</Link></Button>
+      <Button asChild variant="outline"><Link to="/purchases">مشاهده خریدهای من</Link></Button>
+    </Card>
+    <Paged<Facility> path={`${root}/facilities`}>{items => items.length ? <FacilityChoices items={items} /> : <Card className="stack"><EmptyState title="هنوز خط اعتباری ندارید">پس از فعال‌سازی، جزئیات اعتبار شما اینجا نمایش داده می‌شود.</EmptyState><NextAction customer={customer} /></Card>}</Paged>
     <div className="row"><Button asChild><Link to="/credit/products">درخواست اعتبار</Link></Button><Button asChild variant="outline"><Link to="/credit/applications">درخواست‌های اعتبار</Link></Button><Button asChild variant="outline"><Link to="/credit/history">گردش اعتبار</Link></Button></div>
   </>
 }

@@ -65,6 +65,27 @@ internal sealed partial class CapacityEngine
     }
 
     public Task<DrawView> RestoreAsync(RestoreCredit command, CancellationToken ct = default) => Restore(command, false, ct);
+
+    public Task<ReservationView> ResolveLateReceiptAsync(CaptureCredit command, CancellationToken ct = default)
+    {
+        MutationAllowed(trusted: true);
+        if (!TransactionCurrent()) throw Invalid();
+        var reference = Token(command.CaptureReference);
+        var paymentRef = Token(command.PaymentConfirmationReference);
+        return Operation<ReservationView>("checkout.late_receipt", command.IdempotencyKey, reference, command, async () =>
+        {
+            await Lock($"capture:{reference}", ct);
+            await Lock($"payment:{paymentRef}", ct);
+            var (facility, reservation) = await LockReservation(await Reservation(command.ReservationId, command.CustomerId, ct), ct);
+            if (reservation.SourceReferenceId != reference || reservation.Status != ReservationStatus.PendingResolution ||
+                reservation.CaptureReference != reference || reservation.PaymentConfirmationReference != paymentRef || reservation.ImmediatePaymentRial <= 0)
+                throw Error("payment_reference_mismatch");
+            if (await payments.VerifyAsync(command, reservation.ImmediatePaymentRial, ct) != CreditPaymentOutcome.Confirmed)
+                throw Error("payment_confirmation_required");
+            await ReleaseReservation(facility, reservation, true, command.IdempotencyKey, Now, ct);
+            return View(reservation);
+        }, ct);
+    }
     public Task<DrawView> ReverseDrawAsync(RestoreCredit command, CancellationToken ct = default) => Restore(command, true, ct);
 
     private Task<DrawView> Restore(RestoreCredit command, bool reversal, CancellationToken ct)

@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <ProjectReference Include="../../Notifications/RY.Notifications/RY.Notifications.csproj" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <InternalsVisibleTo Include="RY.UnitTests" />
     <InternalsVisibleTo Include="RY.IntegrationTests" />
@@ -10,6 +11,7 @@
     <ProjectReference Include="../../Payments/RY.Payments/RY.Payments.csproj" />
     <ProjectReference Include="../../Lending/RY.Lending/RY.Lending.csproj" />
     <ProjectReference Include="../../Settlement/RY.Settlement/RY.Settlement.csproj" />
+    <ProjectReference Include="../../Treasury/RY.Treasury/RY.Treasury.csproj" />
     <ProjectReference Include="../../Ledger/RY.Ledger/RY.Ledger.csproj" />
     <ProjectReference Include="../../Audit/RY.Audit/RY.Audit.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/RY.SharedKernel/RY.SharedKernel.csproj" />

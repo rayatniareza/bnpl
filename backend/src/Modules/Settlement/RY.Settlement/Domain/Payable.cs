@@ -21,6 +21,31 @@ internal sealed class Payable
     public DateOnly? EligibleOn { get; init; }
     public long Threshold { get; init; }
     public bool Held { get; private set; }
+    public Guid? HistoricalAccountId { get; init; }
+
+    internal void Claim(Guid batchId)
+    {
+        if (Held || Remaining <= 0 || batchId == Guid.Empty) throw new SettlementError("settlement.already_claimed");
+        Held = true;
+        BatchId = batchId;
+    }
+
+    internal void Finish(Guid batchId, long paid)
+    {
+        if (!Held || BatchId != batchId || paid < 0 || paid > Remaining) throw new SettlementError("settlement.invalid_claim");
+        Paid = checked(Paid + paid);
+        Held = false;
+        if (paid == 0) BatchId = null;
+    }
+
+    public (long PayableReduction, long MerchantReceivable) Reduce(long netReduction)
+    {
+        if (netReduction < 0 || netReduction > Net - Adjusted || Held)
+            throw new SettlementError("settlement.refund_unavailable");
+        var payable = Math.Min(Remaining, netReduction);
+        Adjusted = checked(Adjusted + netReduction);
+        return (payable, netReduction - payable);
+    }
 
     public static DateOnly? Cutoff(DateOnly date, string frequency, int? delay, DayOfWeek? weekday, int? day, string calendar)
     {

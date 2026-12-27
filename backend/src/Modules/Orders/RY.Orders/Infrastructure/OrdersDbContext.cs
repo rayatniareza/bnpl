@@ -45,6 +45,18 @@ internal sealed class OrdersDbContext(DbContextOptions<OrdersDbContext> options)
         var history = builder.Entity<Transition>().ToTable("order_history");
         history.HasKey(x => new { x.OrderId, x.Version });
         history.HasOne<Purchase>().WithMany().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Restrict);
+        var refunds = builder.Entity<Refund>().ToTable("refunds", t => t.HasCheckConstraint("refund_amounts",
+            "gross > 0 AND principal >= 0 AND cash >= 0 AND commission BETWEEN 0 AND gross AND (journal_id IS NULL OR principal + cash = gross)"));
+        refunds.HasOne<Purchase>().WithMany().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Restrict);
+        refunds.HasIndex(x => new { x.OrderId, x.Key }).IsUnique();
+        var refundAttempts = builder.Entity<RefundCashAttempt>().ToTable("refund_cash_attempts");
+        refundAttempts.HasIndex(x => new { x.RefundId, x.Attempt }).IsUnique();
+        refundAttempts.HasIndex(x => new { x.RefundId, x.RequestKey }).IsUnique();
+        refundAttempts.HasIndex(x => x.IntentId).IsUnique();
+        refundAttempts.HasOne<Refund>().WithMany().HasForeignKey(x => x.RefundId).OnDelete(DeleteBehavior.Cascade);
+        foreach (var column in refundAttempts.Metadata.GetProperties())
+            column.SetColumnName(System.Text.Json.JsonNamingPolicy.SnakeCaseLower.ConvertName(column.Name));
+        refunds.HasIndex(x => new { x.Status, x.CreatedAtUtc });
         foreach (var column in builder.Model.GetEntityTypes().SelectMany(t => t.GetProperties()))
             column.SetColumnName(System.Text.Json.JsonNamingPolicy.SnakeCaseLower.ConvertName(column.Name));
     }

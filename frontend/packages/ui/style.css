@@ -4,20 +4,20 @@
   body {
     background: var(--color-canvas);
     color: var(--color-ink);
-    line-height: 1.75;
+    line-height: var(--leading-body);
     overflow-wrap: anywhere;
   }
   h1,
   h2,
   h3 {
-    font-weight: 700;
-    line-height: 1.55;
+    font-weight: var(--weight-bold);
+    line-height: var(--leading-heading);
   }
   h1 {
-    font-size: clamp(1.35rem, 3vw, 1.8rem);
+    font-size: var(--type-title);
   }
   h2 {
-    font-size: 1.125rem;
+    font-size: var(--type-section);
   }
   p,
   small,
@@ -25,7 +25,7 @@
     color: var(--color-muted);
   }
   small {
-    font-size: 0.875rem;
+    font-size: var(--type-support);
   }
   button:not(:disabled),
   select,
@@ -55,7 +55,7 @@
 @layer components {
   .stack {
     display: grid;
-    gap: 1rem;
+    gap: var(--gap-stack);
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
   }
@@ -68,7 +68,7 @@
   .choice {
     display: flex;
     align-items: center;
-    gap: 0.625rem;
+    gap: var(--gap-inline);
     flex-wrap: wrap;
   }
   .between {
@@ -84,21 +84,21 @@
   .btn {
     display: inline-flex;
     justify-content: center;
-    min-height: 44px;
+    min-height: var(--control-min);
     padding: 0.5rem 1rem;
     border-radius: var(--radius-control);
-    font-weight: 600;
-    transition: background 0.15s;
+    font-weight: var(--weight-semibold);
+    transition: background var(--duration-feedback);
   }
   .btn.primary {
     background: var(--color-primary);
-    color: white;
+    color: var(--color-on-brand);
   }
   .btn.primary:hover {
     background: var(--color-deep);
   }
   .btn.outline {
-    border: 1px solid var(--color-line);
+    border: var(--border-default) solid var(--color-line);
   }
   .btn.ghost:hover,
   .btn.outline:hover {
@@ -107,11 +107,16 @@
   }
   .btn.icon {
     padding: 0.5rem;
-    width: 44px;
+    width: var(--control-min);
   }
   .btn.danger {
     background: var(--color-danger);
-    color: white;
+    color: var(--color-on-brand);
+  }
+  .btn:disabled {
+    opacity: 1;
+    color: var(--color-disabled-text);
+    background: var(--color-disabled-surface);
   }
   .panel,
   .modal,
@@ -185,7 +190,7 @@
     border: 1px solid var(--color-muted);
     padding: 0.6rem;
     min-width: 0;
-    background: white;
+    background: var(--color-paper);
   }
   .field [aria-invalid='true'] {
     border-color: var(--color-danger);
@@ -194,7 +199,7 @@
     color: var(--color-danger);
   }
   .choice {
-    min-height: 44px;
+    min-height: var(--control-min);
   }
   .choice input {
     width: 1.25rem;

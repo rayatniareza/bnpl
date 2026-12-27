@@ -44,19 +44,19 @@ export const officeApplications = `${adminCredit}/applications`
 export const facilities = (page: Page) =>
   readCredit<{ items: Facility[] }>(page, `${myCredit}/facilities`)
 
-export async function submitCredit(page: Page, product: ProductOffer) {
+export async function submitCredit(page: Page, product: ProductOffer, requested = customerAmount) {
   await page.goto(`${creditHome}/products`)
   await page.getByLabel('انتخاب نوع اعتبار').selectOption(product.applicationType)
   if (product.applicationType === 'Corporate' && product.organizationId)
     await page.getByLabel('انتخاب سازمان').selectOption(product.organizationId)
   await page.getByTestId(`credit-product-${product.productVersionId}`).click()
-  await page.getByTestId('credit-amount').fill(customerAmount)
+  await page.getByTestId('credit-amount').fill(requested)
   const draft = await mutation<Application>(page, customerApplications, () =>
     page.getByTestId('credit-save-draft').click(),
   )
   expect(draft).toMatchObject({
     status: 'Draft',
-    requestedAmountRial: customerAmount,
+    requestedAmountRial: requested,
     applicationType: product.applicationType,
     productVersionId: product.productVersionId,
   })
@@ -101,10 +101,10 @@ export async function reviewCredit(page: Page, application: Application) {
   return reviewed
 }
 
-export async function approveAndActivate(page: Page, application: Application) {
+export async function approveAndActivate(page: Page, application: Application, approvedAmount = customerAmount) {
   const path = `${officeApplications}/${application.id}`
   const approved = await officeAction<Application>(page, 'credit-approve', `${path}/approve`, {
-    approvedAmountRial: customerAmount,
+    approvedAmountRial: approvedAmount,
   })
   expect(approved).toMatchObject({ id: application.id, status: 'Approved' })
   await officeAction(page, 'credit-activate', `${path}/activate`)

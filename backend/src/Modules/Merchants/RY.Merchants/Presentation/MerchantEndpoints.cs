@@ -12,6 +12,9 @@ internal static class MerchantEndpoints
 {
     public static void Map(IEndpointRouteBuilder app)
     {
+        app.MapGet("/api/v1/customers/me/merchant-directory", (int? page, MerchantService service, CancellationToken ct) =>
+            Send(() => service.Directory(page, ct))).RequireAuthorization("Customer").WithTags("Merchant directory")
+            .Produces<MerchantDirectoryPage>();
         var admin = app.MapGroup("/api/v1/admin").WithTags("Merchant management").RequireAuthorization("Admin", "merchants.read");
         var root = admin.MapGroup("/merchants");
         root.MapGet("", (int? page, int? pageSize, string? search, string? status, string? sort, string? direction, MerchantService s, CancellationToken ct) =>

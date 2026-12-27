@@ -1,7 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../../Payments/RY.Payments/RY.Payments.csproj" />
+    <ProjectReference Include="../../Lending/RY.Lending/RY.Lending.csproj" />
+    <ProjectReference Include="../../Credit/RY.Credit/RY.Credit.csproj" />
+    <ProjectReference Include="../../Settlement/RY.Settlement/RY.Settlement.csproj" />
+    <ProjectReference Include="../../Treasury/RY.Treasury/RY.Treasury.csproj" />
+    <ProjectReference Include="../../Ledger/RY.Ledger/RY.Ledger.csproj" />
+    <ProjectReference Include="../../Audit/RY.Audit/RY.Audit.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/RY.SharedKernel/RY.SharedKernel.csproj" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="DocumentFormat.OpenXml" />
+    <InternalsVisibleTo Include="RY.UnitTests" />
   </ItemGroup>
 </Project>

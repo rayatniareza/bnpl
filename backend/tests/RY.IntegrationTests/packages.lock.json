@@ -726,6 +726,9 @@
         "dependencies": {
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
+          "RY.Audit": "[0.1.0, )",
+          "RY.Lending": "[0.1.0, )",
+          "RY.Notifications": "[0.1.0, )",
           "RY.SharedKernel": "[0.1.0, )"
         }
       },
@@ -791,6 +794,7 @@
           "RY.Credit": "[0.1.0, )",
           "RY.Customers": "[0.1.0, )",
           "RY.Ledger": "[0.1.0, )",
+          "RY.Notifications": "[0.1.0, )",
           "RY.Payments": "[0.1.0, )",
           "RY.Products": "[0.1.0, )",
           "RY.SharedKernel": "[0.1.0, )"
@@ -812,6 +816,8 @@
         "dependencies": {
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
+          "RY.Customers": "[0.1.0, )",
+          "RY.Merchants": "[0.1.0, )",
           "RY.SharedKernel": "[0.1.0, )"
         }
       },
@@ -826,10 +832,12 @@
           "RY.Ledger": "[0.1.0, )",
           "RY.Lending": "[0.1.0, )",
           "RY.Merchants": "[0.1.0, )",
+          "RY.Notifications": "[0.1.0, )",
           "RY.Payments": "[0.1.0, )",
           "RY.Products": "[0.1.0, )",
           "RY.Settlement": "[0.1.0, )",
-          "RY.SharedKernel": "[0.1.0, )"
+          "RY.SharedKernel": "[0.1.0, )",
+          "RY.Treasury": "[0.1.0, )"
         }
       },
       "ry.organizations": {
@@ -850,6 +858,7 @@
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "RY.Audit": "[0.1.0, )",
           "RY.Credit": "[0.1.0, )",
+          "RY.Ledger": "[0.1.0, )",
           "RY.SharedKernel": "[0.1.0, )"
         }
       },
@@ -866,9 +875,17 @@
       "ry.reconciliation": {
         "type": "Project",
         "dependencies": {
+          "DocumentFormat.OpenXml": "[3.5.1, )",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
-          "RY.SharedKernel": "[0.1.0, )"
+          "RY.Audit": "[0.1.0, )",
+          "RY.Credit": "[0.1.0, )",
+          "RY.Ledger": "[0.1.0, )",
+          "RY.Lending": "[0.1.0, )",
+          "RY.Payments": "[0.1.0, )",
+          "RY.Settlement": "[0.1.0, )",
+          "RY.SharedKernel": "[0.1.0, )",
+          "RY.Treasury": "[0.1.0, )"
         }
       },
       "ry.risk": {
@@ -888,6 +905,7 @@
           "RY.Audit": "[0.1.0, )",
           "RY.Ledger": "[0.1.0, )",
           "RY.Merchants": "[0.1.0, )",
+          "RY.Notifications": "[0.1.0, )",
           "RY.Payments": "[0.1.0, )",
           "RY.SharedKernel": "[0.1.0, )"
         }
@@ -900,6 +918,9 @@
         "dependencies": {
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
+          "RY.Audit": "[0.1.0, )",
+          "RY.Ledger": "[0.1.0, )",
+          "RY.Payments": "[0.1.0, )",
           "RY.SharedKernel": "[0.1.0, )"
         }
       },

@@ -12,6 +12,8 @@ import { Account } from './Account'
 import { EditProfile, validBirthDate, validNationalId } from './EditProfile'
 import { Documents, fileError } from './Documents'
 import { Status } from './Profile'
+import { HomeFinances } from './HomeFinances'
+import { Installments } from './Installments'
 
 vi.hoisted(() => { vi.stubEnv('VITE_API_URL', 'http://localhost:8080') })
 
@@ -45,6 +47,88 @@ afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
   vi.useRealTimers()
+})
+
+it('links the oldest outstanding installment and a recent persisted purchase from home', async () => {
+  vi.mocked(api.get).mockImplementation(async path => {
+    if (path === `${me}/credit/summary`) return { creditLimitRial: '200000000', spendableRial: '110000000', utilizedAmountRial: '90000000', reservedAmountRial: '0' }
+    if (path === `${me}/loans`) return [{ id: 'contract-1', outstandingRial: '90000000', installments: [
+      { id: 'checkout', dueDate: '2026-10-25', remainingRial: '100', checkout: true, daysPastDue: 62 },
+      { id: 'first', dueDate: '2026-11-25', remainingRial: '30000000', checkout: false, daysPastDue: 31 },
+    ] }]
+    if (path === `${me}/purchases?page=1`) return { items: [{ id: 'purchase-1', merchantName: 'پذیرنده آزمایشی', number: 'RY-ORD-1', grossRial: '120000000' }] }
+    if (path === `${me}/notifications`) return [{ id: 'notice-1', kind: 'PurchaseConfirmed', reference: 'purchase-1', readAtUtc: null }]
+    if (path === `${me}/merchant-directory?page=1`) return { items: [{ id: 'merchant-1', displayName: 'فروشگاه آزمایشی' }], hasNext: false }
+    throw new Error('unexpected GET')
+  })
+  await act(async () => { show(<HomeFinances />) })
+  expect(await screen.findByRole('link', { name: 'استفاده از اعتبار' })).toHaveAttribute('href', '/stores')
+  expect(await screen.findByRole('link', { name: 'بررسی و پرداخت قسط' })).toHaveAttribute('href', '/installments?contract=contract-1')
+  expect(screen.getByText(/^قدیمی‌ترین قسط معوق/)).toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: /RY-ORD-1/ })).toHaveAttribute('href', '/purchases/purchase-1')
+  expect(await screen.findByRole('link', { name: 'خرید اعتباری تأیید شد' })).toHaveAttribute('href', '/purchases/purchase-1')
+  expect(await screen.findByText('فروشگاه آزمایشی')).toBeVisible()
+})
+
+it('does not present an unavailable line as usable or suggest opening another line', async () => {
+  vi.mocked(api.get).mockImplementation(async path => {
+    if (path === `${me}/credit/summary`) return { creditLimitRial: '200000000', spendableRial: '0', utilizedAmountRial: '0', reservedAmountRial: '0' }
+    if (path === `${me}/loans`) return []
+    if (path === `${me}/purchases?page=1`) return { items: [] }
+    if (path === `${me}/notifications`) return []
+    if (path === `${me}/merchant-directory?page=1`) return { items: [], hasNext: false }
+    throw new Error('unexpected GET')
+  })
+  await act(async () => { show(<HomeFinances />) })
+  await screen.findByText(/در حال حاضر اعتبار قابل استفاده نیست/)
+  expect(screen.queryByRole('link', { name: 'استفاده از اعتبار' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'درخواست اعتبار' })).not.toBeInTheDocument()
+})
+
+it('lets the customer focus an existing facility and restore the full list', async () => {
+  const personal = { id: 'personal', facilityType: 'Individual', status: 'Active', expiresAtUtc: null,
+    creditLimitRial: '200000001', spendableRial: '200000001', utilizedAmountRial: '0', reservedAmountRial: '0', blockedAmountRial: '0' }
+  const corporate = { ...personal, id: 'corporate', facilityType: 'Corporate', status: 'Frozen', spendableRial: '0' }
+  const get = vi.mocked(api.get).getMockImplementation()!
+  vi.mocked(api.get).mockImplementation(async (path, signal) => {
+    if (path === `${me}/credit/facilities?page=1&pageSize=20`) return { items: [personal, corporate], total: 2, pageSize: 20 }
+    return get(path, signal)
+  })
+  const user = userEvent.setup()
+  await act(async () => { show(<Account services={null} />, '/credit') })
+  const select = await screen.findByRole('combobox', { name: 'نمایش خط اعتباری' })
+  expect(screen.getByTestId('credit-facility-personal')).toBeVisible()
+  await user.selectOptions(select, 'corporate')
+  expect(screen.queryByTestId('credit-facility-personal')).not.toBeInTheDocument()
+  expect(screen.getByText('با این خط اعتباری فعلاً نمی‌توانید خرید جدید انجام دهید.')).toBeVisible()
+  await user.selectOptions(select, '')
+  expect(screen.getByTestId('credit-facility-personal')).toBeVisible()
+  expect(screen.getByTestId('credit-facility-corporate')).toBeVisible()
+})
+
+it('reviews consecutive installment amounts before sending one canonical repayment command', async () => {
+  const loans = `${me}/loans`
+  const repayments = `${loans}/contract/repayments`
+  const get = vi.mocked(api.get).getMockImplementation()!
+  vi.mocked(api.get).mockImplementation(async (path, signal) => {
+    if (path === loans) return [{ id: 'contract', number: 'RY-LN-1', outstandingRial: '100000003', installments: [
+      { id: 'first', number: 2, dueDate: '2026-11-25', remainingRial: '30000001', originalRial: '30000001', status: 'Overdue', checkout: false },
+      { id: 'second', number: 3, dueDate: '2026-12-25', remainingRial: '30000002', originalRial: '30000002', status: 'Due', checkout: false },
+      { id: 'third', number: 4, dueDate: '2027-01-25', remainingRial: '40000000', originalRial: '40000000', status: 'Scheduled', checkout: false },
+    ] }]
+    if (path === repayments) return []
+    return get(path, signal)
+  })
+  const post = vi.spyOn(api, 'post').mockResolvedValue({ id: 'payment', status: 'Pending' })
+  const user = userEvent.setup()
+  await act(async () => { show(<Installments />, '/installments') })
+  const multiple = await screen.findByRole('button', { name: 'پرداخت چند قسط' })
+  await waitFor(() => expect(multiple).toBeEnabled())
+  await user.click(multiple)
+  expect(screen.getByRole('heading', { name: 'بازبینی پرداخت آزمایشی' })).toBeVisible()
+  expect(post).not.toHaveBeenCalled()
+  await user.click(screen.getByRole('button', { name: 'تأیید مبلغ و پرداخت آزمایشی' }))
+  expect(post).toHaveBeenCalledExactlyOnceWith(repayments, { amountRial: '60000003', mode: 'Multiple' }, expect.any(String))
 })
 
 it('validates mobile locally and normalizes Persian mobile and pasted mixed digits before sending', async () => {

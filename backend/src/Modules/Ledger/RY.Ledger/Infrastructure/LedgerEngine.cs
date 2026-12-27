@@ -11,7 +11,7 @@ namespace RY.Ledger.Infrastructure;
 internal sealed partial class LedgerEngine(string postgres, IAuditWriter audit, TimeProvider clock,
     ILedgerIntegrityService integrity, IHttpContextAccessor http, IHostEnvironment? environment = null)
     : IManualLedger, IFinancialPostingService, IJournalReversalService, IFinancialPartyResolver,
-      ILedgerAccountQueryService, IFinancialPeriodQueryService
+      ILedgerAccountQueryService, IFinancialPeriodQueryService, IOperatingCashGuard
 {
     private static readonly Operator SystemActor = new(Guid.Empty, "System", false);
 

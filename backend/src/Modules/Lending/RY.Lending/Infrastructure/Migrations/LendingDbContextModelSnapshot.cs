@@ -205,6 +205,108 @@ namespace RY.Lending.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("RY.Lending.Domain.PrincipalCorrection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<long>("GrossRefund")
+                        .HasColumnType("bigint")
+                        .HasColumnName("gross_refund");
+
+                    b.Property<Guid>("LoanId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("loan_id");
+
+                    b.Property<long>("Principal")
+                        .HasColumnType("bigint")
+                        .HasColumnName("principal");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LoanId");
+
+                    b.ToTable("principal_corrections", "lending", t =>
+                        {
+                            t.HasCheckConstraint("valid_principal_correction", "gross_refund > 0 AND principal BETWEEN 0 AND gross_refund");
+                        });
+                });
+
+            modelBuilder.Entity("RY.Lending.Domain.Repayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<long>("Amount")
+                        .HasColumnType("bigint")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTimeOffset?>("CompletedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at_utc");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("IntentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("intent_id");
+
+                    b.Property<Guid?>("JournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("journal_id");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("key");
+
+                    b.Property<Guid>("LoanId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("loan_id");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("mode");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IntentId")
+                        .IsUnique();
+
+                    b.HasIndex("JournalId")
+                        .IsUnique();
+
+                    b.HasIndex("LoanId")
+                        .IsUnique()
+                        .HasFilter("status = 'Pending'");
+
+                    b.HasIndex("LoanId", "Key")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "CreatedAtUtc");
+
+                    b.ToTable("repayments", "lending", t =>
+                        {
+                            t.HasCheckConstraint("positive_repayment", "amount > 0");
+                        });
+                });
+
             modelBuilder.Entity("RY.Lending.Domain.Allocation", b =>
                 {
                     b.HasOne("RY.Lending.Domain.Installment", null)
@@ -218,6 +320,24 @@ namespace RY.Lending.Infrastructure.Migrations
                 {
                     b.HasOne("RY.Lending.Domain.Loan", null)
                         .WithMany("Parts")
+                        .HasForeignKey("LoanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("RY.Lending.Domain.PrincipalCorrection", b =>
+                {
+                    b.HasOne("RY.Lending.Domain.Loan", null)
+                        .WithMany()
+                        .HasForeignKey("LoanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("RY.Lending.Domain.Repayment", b =>
+                {
+                    b.HasOne("RY.Lending.Domain.Loan", null)
+                        .WithMany()
                         .HasForeignKey("LoanId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();

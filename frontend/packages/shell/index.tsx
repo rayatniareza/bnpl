@@ -35,6 +35,22 @@ export function Brand({ title }: { title: string }) {
     </Link>
   )
 }
+
+export function AccessLayout({ title, eyebrow, heading, description, children }: {
+  title: string; eyebrow: string; heading: string; description: string; children: ReactNode
+}) {
+  return <main className="access-layout">
+    <header className="access-intro stack">
+      <Brand title={title} />
+      <div className="stack">
+        <p className="access-eyebrow">{eyebrow}</p>
+        <p className="access-heading">{heading}</p>
+        <p className="access-description">{description}</p>
+      </div>
+    </header>
+    <div className="access-content stack">{children}</div>
+  </main>
+}
 function subscribe(callback: () => void) {
   window.addEventListener('offline', callback)
   window.addEventListener('online', callback)

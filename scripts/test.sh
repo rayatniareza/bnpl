@@ -15,8 +15,10 @@ pnpm lint
 pnpm test
 pnpm build
 for key in API_PORT CUSTOMER_PORT MERCHANT_PORT GATEWAY_PORT BACKOFFICE_PORT VITE_API_URL; do
-  value=$(cut -d '#' -f1 .env | grep "^$key=" | cut -d= -f2-)
-  if [[ -n $value ]]; then export "$key=$value"; fi
+  if [[ -z ${!key:-} && -r .env ]]; then
+    value=$(cut -d '#' -f1 .env | grep "^$key=" | cut -d= -f2-)
+    if [[ -n $value ]]; then export "$key=$value"; fi
+  fi
 done
-export VITE_API_URL=${VITE_API_URL:-http://localhost:$API_PORT}
+export VITE_API_URL=${VITE_API_URL:-http://localhost:${API_PORT:-8080}}
 pnpm e2e

@@ -62,6 +62,10 @@ namespace RY.Settlement.Infrastructure.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("held");
 
+                    b.Property<Guid?>("HistoricalAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("historical_account_id");
+
                     b.Property<Guid>("JournalId")
                         .HasColumnType("uuid")
                         .HasColumnName("journal_id");
@@ -98,6 +102,127 @@ namespace RY.Settlement.Infrastructure.Migrations
                         {
                             t.HasCheckConstraint("payable_amounts", "gross > 0 AND commission >= 0 AND net = gross - commission AND net >= 0 AND paid BETWEEN 0 AND net AND adjusted BETWEEN 0 AND net");
                         });
+                });
+
+            modelBuilder.Entity("RY.Settlement.Domain.PayoutBatch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<long>("AmountRial")
+                        .HasColumnType("bigint")
+                        .HasColumnName("amount_rial");
+
+                    b.Property<Guid?>("ApproverId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approver_id");
+
+                    b.Property<Guid>("BankAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bank_account_id");
+
+                    b.Property<long>("BankAccountVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("bank_account_version");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("IntentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("intent_id");
+
+                    b.Property<Guid?>("JournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("journal_id");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("key");
+
+                    b.Property<Guid>("MakerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("maker_id");
+
+                    b.Property<Guid>("MerchantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("merchant_id");
+
+                    b.Property<string>("Simulation")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("simulation");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IntentId")
+                        .IsUnique();
+
+                    b.HasIndex("JournalId")
+                        .IsUnique();
+
+                    b.HasIndex("MerchantId", "Key")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "CreatedAtUtc");
+
+                    b.ToTable("payout_batches", "settlement", t =>
+                        {
+                            t.HasCheckConstraint("payout_valid", "amount_rial > 0 AND (approver_id IS NULL OR approver_id <> maker_id) AND (status <> 'Completed' OR journal_id IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("RY.Settlement.Domain.PayoutItem", b =>
+                {
+                    b.Property<Guid>("BatchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("batch_id");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<long>("AmountRial")
+                        .HasColumnType("bigint")
+                        .HasColumnName("amount_rial");
+
+                    b.HasKey("BatchId", "OrderId");
+
+                    b.HasIndex("OrderId");
+
+                    b.ToTable("payout_items", "settlement", t =>
+                        {
+                            t.HasCheckConstraint("payout_item_positive", "amount_rial > 0");
+                        });
+                });
+
+            modelBuilder.Entity("RY.Settlement.Domain.PayoutItem", b =>
+                {
+                    b.HasOne("RY.Settlement.Domain.PayoutBatch", null)
+                        .WithMany("Items")
+                        .HasForeignKey("BatchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("RY.Settlement.Domain.Payable", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("RY.Settlement.Domain.PayoutBatch", b =>
+                {
+                    b.Navigation("Items");
                 });
 #pragma warning restore 612, 618
         }

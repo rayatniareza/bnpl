@@ -140,6 +140,10 @@ if (development && app.Configuration.GetValue<bool>("DevelopmentAuth:Enabled"))
     RY.Orders.OrdersModule.MapEndpoints(app);
     RY.Lending.LendingModule.MapEndpoints(app);
     RY.Settlement.SettlementModule.MapEndpoints(app);
+    RY.Treasury.TreasuryModule.MapEndpoints(app);
+    RY.Reconciliation.ReconciliationModule.MapEndpoints(app);
+    RY.Notifications.NotificationsModule.MapEndpoints(app);
+    RY.Collections.CollectionsModule.MapEndpoints(app);
 }
 await app.RunAsync();
 

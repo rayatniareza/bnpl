@@ -22,7 +22,8 @@ internal sealed partial class CapacityEngine(CreditDbContext db, TimeProvider cl
     IOrganizationQueries organizations, IMerchantQueries merchants, IProductCatalogQuery catalog,
     IProductEligibilityService eligibility, ICreditPaymentVerification payments, ICreditRestorationVerification restorations)
     : ICreditActivation, ICreditFacilityQuery, ICreditAvailabilityService, ICreditReservationService,
-      ICreditCaptureService, ICreditRestorationService, ICreditExposureQuery, ICreditIntegrityService, ICapacityOperations
+      ICreditCaptureService, ICreditRestorationService, ICreditExposureQuery, ICreditIntegrityService,
+      ICreditReconciliationQuery, ICapacityOperations
 {
     private static readonly TimeZoneInfo Tehran = TimeZoneInfo.FindSystemTimeZoneById("Asia/Tehran");
     private DateTimeOffset Now { get { var now = clock.GetUtcNow(); return now.AddTicks(-(now.Ticks % 10)); } }

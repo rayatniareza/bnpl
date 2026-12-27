@@ -26,12 +26,14 @@ public static partial class CreditModule
         services.AddScoped<ICreditActivation>(sp => sp.GetRequiredService<CapacityEngine>());
         services.AddScoped<ICapacityOperations>(sp => sp.GetRequiredService<CapacityEngine>());
         services.AddScoped<ICreditFacilityQuery>(sp => sp.GetRequiredService<CapacityEngine>());
+        services.AddScoped<ICreditUtilizationQuery, UtilizationQuery>();
         services.AddScoped<ICreditAvailabilityService>(sp => sp.GetRequiredService<CapacityEngine>());
         services.AddScoped<ICreditReservationService>(sp => sp.GetRequiredService<CapacityEngine>());
         services.AddScoped<ICreditCaptureService>(sp => sp.GetRequiredService<CapacityEngine>());
         services.AddScoped<ICreditRestorationService>(sp => sp.GetRequiredService<CapacityEngine>());
         services.AddScoped<ICreditExposureQuery>(sp => sp.GetRequiredService<CapacityEngine>());
         services.AddScoped<ICreditIntegrityService>(sp => sp.GetRequiredService<CapacityEngine>());
+        services.AddScoped<ICreditReconciliationQuery>(sp => sp.GetRequiredService<CapacityEngine>());
         services.AddHostedService<CreditExpiryWorker>();
         RegisterApplications(services);
     }

@@ -13,7 +13,7 @@ namespace RY.Payments.Infrastructure;
 internal sealed class LocalProvider(PaymentsDbContext db, TimeProvider clock, IHostEnvironment environment) : IPaymentProvider
 {
     public Task<Attempt?> InquireAsync(Guid intentId, CancellationToken ct) =>
-        db.Set<Attempt>().AsNoTracking().SingleOrDefaultAsync(x => x.IntentId == intentId, ct);
+        db.Set<Attempt>().AsNoTracking().Where(x => x.IntentId == intentId).OrderByDescending(x => x.SequenceNumber).FirstOrDefaultAsync(ct);
 
     public async Task<Attempt> StartAsync(Intent intent, Simulation mode, CancellationToken ct)
     {
@@ -25,7 +25,8 @@ internal sealed class LocalProvider(PaymentsDbContext db, TimeProvider clock, IH
             return old;
         }
         var now = clock.GetUtcNow();
-        var attempt = new Attempt(intent.Id, $"SIM-{Guid.NewGuid():N}", mode, intent.AmountRial, now, now.AddSeconds(5));
+        var sequence = (await db.Set<Attempt>().Where(x => x.IntentId == intent.Id).Select(x => (int?)x.SequenceNumber).MaxAsync(ct) ?? 0) + 1;
+        var attempt = new Attempt(intent.Id, sequence, $"SIM-{Guid.NewGuid():N}", mode, intent.AmountRial, now, now.AddSeconds(5));
         db.Add(attempt);
         await db.SaveChangesAsync(ct);
         return attempt;
@@ -33,8 +34,21 @@ internal sealed class LocalProvider(PaymentsDbContext db, TimeProvider clock, IH
 }
 
 internal sealed class PaymentOperations(PaymentsDbContext db, IPaymentProvider provider, TimeProvider clock,
-    IAuditWriter audit, IHostEnvironment environment) : IPaymentOperations, ICreditPaymentVerification
+    IAuditWriter audit, IHostEnvironment environment) : IPaymentOperations, ICreditPaymentVerification, IPaymentReconciliation
 {
+    public Task<decimal> UnsettledPspTotalAsync(CancellationToken ct) => db.Set<Evidence>()
+        .Where(e => (e.Purpose == PaymentPurpose.PurchaseInitialPayment || e.Purpose == PaymentPurpose.InstallmentRepayment ||
+            e.Purpose == PaymentPurpose.PartialRepayment || e.Purpose == PaymentPurpose.EarlySettlement) &&
+            db.Set<Consumption>().Any(c => c.EvidenceId == e.Id) &&
+            !db.Set<PspDeposit>().Any(d => d.ReceiptId == e.IntentId && d.JournalId != null))
+        .SumAsync(e => (decimal)e.AmountRial, ct);
+    public Task<ReceiptMatch[]> MatchAsync(string[] references, CancellationToken ct) => db.Set<Evidence>().AsNoTracking()
+        .Where(e => references.Contains(e.ProviderReference)).Select(e => new ReceiptMatch(e.ProviderReference,
+            e.Purpose, e.AmountRial, db.Set<Consumption>().Any(c => c.EvidenceId == e.Id))).ToArrayAsync(ct);
+
+    public Task<long> CountUnappliedAsync(CancellationToken ct) => db.Set<Evidence>().AsNoTracking()
+        .LongCountAsync(e => !db.Set<Consumption>().Any(c => c.EvidenceId == e.Id), ct);
+
     private async Task Lock(string key, CancellationToken ct)
     {
         if (!environment.IsDevelopment() || Transaction.Current is null) throw new PaymentException("payment.transaction_required");

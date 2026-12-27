@@ -59,6 +59,11 @@ public interface ICreditFacilityQuery
     Task<ImmutableArray<FacilityView>> ListAsync(Guid customerId, CancellationToken ct = default);
 }
 
+public interface ICreditUtilizationQuery
+{
+    Task<decimal> TotalUtilizedAsync(CancellationToken ct);
+}
+
 public interface ICreditAvailabilityService
 {
     Task<string> GetSpendableAsync(Guid facilityId, Guid customerId, CancellationToken ct = default);
@@ -76,6 +81,8 @@ public interface ICreditReservationService
 public interface ICreditCaptureService
 {
     Task<ReservationView> CaptureAsync(CaptureCredit command, CancellationToken ct = default);
+    /// <summary>Consume verified evidence for an expired checkout without creating a draw. The caller must recognize the liability in the same transaction.</summary>
+    Task<ReservationView> ResolveLateReceiptAsync(CaptureCredit command, CancellationToken ct = default);
 }
 
 public interface ICreditRestorationService
@@ -92,6 +99,17 @@ public interface ICreditExposureQuery
 public interface ICreditIntegrityService
 {
     Task<IntegrityView> VerifyAsync(Guid? facilityId = null, CancellationToken ct = default);
+}
+
+public sealed record OrganizationCreditExposure(string Scope, Guid OrganizationId, Guid? ProgramId, long FacilityCount,
+    string FacilityLimitRial, string UtilizedRial, string ReservedRial, string BlockedRial, string Currency = "IRR");
+public sealed record CreditReconciliationSnapshot(IntegrityView Integrity, long MovementCount,
+    OrganizationCreditExposure[] OrganizationExposures, string Currency = "IRR");
+
+/// <summary>Credit-owned read-only snapshot for finance reconciliation; exposes no mutable credit command.</summary>
+public interface ICreditReconciliationQuery
+{
+    Task<CreditReconciliationSnapshot> SnapshotAsync(CancellationToken ct = default);
 }
 
 public sealed class CreditOperationException(string code, int status = 409) : Exception(code)

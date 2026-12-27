@@ -142,6 +142,16 @@
           "RY.SharedKernel": "[0.1.0, )"
         }
       },
+      "ry.notifications": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
+          "RY.Customers": "[0.1.0, )",
+          "RY.Merchants": "[0.1.0, )",
+          "RY.SharedKernel": "[0.1.0, )"
+        }
+      },
       "ry.organizations": {
         "type": "Project",
         "dependencies": {
@@ -160,6 +170,7 @@
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "RY.Audit": "[0.1.0, )",
           "RY.Credit": "[0.1.0, )",
+          "RY.Ledger": "[0.1.0, )",
           "RY.SharedKernel": "[0.1.0, )"
         }
       },

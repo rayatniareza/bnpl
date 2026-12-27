@@ -36,14 +36,15 @@ export const MerchantIdentityContext = createContext<Identity | null>(null)
 export const useMerchantIdentity = () => useContext(MerchantIdentityContext)!
 export const can = (membership: Membership, action: string) => membership.permissions.includes(`merchant.${action}`)
 export const canWrite = (membership: Membership, action: string) => can(membership, action) && !['Suspended', 'Closed'].includes(membership.merchantStatus)
+export const hasMerchantWideOwnership = (membership: Membership) => membership.role === 'MerchantOwner' && membership.branchId === null
 
-export function merchantPath(merchantId: string, resource: string) {
-  return `${root}/${resource}?${new URLSearchParams({ merchantId })}`
+export function merchantPath(merchantId: string, resource: string, filters?: Record<string, string>) {
+  return `${root}/${resource}?${new URLSearchParams({ ...filters, merchantId })}`
 }
 
-export function useMerchantQuery<T>(resource: string, enabled = true) {
+export function useMerchantQuery<T>(resource: string, enabled = true, filters?: Record<string, string>) {
   const { merchantId } = useMerchant()
-  const path = merchantPath(merchantId, resource)
+  const path = merchantPath(merchantId, resource, filters)
   return useQuery({ queryKey: [path], queryFn: ({ signal }) => api.get<T>(path, signal), enabled })
 }
 

@@ -9,6 +9,7 @@ import { z } from 'zod'
 import { api, can, merchantPath, message, useMerchant, useMerchantQuery, type Branch, type Contract, type MerchantDocument, type Profile, type Terminal } from './api'
 import { Code, Facts, label, QueryView, Status } from './Details'
 import { ContractTerms } from './Operations'
+import { SalesOverview } from './SalesOverview'
 
 export function Dashboard() {
   const membership = useMerchant()
@@ -20,8 +21,11 @@ export function Dashboard() {
   return <>
     <section className="banner stack" data-testid="merchant-dashboard">
       <h2>{membership.displayName}</h2><p>شماره پذیرنده: <Code>{membership.merchantNumber}</Code></p>
+      {membership.merchantStatus === 'Active' && ['MerchantOwner', 'MerchantManager', 'BranchManager', 'Cashier'].includes(membership.role) &&
+        <div><Button asChild><Link to="/links">ایجاد سفارش جدید</Link></Button></div>}
       {can(membership, 'profile.read') && <QueryView query={profile}>{item => <div className="row"><span>وضعیت پذیرنده: <Status value={item.status} /></span><span>وضعیت احراز: <Status value={item.verificationStatus} /></span></div>}</QueryView>}
     </section>
+    <SalesOverview />
     <div className="cards">
       {can(membership, 'branches.read') && <Card className="stack"><h2>شعب در دسترس</h2><QueryView query={branches}>{items => <strong data-testid="merchant-branch-count">{persianDigits(String(items.length))}</strong>}</QueryView><Link to="/branches" className="underline">مشاهده شعب</Link></Card>}
       {can(membership, 'terminals.read') && <Card className="stack"><h2>ترمینال‌های در دسترس</h2><QueryView query={terminals}>{items => <strong data-testid="merchant-terminal-count">{persianDigits(String(items.length))}</strong>}</QueryView><Link to="/terminals" className="underline">مشاهده ترمینال‌ها</Link></Card>}

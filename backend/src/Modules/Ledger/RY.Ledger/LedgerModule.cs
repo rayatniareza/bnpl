@@ -22,6 +22,7 @@ public static class LedgerModule
         services.AddScoped(sp => ActivatorUtilities.CreateInstance<LedgerEngine>(sp, postgres));
         services.AddScoped<IManualLedger>(sp => sp.GetRequiredService<LedgerEngine>());
         services.AddScoped<IFinancialPostingService>(sp => sp.GetRequiredService<LedgerEngine>());
+        services.AddScoped<IOperatingCashGuard>(sp => sp.GetRequiredService<LedgerEngine>());
         services.AddScoped<IJournalReversalService>(sp => sp.GetRequiredService<LedgerEngine>());
         services.AddScoped<IFinancialPartyResolver>(sp => sp.GetRequiredService<LedgerEngine>());
         services.AddScoped<ILedgerAccountQueryService>(sp => sp.GetRequiredService<LedgerEngine>());

@@ -40,6 +40,14 @@ public sealed partial class CreditTests
         Assert.Equal(2L, await Scalar<long>("SELECT count(*) FROM credit.reservations"));
         await History(first, result[0] is null ? 2 : 3);
         await History(second, result[1] is null ? 1 : 2);
+
+        var snapshot = await InScope<ICreditReconciliationQuery, CreditReconciliationSnapshot>(query => query.SnapshotAsync());
+        Assert.True(snapshot.Integrity.Valid);
+        Assert.Equal(2, snapshot.Integrity.FacilitiesChecked);
+        Assert.Equal(4L, snapshot.MovementCount);
+        Assert.Collection(snapshot.OrganizationExposures,
+            row => Assert.Equal(new OrganizationCreditExposure("Organization", org, null, 2, "1000000000", "0", "490000000", "0"), row),
+            row => Assert.Equal(new OrganizationCreditExposure("OrganizationProgram", org, program, 2, "1000000000", "0", "490000000", "0"), row));
     }
 
     [Fact]

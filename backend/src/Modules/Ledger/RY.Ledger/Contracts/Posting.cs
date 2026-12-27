@@ -25,6 +25,18 @@ public interface IFinancialPostingService
     Task<PostingResult> PostAsync(PostJournalCommand command, CancellationToken ct = default);
 }
 
+/// <summary>Development payout guard; holds the Ledger write lock in the caller's transaction.</summary>
+public interface IOperatingCashGuard
+{
+    Task<bool> HoldAsync(string sourceModule, string reference, long amountRial, CancellationToken ct);
+    Task ReleaseAsync(string sourceModule, string reference, CancellationToken ct);
+    Task<OperatingCashHoldView[]> ActiveHoldsAsync(int page, CancellationToken ct);
+    Task<OperatingCashHoldView?> FindAsync(string sourceModule, string reference, CancellationToken ct);
+}
+
+public sealed record OperatingCashHoldView(string SourceModule, string Reference, string AmountRial,
+    string State, DateTimeOffset CreatedAtUtc);
+
 public interface IJournalReversalService
 {
     Task<PostingResult> ReverseAsync(ReverseJournalCommand command, CancellationToken ct = default);

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { ApiError } from '@ry/api-client'
 import { Alert, Button, Card, Input, Select, Table } from '@ry/ui'
@@ -88,6 +88,11 @@ const messages: Record<string, string> = {
 }
 export function Editor({ journal, onClose }: { journal?: Journal; onClose?: () => void }) {
   const { can } = useStaff()
+  const [query] = useSearchParams()
+  const statement = query.get('statement') ?? ''
+  const row = query.get('row') ?? ''
+  const caseReference = !journal && /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(statement) &&
+    /^[1-9]\d{0,3}$/.test(row) && Number(row) <= 2000 ? `reconciliation:${statement}:${row}` : null
   const navigate = useNavigate()
   const client = useQueryClient()
   const keyFor = useRequestKey()
@@ -174,6 +179,10 @@ export function Editor({ journal, onClose }: { journal?: Journal; onClose?: () =
       }}
     >
       <fieldset className="stack" disabled={busy}>
+        {caseReference && <Card className="stack">
+          <p>این پیش‌نویس برای بررسی یک مغایرت است. حساب‌ها و مبالغ را از روی مدارک معتبر وارد کنید؛ سند طبق روال عادی بررسی و تأیید می‌شود.</p>
+          {can('reconciliation.review') && <Link to={`/reconciliation?${new URLSearchParams({ statement, row })}`}>بازگشت به ردیف مغایرت</Link>}
+        </Card>}
         <Card className="stack">
           <div className="between">
             <strong>
@@ -188,7 +197,7 @@ export function Editor({ journal, onClose }: { journal?: Journal; onClose?: () =
               required
               initial={journal?.accountingDate}
             />
-            <Select name="journalType" label="نوع سند" defaultValue={journal?.journalType}>
+            <Select name="journalType" label="نوع سند" defaultValue={journal?.journalType ?? (caseReference ? 'Adjustment' : undefined)}>
               {['Standard', 'OpeningBalance', 'Adjustment'].map((k) => (
                 <option key={k} value={k}>
                   {types[k]}
@@ -205,7 +214,7 @@ export function Editor({ journal, onClose }: { journal?: Journal; onClose?: () =
             <Input
               name="externalReference"
               label="مرجع"
-              defaultValue={journal?.externalReference ?? ''}
+              defaultValue={journal?.externalReference ?? caseReference ?? ''}
             />
           </div>
         </Card>

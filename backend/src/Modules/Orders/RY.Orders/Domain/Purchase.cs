@@ -6,7 +6,7 @@ namespace RY.Orders.Domain;
 internal enum Phase
 {
     AwaitingCustomer, CheckoutStarted, CreditReserved, AwaitingInitialPayment, ProcessingConfirmation,
-    PendingResolution, Confirmed, Cancelled, Failed, Expired, PartiallyRefunded, Refunded
+    PendingResolution, Confirmed, CancelRequested, Cancelled, Failed, Expired, LatePaymentRefundDue, PartiallyRefunded, Refunded
 }
 
 internal sealed record SaleLine(string ProductReference, string Description, int Quantity, long UnitPriceRial, long DiscountRial)
@@ -115,9 +115,10 @@ internal sealed class Purchase
             (Phase.AwaitingCustomer, Phase.CheckoutStarted or Phase.Cancelled or Phase.Expired) => true,
             (Phase.CheckoutStarted, Phase.CreditReserved or Phase.Cancelled or Phase.Expired or Phase.Failed) => true,
             (Phase.CreditReserved, Phase.AwaitingInitialPayment or Phase.ProcessingConfirmation or Phase.Failed) => true,
-            (Phase.AwaitingInitialPayment, Phase.ProcessingConfirmation or Phase.Cancelled or Phase.Expired or Phase.Failed or Phase.PendingResolution) => true,
+            (Phase.AwaitingInitialPayment, Phase.ProcessingConfirmation or Phase.CancelRequested or Phase.Cancelled or Phase.Expired or Phase.Failed or Phase.PendingResolution) => true,
+            (Phase.CancelRequested, Phase.Cancelled) => true,
             (Phase.PendingResolution, Phase.ProcessingConfirmation or Phase.Failed or Phase.Cancelled) => true,
-            (Phase.ProcessingConfirmation, Phase.Confirmed or Phase.Failed or Phase.Cancelled or Phase.PendingResolution) => true,
+            (Phase.ProcessingConfirmation, Phase.Confirmed or Phase.Failed or Phase.Cancelled or Phase.PendingResolution or Phase.LatePaymentRefundDue or Phase.Expired) => true,
             (Phase.Confirmed or Phase.PartiallyRefunded, Phase.PartiallyRefunded or Phase.Refunded) => true,
             _ => false
         };

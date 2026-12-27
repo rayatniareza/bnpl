@@ -12,13 +12,16 @@ const useNav = create<{ collapsed: boolean; mobile: boolean }>(() => ({
 }))
 const setOpen = (mobile: boolean) => useNav.setState({ mobile })
 function Navigation({ items }: { items: Item[] }) {
+  const { pathname } = useLocation()
+  const active = items.filter(({ path }) => pathname === path || (path !== '/' && pathname.startsWith(`${path}/`)))
+    .reduce<string | null>((match, item) => !match || item.path.length > match.length ? item.path : match, null)
   return (
     <nav className="navlist" aria-label="منوی اصلی">
       {items.map(({ path, title, icon: Icon, group }, i) => (
         <div key={path}>
           {group && items[i - 1]?.group !== group && <strong>{group}</strong>}
-          <NavLink to={path} title={title} aria-label={title} onClick={() => setOpen(false)}>
-            <Icon size={20} />
+          <NavLink end={active !== path} to={path} title={title} aria-label={title} onClick={() => setOpen(false)}>
+            <Icon size={20} aria-hidden="true" />
             <span>{title}</span>
           </NavLink>
         </div>
@@ -44,7 +47,8 @@ export function Portal({
   const { collapsed, mobile } = useNav()
   const { pathname } = useLocation()
   const current =
-    pageTitle ?? items.find((item) => item.path === pathname)?.title ?? 'صفحه پیدا نشد'
+    pageTitle ?? items.filter(({ path }) => pathname === path || (path !== '/' && pathname.startsWith(`${path}/`)))
+      .reduce<Item | undefined>((match, item) => !match || item.path.length > match.path.length ? item : match, undefined)?.title ?? 'صفحه پیدا نشد'
   return (
     <div className={`portal ${variant} ${collapsed ? 'compact' : ''}`}>
       <aside>

@@ -44,11 +44,17 @@ internal static class IntegrationEndpoints
         var browser = app.MapGroup("/api/v1/merchant/clients").RequireAuthorization("Merchant").WithTags("Integration clients");
         browser.MapGet("", (Guid merchantId, ClaimsPrincipal user, IIntegrationDesk desk, CancellationToken ct) =>
             desk.List(Actor(user), merchantId, ct));
-        browser.MapPost("", (Guid merchantId, ClientRegistration request, ClaimsPrincipal user, IIntegrationDesk desk, CancellationToken ct) =>
-            desk.Issue(Actor(user), merchantId, request, ct));
+        browser.MapPost("", (Guid merchantId, ClientRegistration request, HttpContext http, IIntegrationDesk desk, CancellationToken ct) =>
+        {
+            http.Response.Headers.CacheControl = "no-store";
+            return desk.Issue(Actor(http.User), merchantId, request, ct);
+        });
         foreach (var change in new[] { "rotate", "revoke" })
-            browser.MapPost($"/{{id:guid}}/{change}", (Guid merchantId, Guid id, ClaimsPrincipal user, IIntegrationDesk desk, CancellationToken ct) =>
-                desk.Change(Actor(user), merchantId, id, change == "revoke", ct));
+            browser.MapPost($"/{{id:guid}}/{change}", (Guid merchantId, Guid id, HttpContext http, IIntegrationDesk desk, CancellationToken ct) =>
+            {
+                http.Response.Headers.CacheControl = "no-store";
+                return desk.Change(Actor(http.User), merchantId, id, change == "revoke", ct);
+            });
 
         var group = app.MapGroup("/api/v1/integration").RequireAuthorization("MerchantClient").WithTags("Merchant server API");
         group.MapPost("/orders", (Invoice invoice, HttpContext context, ISalesDesk desk, CancellationToken ct) =>
@@ -67,6 +73,11 @@ internal static class IntegrationEndpoints
         });
         group.MapPost("/webhooks", (WebhookDestination request, HttpContext context, IIntegrationDesk desk, CancellationToken ct) =>
             desk.Subscribe(Require(context, "webhooks").ClientId, request.Receiver, ct));
+        group.MapPost("/orders/{id:guid}/refunds", (Guid id, RefundInput input, HttpContext context, IRefunds refunds, CancellationToken ct) =>
+        {
+            var client = Require(context, "refund");
+            return refunds.Request(client.OwnerId, client.MerchantId, id, context.Request.Headers["Idempotency-Key"].ToString(), input, client.TerminalId, ct);
+        });
         group.MapGet("/webhooks", (HttpContext context, IIntegrationDesk desk, CancellationToken ct) =>
             desk.History(Require(context, "webhooks").ClientId, ct));
     }

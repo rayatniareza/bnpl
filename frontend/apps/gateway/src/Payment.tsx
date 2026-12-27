@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, createSessionClient } from '@ry/api-client'
 import { formatToman, jalali, latinDigits, normalizeMobile, persianDigits } from '@ry/localization'
-import { Button, Checkbox, Input, Spinner } from '@ry/ui'
+import { Alert, Button, Checkbox, Input, Select, Spinner } from '@ry/ui'
 
 const client = createSessionClient('customer', import.meta.env.VITE_API_URL)
 const auth = '/api/v1/auth/customer'
@@ -34,11 +34,49 @@ const labels: Record<string, string> = {
   ProcessingConfirmation: 'در حال ثبت نهایی خرید',
   PendingResolution: 'نتیجه پرداخت هنوز مشخص نیست. دوباره پرداخت نکنید.',
   Cancelled: 'خرید لغو شد',
+  CancelRequested: 'در انتظار ثبت لغو خرید',
+  LatePaymentRefundDue: 'پرداخت پس از پایان مهلت دریافت شد. خرید ثبت نشده و وجه در انتظار بازپرداخت است.',
   Failed: 'خرید انجام نشد',
   Expired: 'مهلت پرداخت به پایان رسیده است',
   Confirmed: 'خرید با موفقیت ثبت شد',
   Refunded: 'خرید مرجوع شده است',
   PartiallyRefunded: 'بخشی از خرید مرجوع شده است',
+}
+
+const processing = ['CheckoutStarted', 'CreditReserved', 'ProcessingConfirmation', 'PendingResolution', 'CancelRequested']
+const guidance: Record<string, string> = {
+  PendingResolution: 'ممکن است نتیجه بعداً مشخص شود. از دکمه بررسی وضعیت استفاده کنید.',
+  CancelRequested: 'لغو هنوز قطعی نیست. تا مشخص شدن نتیجه خرید، پرداخت دیگری انجام ندهید.',
+  Failed: 'این سفارش تکمیل نشد. برای پیگیری یا دریافت لینک جدید با فروشگاه تماس بگیرید.',
+  Cancelled: 'برای خرید دوباره، از فروشگاه لینک جدید بخواهید.',
+  Expired: 'این لینک دیگر قابل استفاده نیست. برای ادامه، لینک تازه‌ای از فروشگاه دریافت کنید.',
+  Confirmed: 'برای دیدن رسید و اقساط، بخش «خریدهای من» را در برنامه مشتری باز کنید.',
+}
+
+function Breakdown({ initial, principal }: { initial: string; principal: string }) {
+  return <dl className="checkout-facts">
+    <div><dt>پرداخت امروز</dt><dd>{money(initial)}</dd></div>
+    <div><dt>مبلغ تأمین مالی</dt><dd>{money(principal)}</dd></div>
+  </dl>
+}
+
+function Preview({ option }: { option: Option }) {
+  const projected = BigInt(option.availableRial) - BigInt(option.principalRial)
+  return <section className="checkout-panel stack" aria-labelledby="checkout-preview-title">
+    <h2 id="checkout-preview-title">برنامه پرداخت</h2>
+    <Breakdown initial={option.initialRial} principal={option.principalRial} />
+    {option.futureRial.length > 0 && <ol className="checkout-schedule" aria-label="اقساط بعدی">
+      {option.futureRial.map((amount, index) => <li className="between" key={index}>
+        <span>قسط {persianDigits(String(index + (option.initialRial === '0' ? 1 : 2)))} · {jalali(new Date(`${option.dueDates[index]}T00:00:00Z`))}</span>
+        <strong>{money(amount)}</strong>
+      </li>)}
+    </ol>}
+    <dl className="checkout-facts">
+      <div><dt>اعتبار قابل استفاده پیش از خرید</dt><dd>{money(option.availableRial)}</dd></div>
+      {projected >= 0n && <div><dt>اعتبار قابل استفاده برآوردی پس از رزرو</dt><dd>{money(projected.toString())}</dd></div>}
+    </dl>
+    <small>این مبلغ برآورد است. تا تأیید خرید، مصرف اعتبار قطعی نیست.</small>
+  </section>
 }
 
 function Login({ done }: { done: () => void }) {
@@ -69,6 +107,7 @@ function Login({ done }: { done: () => void }) {
       }}
     >
       <h1>ورود به حساب مشتری</h1>
+      <p>برای مشاهده اعتبار قابل استفاده برای این سفارش، با شماره موبایل خود وارد شوید.</p>
       {challenge ? (
         <>
           <small>
@@ -92,6 +131,7 @@ function Login({ done }: { done: () => void }) {
           inputMode="tel"
           dir="ltr"
           required
+          maxLength={6}
           value={mobile}
           onChange={(e) => setMobile(e.target.value)}
         />
@@ -104,6 +144,7 @@ function Login({ done }: { done: () => void }) {
         <Button
           type="button"
           variant="outline"
+          disabled={login.isPending}
           onClick={() => {
             setChallenge('')
             setCode('')
@@ -122,6 +163,7 @@ export function Payment({ token }: { token: string }) {
   const [selected, select] = useState('')
   const [accept, setAccept] = useState(false)
   const [scenario, setScenario] = useState('success')
+  const [unacknowledged, setUnacknowledged] = useState(false)
   const session = useQuery({
     queryKey: ['gateway-auth'],
     queryFn: () => client.get<{ authenticated: boolean }>(`${auth}/status`),
@@ -137,9 +179,7 @@ export function Payment({ token }: { token: string }) {
     gcTime: 0,
     refetchInterval: (q) =>
       !q.state.error &&
-      ['CheckoutStarted', 'CreditReserved', 'ProcessingConfirmation', 'PendingResolution'].includes(
-        q.state.data?.status ?? '',
-      )
+      (processing.includes(q.state.data?.status ?? '') || (unacknowledged && q.state.data?.status === 'AwaitingInitialPayment'))
         ? 3000
         : false,
   })
@@ -156,8 +196,12 @@ export function Payment({ token }: { token: string }) {
         simulation: scenario,
       }),
     retry: false,
-    onSuccess: (data) => cache.setQueryData(key, data),
-    onError: () => void order.refetch(),
+    onSuccess: (data) => { setUnacknowledged(false); cache.setQueryData(key, data) },
+    onError: (error, command) => {
+      if (command === 'pay' && (!(error instanceof ApiError) || error.kind !== 'http' || !error.status || error.status >= 500))
+        setUnacknowledged(true)
+      void order.refetch()
+    },
   })
   useEffect(() => {
     const expire = () => {
@@ -171,7 +215,7 @@ export function Payment({ token }: { token: string }) {
   }, [cache])
   if (session.data?.authenticated === false) return <Login done={() => void session.refetch()} />
   if (order.error instanceof ApiError && order.error.status === 404)
-    return <h1>نشست پرداخت معتبر نیست</h1>
+    return <section className="stack"><h1>نشست پرداخت معتبر نیست</h1><p>لینک پرداخت را با فروشگاه بررسی کنید.</p></section>
   if (order.error || session.error)
     return (
       <>
@@ -184,20 +228,17 @@ export function Payment({ token }: { token: string }) {
   if (!view) return <Spinner label="در حال دریافت اطلاعات خرید" />
   return (
     <section className="stack w-full text-start">
-      <strong className="text-warning">درگاه پرداخت آزمایشی</strong>
-      <h1>{view.merchantName}</h1>
-      <small>
-        شماره سفارش <bdi>{view.number}</bdi>
-      </small>
-      <p>
-        مبلغ کل خرید: <strong>{money(view.grossRial)}</strong>
-      </p>
+      <header className="checkout-panel checkout-order stack">
+        <h1>{view.merchantName}</h1>
+        <small>شماره سفارش <bdi>{view.number}</bdi></small>
+        <p>مبلغ کل خرید: <strong>{money(view.grossRial)}</strong></p>
+      </header>
       {view.status === 'AwaitingCustomer' ? (
         <>
           <fieldset className="stack">
             <legend>انتخاب اعتبار</legend>
             {view.options.map((o) => (
-              <label key={o.facilityId} className="row">
+              <label key={o.facilityId} className="checkout-option">
                 <input
                   type="radio"
                   name="facility"
@@ -207,7 +248,7 @@ export function Payment({ token }: { token: string }) {
                     setAccept(false)
                   }}
                 />
-                {o.productName} · قابل استفاده: {money(o.availableRial)}
+                <span>{o.productName} · قابل استفاده: {money(o.availableRial)}</span>
               </label>
             ))}
             {!view.options.length && (
@@ -219,19 +260,7 @@ export function Payment({ token }: { token: string }) {
           </fieldset>
           {option && (
             <>
-              <p>پرداخت امروز: {money(option.initialRial)}</p>
-              <p>مبلغ تأمین مالی: {money(option.principalRial)}</p>
-              <ol className="stack">
-                {option.futureRial.map((amount, i) => (
-                  <li className="row justify-between" key={i}>
-                    <span>
-                      قسط {persianDigits(String(i + (option.initialRial === '0' ? 1 : 2)))} ·{' '}
-                      {jalali(new Date(option.dueDates[i] + 'T00:00:00Z'))}
-                    </span>
-                    <strong>{money(amount)}</strong>
-                  </li>
-                ))}
-              </ol>
+              <Preview option={option} />
               <Checkbox
                 label="شرایط خرید آزمایشی و برنامه اقساط را می‌پذیرم"
                 checked={accept}
@@ -249,44 +278,38 @@ export function Payment({ token }: { token: string }) {
       ) : (
         <>
           <h2 role="status">{labels[view.status] ?? 'در حال بررسی سفارش'}</h2>
-          {view.initialRial && <p>سهم پرداخت امروز: {money(view.initialRial)}</p>}
-          {view.principalRial && <p>اصل اعتبار: {money(view.principalRial)}</p>}
+          {view.initialRial !== null && view.principalRial !== null && <Breakdown initial={view.initialRial} principal={view.principalRial} />}
+          {guidance[view.status] && <p>{guidance[view.status]}</p>}
           {view.status === 'AwaitingInitialPayment' && (
             <>
-              <label>
-                سناریوی شبیه‌ساز
-                <select
-                  className="w-full p-3"
-                  value={scenario}
-                  onChange={(e) => setScenario(e.target.value)}
-                >
+                <Select label="سناریوی شبیه‌ساز" value={scenario} disabled={action.isPending || unacknowledged} onChange={(e) => setScenario(e.target.value)}>
                   <option value="success">پرداخت موفق</option>
                   <option value="failure">پرداخت ناموفق</option>
                   <option value="delayed">تأیید با تأخیر</option>
                   <option value="unknown">نتیجه نامشخص</option>
                   <option value="timeout">پایان مهلت پاسخ</option>
-                </select>
-              </label>
-              <Button disabled={action.isPending} onClick={() => action.mutate('pay')}>
+                </Select>
+              <Button disabled={action.isPending || unacknowledged} onClick={() => action.mutate('pay')}>
                 پرداخت آزمایشی
               </Button>
               <Button
                 variant="outline"
-                disabled={action.isPending}
+                disabled={action.isPending || unacknowledged}
                 onClick={() => action.mutate('cancel')}
               >
                 لغو خرید
               </Button>
             </>
           )}
-          {view.status === 'PendingResolution' && (
+          {(processing.includes(view.status) || (unacknowledged && view.status === 'AwaitingInitialPayment')) && (
             <Button variant="outline" onClick={() => void order.refetch()}>
               بررسی وضعیت پرداخت
             </Button>
           )}
         </>
       )}
-      {action.isError && <p role="alert">درخواست تکمیل نشد. وضعیت سفارش را بررسی کنید.</p>}
+      {unacknowledged && view.status === 'AwaitingInitialPayment' && <Alert tone="warning">پاسخ پرداخت دریافت نشد. وضعیت را بررسی کنید و پرداخت را تکرار نکنید.</Alert>}
+      {action.isError && !unacknowledged && <p role="alert">درخواست تکمیل نشد. وضعیت سفارش را بررسی کنید.</p>}
     </section>
   )
 }

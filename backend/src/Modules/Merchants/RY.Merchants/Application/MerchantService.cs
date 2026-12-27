@@ -81,6 +81,23 @@ internal sealed partial class MerchantService(IMerchantsStore store, IAuditWrite
 
     public Task<MerchantMetrics> Metrics(CancellationToken ct) { AdminOnly(actor); return store.MetricsAsync(ct); }
 
+    public async Task<MerchantDirectoryPage> Directory(int? page, CancellationToken ct)
+    {
+        var date = Today;
+        var candidates = await store.SearchAsync(new(Math.Clamp(page ?? 1, 1, 100000), 20,
+            null, MerchantStatus.Active, "merchantNumber", false), ct);
+        var items = new List<MerchantDirectoryItem>();
+        foreach (var merchant in candidates.Items)
+        {
+            if (!await OperationalRules.IsOperational(store, merchant, date, ct)) continue;
+            var branches = (await store.ResourcesAsync<Branch>(merchant.Id, ct)).ToDictionary(branch => branch.Id);
+            var terminals = await store.ResourcesAsync<Terminal>(merchant.Id, ct);
+            if (terminals.Any(t => branches.TryGetValue(t.BranchId, out var branch) && t.Operational(branch, true)))
+                items.Add(new(merchant.Id, merchant.Profile.DisplayName));
+        }
+        return new(items.ToArray(), candidates.Page * candidates.PageSize < candidates.Total);
+    }
+
     public async Task<MerchantView> Profile(Guid? id, bool sensitive, CancellationToken ct)
     {
         var scope = await Resolve(id, "profile.read", false, ct);

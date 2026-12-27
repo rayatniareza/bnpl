@@ -119,7 +119,11 @@ export async function openMerchantSmoke(page: Page, authenticatedOffice?: Page) 
   }
 }
 
-export async function onboardMerchant(office: Page, screenshots = false) {
+export async function onboardMerchant(
+  office: Page,
+  screenshots = false,
+  immediateSettlement = false,
+) {
   const businessCategory = await category(office)
   await office.goto(`${admin}/merchants`)
   const values = merchantProfile(businessCategory.id)
@@ -215,14 +219,16 @@ export async function onboardMerchant(office: Page, screenshots = false) {
   }
 
   await tab(office, 'قراردادها')
-  const commission = { percentageBasisPoints: '250', fixedAmountRial: '1000' }
+  const commission = immediateSettlement
+    ? { percentageBasisPoints: '500', fixedAmountRial: '0' }
+    : { percentageBasisPoints: '250', fixedAmountRial: '1000' }
   const contract = await create<Entity>(office, 'merchant-contract-create', `${base}/contracts`, {
     effectiveFrom: date(-1),
     effectiveTo: date(90),
     signedDocumentId: documentIds[2]!,
     ...commission,
-    settlementFrequency: 'CustomDelay',
-    settlementDelayDays: '1',
+    settlementFrequency: immediateSettlement ? 'Daily' : 'CustomDelay',
+    ...(immediateSettlement ? {} : { settlementDelayDays: '1' }),
     minimumSettlementAmountRial: '500000',
     settlementAccountId: bank.id,
   })
@@ -252,8 +258,8 @@ export async function onboardMerchant(office: Page, screenshots = false) {
     { keepOpen: true },
   )
   expect(preview).toMatchObject({
-    commissionRial: '3500',
-    merchantNetRial: '96500',
+    commissionRial: immediateSettlement ? '5000' : '3500',
+    merchantNetRial: immediateSettlement ? '95000' : '96500',
     currency: 'IRR',
   })
   await expect(office.getByTestId('merchant-fee-result')).toBeVisible()

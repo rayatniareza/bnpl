@@ -2,11 +2,12 @@
 import '@testing-library/jest-dom/vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 import { ApiError } from '@ry/api-client'
-import { api, auth, merchantPath, root, type Identity, type Membership } from './api'
+import { api, auth, MerchantContext, merchantPath, root, type Identity, type Membership } from './api'
 import { Merchant } from './Merchant'
+import { CreateOrder, OrderDetail } from './Orders'
 
 vi.hoisted(() => { vi.stubEnv('VITE_API_URL', 'http://localhost:8080') })
 vi.mock('@ry/shell', async importOriginal => ({
@@ -27,6 +28,69 @@ function show(path = '/') {
 }
 
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
+
+it('reviews the next item refund using cumulative discount rounding before submission', async () => {
+  vi.spyOn(api, 'get').mockImplementation(async path => {
+    if (path === merchantPath('first', 'orders/order')) return { id: 'order', number: 'RY-ORD-1', reference: 'INV-1', status: 'PartiallyRefunded', grossRial: '100', commissionRial: '5', merchantNetRial: '95' }
+    if (path === merchantPath('first', 'orders/order/refunds')) return []
+    if (path === merchantPath('first', 'orders/order/refund-options')) return { canRequest: true, remainingRial: '34', lines: [
+      { productReference: 'SKU', description: 'کالا', originalQuantity: 3, claimedQuantity: 2, totalRial: '100' },
+    ] }
+    throw new Error('unexpected GET')
+  })
+  const post = vi.spyOn(api, 'post').mockImplementation(() => new Promise(() => {}))
+  const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  await act(async () => { render(<MemoryRouter initialEntries={['/orders/order']}><QueryClientProvider client={cache}>
+    <MerchantContext.Provider value={{ ...membership('first'), role: 'MerchantOwner' }}><Routes><Route path="/orders/:id" element={<OrderDetail />} /></Routes></MerchantContext.Provider>
+  </QueryClientProvider></MemoryRouter>) })
+  fireEvent.change(await screen.findByLabelText('نوع مرجوعی'), { target: { value: 'items' } })
+  fireEvent.change(screen.getByLabelText('تعداد مرجوعی کالا (SKU)'), { target: { value: '1' } })
+  fireEvent.change(screen.getByLabelText('دلیل مرجوعی'), { target: { value: 'مرجوعی تست' } })
+  fireEvent.submit(screen.getByRole('button', { name: 'بازبینی مرجوعی' }).closest('form')!)
+  expect(post).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'درخواست مرجوعی آزمایشی' }))
+  await waitFor(() => expect(post).toHaveBeenCalledExactlyOnceWith(merchantPath('first', 'orders/order/refunds'), {
+    amountRial: '34', reason: 'مرجوعی تست', simulation: 'success', items: [{ productReference: 'SKU', quantity: 1 }],
+  }, expect.any(String)))
+})
+
+it('reviews an itemized invoice and submits exact Rial strings only after confirmation', async () => {
+  vi.spyOn(api, 'get').mockImplementation(async path => {
+    if (path === `${auth}/status`) return { authenticated: true }
+    if (path === `${auth}/me`) return identity
+    if (path === `${root}/memberships`) return [{ ...membership('first'), role: 'MerchantOwner' }]
+    if (path === merchantPath('first', 'branches')) return [{ id: 'b1', status: 'Active', branchName: 'شعبه اول' }]
+    if (path === merchantPath('first', 'terminals')) return [{ id: 't1', branchId: 'b1', status: 'Active', terminalName: 'ترمینال اول' }]
+    throw new Error('unexpected GET')
+  })
+  const post = vi.spyOn(api, 'post').mockImplementation(() => new Promise(() => {}))
+  const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  await act(async () => { render(<MemoryRouter><QueryClientProvider client={cache}>
+    <MerchantContext.Provider value={{ ...membership('first'), role: 'MerchantOwner' }}><CreateOrder /></MerchantContext.Provider>
+  </QueryClientProvider></MemoryRouter>) })
+  const add = await screen.findByRole('button', { name: 'افزودن ردیف فاکتور' })
+  fireEvent.click(add)
+  const change = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+  change('شماره فاکتور پذیرنده', 'INV-1')
+  change('شرح سفارش', 'شرح سفارش تست')
+  change('کد کالا', 'SKU-1')
+  change('شرح کالا', 'کالای آزمایشی')
+  change('تعداد', '2')
+  change('مبلغ واحد (ریال)', '۶۰۰۰۰۰۰۱')
+  change('تخفیف کل ردیف (ریال)', '۱')
+  await screen.findByRole('option', { name: 'شعبه اول' })
+  change('شعبه', 'b1')
+  await screen.findByRole('option', { name: 'ترمینال اول' })
+  change('ترمینال', 't1')
+  fireEvent.submit(screen.getByRole('button', { name: 'بازبینی سفارش' }).closest('form')!)
+  expect(screen.getByRole('heading', { name: 'بازبینی سفارش' })).toBeVisible()
+  expect(post).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'ایجاد سفارش و لینک پرداخت' }))
+  await waitFor(() => expect(post).toHaveBeenCalledExactlyOnceWith(merchantPath('first', 'orders'), {
+    reference: 'INV-1', description: 'شرح سفارش تست', branchId: 'b1', terminalId: 't1', validMinutes: 60,
+    amountRial: '120000001', items: [{ productReference: 'SKU-1', description: 'کالای آزمایشی', quantity: 2, unitPriceRial: '60000001', discountRial: '1' }],
+  }, expect.any(String)))
+})
 
 it('redirects an anonymous deep link and does not fetch private data', async () => {
   const get = vi.spyOn(api, 'get').mockResolvedValue({ authenticated: false })

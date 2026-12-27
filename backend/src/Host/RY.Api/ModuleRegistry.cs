@@ -11,6 +11,10 @@ using RY.Payments;
 using RY.Orders;
 using RY.Lending;
 using RY.Settlement;
+using RY.Treasury;
+using RY.Reconciliation;
+using RY.Notifications;
+using RY.Collections;
 
 namespace RY.Api;
 
@@ -20,8 +24,7 @@ internal static class ModuleRegistry
 {
     private static readonly string[] Planned =
     [
-        "Treasury", "Reconciliation", "Collections",
-        "Notifications", "Reporting"
+        "Reporting"
     ];
 
     public static readonly ModuleInfo[] All =
@@ -39,6 +42,10 @@ internal static class ModuleRegistry
         new("Orders", OrdersModule.Schema, "Foundation"),
         new("Lending", LendingModule.Schema, "Foundation"),
         new("Settlement", SettlementModule.Schema, "Foundation"),
+        new("Treasury", TreasuryModule.Schema, "Foundation"),
+        new("Reconciliation", ReconciliationModule.Schema, "Foundation"),
+        new("Notifications", NotificationsModule.Schema, "Foundation"),
+        new("Collections", CollectionsModule.Schema, "Foundation"),
         .. Planned.Select(name => new ModuleInfo(name, name.ToLowerInvariant(), "Planned"))
     ];
 
@@ -57,6 +64,10 @@ internal static class ModuleRegistry
         OrdersModule.Register(services, postgres);
         LendingModule.Register(services, postgres);
         SettlementModule.Register(services, postgres);
+        TreasuryModule.Register(services, postgres);
+        ReconciliationModule.Register(services, postgres);
+        NotificationsModule.Register(services, postgres);
+        CollectionsModule.Register(services, postgres);
     }
 
     public static async Task MigrateAsync(IServiceProvider provider, IHostEnvironment environment, CancellationToken token)
@@ -77,5 +88,9 @@ internal static class ModuleRegistry
         await OrdersModule.MigrateAsync(scope.ServiceProvider, token);
         await LendingModule.MigrateAsync(scope.ServiceProvider, token);
         await SettlementModule.MigrateAsync(scope.ServiceProvider, token);
+        await TreasuryModule.MigrateAsync(scope.ServiceProvider, token);
+        await ReconciliationModule.MigrateAsync(scope.ServiceProvider, token);
+        await NotificationsModule.MigrateAsync(scope.ServiceProvider, token);
+        await CollectionsModule.MigrateAsync(scope.ServiceProvider, token);
     }
 }

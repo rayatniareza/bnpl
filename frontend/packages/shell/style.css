@@ -9,7 +9,7 @@
 }
 .topbar,
 .portal aside {
-  background: white;
+  background: var(--color-paper);
   border: solid var(--color-line);
 }
 .topbar {
@@ -17,7 +17,7 @@
   border-width: 0 0 1px;
 }
 .portal main {
-  max-width: 78rem;
+  max-width: var(--width-operations);
   margin: auto;
   padding: clamp(1rem, 3vw, 2.2rem);
   gap: 1.35rem;
@@ -52,7 +52,7 @@
 }
 @media (min-width: 60rem) {
   .portal {
-    grid-template-columns: 16rem minmax(0, 1fr);
+    grid-template-columns: var(--width-sidebar) minmax(0, 1fr);
   }
   .portal aside {
     display: block;
@@ -66,7 +66,7 @@
   }
   .admin aside {
     background: var(--color-ink);
-    color: white;
+    color: var(--color-on-brand);
   }
   .admin aside .brand svg path:last-child {
     fill: var(--color-accent);
@@ -76,14 +76,14 @@
   }
   .admin aside .navlist a:hover {
     background: var(--color-deep);
-    color: white;
+    color: var(--color-on-brand);
   }
   .admin aside .active {
     background: var(--color-primary);
-    color: white;
+    color: var(--color-on-brand);
   }
   .compact {
-    grid-template-columns: 5rem minmax(0, 1fr);
+    grid-template-columns: var(--width-sidebar-compact) minmax(0, 1fr);
   }
   .compact aside :is(span, strong) {
     display: none;
@@ -102,12 +102,40 @@
   align-items: center;
   gap: 0.6rem;
   font-weight: 750;
-  min-height: 44px;
+  min-height: var(--control-min);
 }
 .brand svg {
   border-inline-end: 1px solid var(--color-line);
   padding-inline-end: 0.6rem;
   box-sizing: content-box;
+}
+.access-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: min(calc(100% - 2rem), 66rem);
+  margin: clamp(1rem, 8vh, 6rem) auto;
+  background: var(--color-paper);
+  border: var(--border-default) solid var(--color-line);
+  border-radius: var(--radius-panel);
+}
+.access-intro {
+  align-content: space-between;
+  gap: clamp(1rem, 4vw, 4rem);
+  padding: clamp(1.25rem, 5vw, 3rem);
+  color: var(--color-on-brand);
+  background: var(--color-ink);
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+}
+.access-intro .brand { justify-self: start; }
+.access-intro .brand svg path:last-child { fill: var(--color-accent); }
+.access-intro :focus-visible { outline-color: var(--color-accent); }
+.access-eyebrow { color: var(--color-accent); font-weight: var(--weight-semibold); font-size: var(--type-support); }
+.access-heading { color: var(--color-on-brand); font-size: clamp(1.4rem, 3.2vw, 2.45rem); line-height: var(--leading-heading); font-weight: var(--weight-bold); }
+.access-description { color: var(--color-line); max-inline-size: 32ch; }
+.access-content { min-inline-size: 0; align-content: center; padding: clamp(1rem, 4vw, 3rem); }
+@media (min-width: 48rem) {
+  .access-layout { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); min-block-size: 29rem; }
+  .access-intro { border-radius: 0 var(--radius-panel) var(--radius-panel) 0; }
 }
 .details > div {
   display: flex;

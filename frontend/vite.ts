@@ -8,6 +8,7 @@ const fontLicense = new URL(
 )
 export const config = (port: number) =>
   defineConfig({
+    base: process.env.VITE_BASE_PATH || '/',
     plugins: [
       react(),
       tailwind(),
@@ -23,5 +24,8 @@ export const config = (port: number) =>
         },
       },
     ],
-    server: { port, strictPort: true },
+    server: { 
+      host: '0.0.0.0',
+      port, 
+      strictPort: true },
   })

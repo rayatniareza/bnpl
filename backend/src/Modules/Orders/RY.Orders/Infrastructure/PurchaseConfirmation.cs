@@ -7,14 +7,36 @@ using RY.Orders.Contracts;
 using RY.Orders.Domain;
 using RY.Products.Contracts;
 using RY.Settlement.Contracts;
+using RY.Treasury.Contracts;
 
 namespace RY.Orders.Infrastructure;
 
 internal sealed class PurchaseConfirmation(ICreditCaptureService capture, ICreditFacilityQuery facilities,
     IMerchantQueries merchants, IMerchantSales sales, ILoanBook loans, IMerchantPayables payables,
     ILedgerAccountQueryService accounts, IFinancialPartyResolver parties, IFinancialPostingService ledger,
-    SalesDesk desk, TimeProvider clock)
+    SalesDesk desk, TimeProvider clock, IPurchaseFunding funding, OrdersDbContext db)
 {
+    public async Task RecognizeLateReceipt(Purchase order, CancellationToken ct)
+    {
+        var reference = order.Id.ToString("N");
+        var customer = order.CustomerId!.Value;
+        var amount = order.ImmediateRial!.Value;
+        var released = await capture.ResolveLateReceiptAsync(new(order.ReservationId!.Value, customer, reference,
+            order.IntentId?.ToString("N"), $"late:{reference}"), ct);
+        if (released.Status != "Expired" || released.DrawId is not null) throw new OrderError("order.release_required");
+        var buyer = await parties.ResolveAsync("Orders", "Customer", customer.ToString("N"), $"C-{customer:N}", ct);
+        var clearing = await accounts.FindAsync("1120", ct) ?? throw new OrderError("order.account_missing");
+        var payable = await accounts.FindAsync("2120", ct) ?? throw new OrderError("order.account_missing");
+        var journal = await ledger.PostAsync(new("Orders", "LatePaymentRefundDue", reference, $"late:{reference}",
+            SalesDesk.BusinessDate(clock.GetUtcNow()), "IRR", "Verified development payment after checkout deadline",
+            [new(clearing.Id, "Debit", new(amount)), new(payable.Id, "Credit", new(amount), buyer.Id)]), ct);
+        db.Add(new Refund { OrderId = order.Id, Key = Refunds.LateReceiptKey, Reason = "Verified after checkout deadline",
+            Simulation = "success", Gross = amount, Cash = amount, JournalId = journal.JournalEntryId,
+            CreatedAtUtc = clock.GetUtcNow(), Status = "CashApproval" });
+        order.Transition(Phase.LatePaymentRefundDue);
+        await desk.Record(order, null, "LatePaymentRefundDue", ct);
+    }
+
     public async Task Apply(Purchase order, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
@@ -41,6 +63,7 @@ internal sealed class PurchaseConfirmation(ICreditCaptureService capture, ICredi
             throw new OrderError("order.capture_mismatch");
         var loan = await loans.OpenAsync(new(order.Id, customer, order.MerchantId, facility.Id, draw, facility.OrganizationId,
             order.GrossRial, principal, product, purchaseDate), ct);
+        await funding.AllocateAsync(order.Id, order.MerchantNetRial, date, ct);
         var buyer = await parties.ResolveAsync("Orders", "Customer", customer.ToString("N"), $"C-{customer:N}", ct);
         var merchant = await parties.ResolveAsync("Orders", "Merchant", order.MerchantId.ToString("N"), $"M-{order.MerchantId:N}", ct);
         var lines = new List<PostingLine>();

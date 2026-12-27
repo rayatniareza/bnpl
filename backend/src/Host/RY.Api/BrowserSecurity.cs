@@ -73,8 +73,14 @@ internal static class BrowserSecurity
                     await next(http);
                     // Expected denials may persist security events, lockouts and attempt counters.
                     var atomicCommand = integration || path.StartsWithSegments("/api/v1/merchant/clients") || path.StartsWithSegments("/api/v1/admin/finance") ||
+                        path.StartsWithSegments("/api/v1/admin/settlement") ||
+                        path.StartsWithSegments("/api/v1/admin/treasury") ||
+                        path.StartsWithSegments("/api/v1/admin/reconciliation") ||
+                        path.StartsWithSegments("/api/v1/admin/collections") ||
+                        path.StartsWithSegments("/api/v1/customers/me/loans") ||
                         path.StartsWithSegments("/api/v1/customers/me/checkout") || path.StartsWithSegments("/api/v1/merchant/orders") ||
                         path.StartsWithSegments("/api/v1/admin/payments") ||
+                        path.StartsWithSegments("/api/v1/admin/orders") ||
                         path.StartsWithSegments("/api/v1/admin/credit") || path.StartsWithSegments("/api/v1/customers/me/credit") ||
                         path.StartsWithSegments("/api/v1/admin/products") || path.StartsWithSegments("/api/v1/admin/risk");
                     if (atomicCommand ? http.Response.StatusCode is >= 200 and < 300 : http.Response.StatusCode < 500)

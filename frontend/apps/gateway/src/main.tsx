@@ -5,6 +5,7 @@ import { Brand, mount, useApi, useOnline } from '@ry/shell'
 import { ApiError } from '@ry/api-client'
 import { useEffect, useState } from 'react'
 import { Payment } from './Payment'
+import './checkout.css'
 
 const messages = {
   invalid: 'نشست پرداخت معتبر نیست',
@@ -78,10 +79,11 @@ function Checkout() {
 }
 function Gateway() {
   return (
-    <div className="min-h-dvh flex flex-col items-center justify-center gap-6 p-4">
-      <Brand title="درگاه پرداخت رای" />
-      <main className="w-full max-w-md">
-        <Card className="stack text-center justify-items-center border-t-4 border-t-primary">
+    <div className="checkout-shell min-h-dvh flex flex-col items-center gap-6 p-4">
+      <header className="checkout-brand"><Brand title="درگاه پرداخت رای" /></header>
+      <main className="checkout-frame stack">
+        <p className="checkout-development">درگاه پرداخت آزمایشی · بدون جابه‌جایی وجه واقعی</p>
+        <Card className="stack text-center justify-items-center">
           <Routes>
             <Route path="/checkout/:sessionId" element={<Checkout />} />
             <Route path="*" element={<Checkout />} />

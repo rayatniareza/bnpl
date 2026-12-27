@@ -7,6 +7,38 @@ namespace RY.Credit.Infrastructure;
 
 internal sealed partial class CapacityEngine
 {
+    public async Task<CreditReconciliationSnapshot> SnapshotAsync(CancellationToken ct = default)
+    {
+        var facilities = await db.Facilities.AsNoTracking().Where(f => f.OrganizationId != null)
+            .Select(f => new { OrganizationId = f.OrganizationId!.Value, f.OrganizationProgramId, f.CreditLimitRial,
+                f.UtilizedAmountRial, f.ReservedAmountRial, f.BlockedAmountRial }).ToArrayAsync(ct);
+        static long Sum(IEnumerable<long> values) => values.Aggregate(0L, (total, value) => checked(total + value));
+        static OrganizationCreditExposure Exposure(string scope, Guid organizationId, Guid? programId,
+            IEnumerable<(long Limit, long Utilized, long Reserved, long Blocked)> rows)
+        {
+            var positions = rows.ToArray();
+            return new(scope, organizationId, programId, positions.LongLength,
+                Sum(positions.Select(x => x.Limit)).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                Sum(positions.Select(x => x.Utilized)).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                Sum(positions.Select(x => x.Reserved)).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                Sum(positions.Select(x => x.Blocked)).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+        var exposureRows = facilities.Select(x => (x.OrganizationId, x.OrganizationProgramId, Limit: x.CreditLimitRial,
+            Utilized: x.UtilizedAmountRial, Reserved: x.ReservedAmountRial, Blocked: x.BlockedAmountRial)).ToArray();
+        var exposures = new List<OrganizationCreditExposure>();
+        foreach (var organization in exposureRows.GroupBy(x => x.OrganizationId).OrderBy(x => x.Key))
+        {
+            exposures.Add(Exposure("Organization", organization.Key, null, organization.Select(x => (x.Limit, x.Utilized, x.Reserved, x.Blocked))));
+            foreach (var program in organization.Where(x => x.OrganizationProgramId.HasValue)
+                .GroupBy(x => x.OrganizationProgramId).OrderBy(x => x.Key))
+                exposures.Add(Exposure("OrganizationProgram", organization.Key, program.Key,
+                    program.Select(x => (x.Limit, x.Utilized, x.Reserved, x.Blocked))));
+        }
+        var integrity = await VerifyAsync(null, ct);
+        var movements = await db.Movements.AsNoTracking().LongCountAsync(ct);
+        return new(integrity, movements, exposures.ToArray());
+    }
+
     public async Task<IntegrityView> VerifyAsync(Guid? facilityId = null, CancellationToken ct = default)
     {
         // One SQL statement for the projection and related histories, so concurrent commits cannot produce a false mismatch.

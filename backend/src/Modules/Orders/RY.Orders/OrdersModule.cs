@@ -26,7 +26,12 @@ public static class OrdersModule
         services.AddAuthorization(options => options.AddPolicy("MerchantClient", policy =>
             policy.AddAuthenticationSchemes("MerchantClient").RequireAuthenticatedUser().RequireClaim("client")));
         services.AddScoped<ICheckout, Checkout>();
+        services.AddScoped<ICustomerPurchases, CustomerPurchases>();
+        services.AddScoped<IOperatorOrders, OperatorOrders>();
         services.AddScoped<CheckoutProcessor>();
+        services.AddScoped<LocalWebhook>();
+        services.AddScoped<Refunds>();
+        services.AddScoped<IRefunds>(sp => sp.GetRequiredService<Refunds>());
         services.AddScoped<PurchaseConfirmation>();
         services.AddHostedService<CheckoutWorker>();
         services.AddScoped<ISalesDesk>(sp => sp.GetRequiredService<SalesDesk>());

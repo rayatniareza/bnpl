@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using RY.Orders.Contracts;
+using RY.Orders.Infrastructure;
 
 namespace RY.IntegrationTests;
 
@@ -37,6 +39,47 @@ public sealed partial class WorkflowTests
         await Write(seller, $"{MerchantAuth}/login", new { username = "sale-owner", password });
         await Write(seller, $"{MerchantAuth}/change-password", new { currentPassword = password, newPassword = Password() });
         return (id, branch, terminal);
+    }
+
+    [Fact]
+    public async Task Merchant_client_rotation_and_local_delivery_are_durable()
+    {
+        using var admin = Browser(AdminOrigin);
+        await SuperAdmin(admin);
+        using var seller = Browser(MerchantOrigin);
+        var (merchant, branch, terminal) = await SalesFixture(admin, seller);
+        var route = $"{Portal}/clients?merchantId={merchant}";
+        var created = await Write(seller, route, new { terminalId = terminal, scopes = new[] { "create", "read", "webhooks" } });
+        var clientId = created.GetProperty("id").GetGuid();
+        var credential = created.GetProperty("credential").GetString()!;
+        using var integration = api.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
+        integration.DefaultRequestHeaders.Authorization = new("Bearer", credential);
+        const string integrationBase = "/api/v1/integration";
+        using (var subscribe = await integration.PostAsJsonAsync(integrationBase + "/webhooks", new { receiver = "local:ry-test" }))
+            Assert.True(subscribe.IsSuccessStatusCode);
+        integration.DefaultRequestHeaders.Add("Idempotency-Key", "synthetic-client-order");
+        using var response = await integration.PostAsJsonAsync(integrationBase + "/orders", new Invoice(branch, terminal,
+            "API-1", "Synthetic client invoice", "120000000", 60));
+        response.EnsureSuccessStatusCode();
+        var order = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var orderPath = $"{integrationBase}/orders/{order.GetProperty("id")}";
+        var delivery = await Check<Guid>("SELECT id FROM orders.webhook_outbox");
+        async Task Deliver()
+        {
+            await using var scope = api.Services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<LocalWebhook>().Deliver(delivery, default);
+        }
+        await Task.WhenAll(Deliver(), Deliver());
+        await Deliver();
+        Assert.Equal(1L, await Check<long>("SELECT count(*) FROM orders.delivery_attempts WHERE result='Delivered'"));
+        Assert.Equal(1L, await Check<long>("SELECT count(*) FROM orders.local_receipts"));
+        var rotated = await Write(seller, $"{Portal}/clients/{clientId}/rotate?merchantId={merchant}");
+        using (var stale = await integration.GetAsync(orderPath)) Assert.Equal(HttpStatusCode.Unauthorized, stale.StatusCode);
+        integration.DefaultRequestHeaders.Authorization = new("Bearer", rotated.GetProperty("credential").GetString());
+        using (var current = await integration.GetAsync(orderPath)) current.EnsureSuccessStatusCode();
+        await Write(seller, $"{Portal}/clients/{clientId}/revoke?merchantId={merchant}");
+        using var revoked = await integration.GetAsync(orderPath);
+        Assert.Equal(HttpStatusCode.Unauthorized, revoked.StatusCode);
     }
 
     [Fact]

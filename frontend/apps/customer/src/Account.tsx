@@ -11,17 +11,31 @@ import { Kyc } from './Kyc'
 import { Documents } from './Documents'
 import { Organizations } from './Organizations'
 import { Credit } from './Credit'
+import { InitialPaymentReceipt, PurchaseDetail, Purchases } from './Purchases'
+import { Stores } from './Stores'
+import { Notifications } from './Notifications'
+import { HomeFinances } from './HomeFinances'
 
 const identityKey = ['customer-session']
 const channel = 'ry-customer-session'
 
 function Welcome() {
   return (
-    <section className="banner stack">
-      <span className="text-accent font-bold">رای • خرید اعتباری</span>
-      <h1>امروز انتخاب کن،<br />به‌مرور پرداخت کن</h1>
-      <p>برای تکمیل پروفایل و پیگیری احراز هویت با شماره همراه خود وارد شوید.</p>
-      <Button asChild><Link to="/login">ورود یا ثبت‌نام</Link></Button>
+    <section className="customer-welcome">
+      <div className="stack">
+        <p className="access-eyebrow">رای · خرید اعتباری</p>
+        <h1>امروز انتخاب کن،<br />به‌مرور پرداخت کن</h1>
+        <p>برای دیدن اعتبار و اقساط یا پیگیری احراز هویت، با شماره همراه وارد شوید.</p>
+        <div><Button asChild><Link to="/login">ورود یا ثبت‌نام</Link></Button></div>
+      </div>
+      <aside className="customer-guide stack" aria-label="راهنمای خرید اعتباری">
+        <h2>خرید با رای چگونه است؟</h2>
+        <ol>
+          <li>لینک پرداخت را از فروشگاه بگیرید.</li>
+          <li>اعتبار و برنامه اقساط را در درگاه بررسی کنید.</li>
+          <li>خرید ثبت‌شده و سررسیدها را در رای ببینید.</li>
+        </ol>
+      </aside>
     </section>
   )
 }
@@ -32,7 +46,7 @@ function PrivateRoutes({ services, onLogout }: { services: ReactNode; onLogout: 
   if (profile.isError) return <ErrorState message={message(profile.error)} retry={profile.refetch} />
   const customer = profile.data
   return <Routes>
-    <Route path="/" element={<><Dashboard customer={customer} />{services}</>} />
+    <Route path="/" element={<><Dashboard customer={customer} />{customer.kycStatus === 'Approved' && <HomeFinances />}{services}</>} />
     <Route path="/profile" element={<Profile customer={customer} onLogout={onLogout} />} />
     <Route path="/profile/edit" element={<EditProfile customer={customer} />} />
     <Route path="/sessions" element={<Sessions onLogout={onLogout} />} />
@@ -41,6 +55,11 @@ function PrivateRoutes({ services, onLogout }: { services: ReactNode; onLogout: 
     <Route path="/organizations" element={<Organizations customer={customer} />} />
     <Route path="/organizations/:id" element={<Organizations customer={customer} />} />
     <Route path="/credit/*" element={<Credit customer={customer} />} />
+    <Route path="/purchases" element={<Purchases />} />
+    <Route path="/purchases/:id" element={<PurchaseDetail />} />
+    <Route path="/purchases/:id/receipt" element={<InitialPaymentReceipt />} />
+    <Route path="/stores" element={<Stores />} />
+    <Route path="/notifications" element={<Notifications />} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>
 }

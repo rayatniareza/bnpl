@@ -102,12 +102,23 @@ internal static class Permissions
         new("credit.reservations.read", "مشاهده رزرو اعتبار", "مرور رزروها و وضعیت آن‌ها"),
         new("credit.exposure.read", "مشاهده تعهدات اعتباری", "مرور ظرفیت و مانده مواجهه اعتباری"),
         new("credit.integrity.execute", "کنترل یکپارچگی اعتبار", "تطبیق وضعیت اعتبار با گردش ثبت‌شده"),
+        new("orders.read", "مشاهده سفارش‌ها", "مرور سفارش و شناسه‌های عملیات مرتبط"),
         new("payments.read", "مشاهده پرداخت‌ها", "مرور سوابق و مدارک پرداخت آزمایشی"),
         new("payments.inquire", "استعلام پرداخت", "استعلام نتیجه ثبت‌شده در ارائه‌دهنده آزمایشی"),
+        new("payments.deposit", "ثبت واریز آزمایشی", "درخواست تطبیق پرداخت تأییدشده با واریز شبیه‌سازی‌شده"),
+        new("payments.refund.retry", "تلاش مجدد بازپرداخت", "تلاش مجدد مجاز برای پرداخت نقدی ناموفق بازپرداخت مشتری"),
+        new("payments.resolve", "تعیین تکلیف پرداخت", "ثبت تصمیم مجاز برای نتیجه پرداخت نامشخص؛ اعمال نتیجه توسط worker توسعه"),
         new("lending.read", "مشاهده قراردادهای اعتباری", "مرور برنامه اقساط و مانده اصل قرارداد"),
         new("settlement.read", "مشاهده تسویه", "مشاهده مطالبات پذیرندگان"),
         new("settlement.prepare", "تهیه دسته تسویه", "انتخاب مطالبات قابل پرداخت"),
-        new("settlement.approve", "تأیید تسویه", "بررسی و تأیید دسته تسویه")
+        new("settlement.approve", "تأیید تسویه", "بررسی و تأیید دسته تسویه"),
+        new("treasury.read", "مشاهده خزانه", "مرور منابع و گردش تأمین مالی"),
+        new("treasury.prepare", "آماده‌سازی تأمین مالی", "ایجاد درخواست آزمایشی تأمین مالی"),
+        new("treasury.approve", "تأیید تأمین مالی", "تأیید درخواست تأمین مالی توسط فرد دیگر"),
+        new("reconciliation.review", "بررسی مغایرت", "بررسی و ثبت نتیجه تطبیق صورت‌حساب آزمایشی"),
+        new("reconciliation.resolve", "رسیدگی به مغایرت", "آغاز تحقیق یا ثبت نتیجه مجاز برای مغایرت"),
+        new("collections.read", "مشاهده پرونده‌های وصول", "مرور اقساط معوق و تاریخچه پیگیری"),
+        new("collections.manage", "پیگیری وصول", "ثبت پیگیری و وعده پرداخت آزمایشی")
     ];
 
     internal static readonly string[] All = Catalog.Select(p => p.Code).ToArray();
@@ -121,7 +132,10 @@ internal static class Permissions
         ["Administrator"] = All.Where(p => !p.StartsWith("merchants.", StringComparison.Ordinal) &&
              !p.StartsWith("organizations.", StringComparison.Ordinal) && !p.StartsWith("finance.", StringComparison.Ordinal) &&
              !p.StartsWith("products.", StringComparison.Ordinal) && !p.StartsWith("risk.", StringComparison.Ordinal) &&
-             !p.StartsWith("credit.", StringComparison.Ordinal))
+             !p.StartsWith("credit.", StringComparison.Ordinal) && !p.StartsWith("reconciliation.", StringComparison.Ordinal) &&
+             !p.StartsWith("collections.", StringComparison.Ordinal) && !p.StartsWith("treasury.", StringComparison.Ordinal) &&
+             !p.StartsWith("settlement.", StringComparison.Ordinal) && !p.StartsWith("payments.", StringComparison.Ordinal) &&
+             !p.StartsWith("lending.", StringComparison.Ordinal) && !p.StartsWith("orders.", StringComparison.Ordinal))
             .Except([RolesCreate, RolesUpdate, "audit.read_sensitive"]).ToArray(),
         ["CustomerSupport"] = ["customers.read", "customers.kyc.read"],
         ["KycReviewer"] = All.Where(p => p.StartsWith("customers.") &&
@@ -134,10 +148,14 @@ internal static class Permissions
         ["FinanceManager"] = [.. FinanceRead, "finance.accounts.manage", "finance.parties.manage", "finance.periods.manage",
             "finance.periods.close", "finance.reports.export", "finance.integrity.read", "finance.integrity.execute"],
         ["FinancialAuditor"] = [.. FinanceRead, "finance.reports.export", "finance.integrity.read"],
-        ["PaymentOperator"] = ["payments.read", "payments.inquire"],
+        ["PaymentOperator"] = ["orders.read", "payments.read", "payments.inquire", "payments.deposit", "payments.refund.retry", "payments.resolve"],
         ["LendingOfficer"] = ["lending.read"],
         ["SettlementOperator"] = ["settlement.read", "settlement.prepare"],
         ["SettlementApprover"] = ["settlement.read", "settlement.approve"],
+        ["TreasuryOperator"] = ["treasury.read", "treasury.prepare"],
+        ["TreasuryApprover"] = ["treasury.read", "treasury.approve"],
+        ["ReconciliationOfficer"] = ["reconciliation.review", "reconciliation.resolve"],
+        ["CollectionOfficer"] = ["collections.read", "collections.manage"],
         ["ProductManager"] = ["products.read", "products.manage"],
         ["RiskManager"] = ["risk.policies.read", "risk.policies.manage", "risk.assessments.read", "risk.simulate", "products.read"],
         ["CreditOfficer"] = ["credit.applications.read", "credit.applications.review", "credit.facilities.read",

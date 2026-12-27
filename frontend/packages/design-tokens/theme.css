@@ -16,6 +16,12 @@
   --color-success: #126540;
   --color-caution: #fff5df;
   --color-danger-light: #fff1f1;
+  --color-info: #075985;
+  --color-info-light: #eef7fc;
+  --color-focus: #086c9a;
+  --color-on-brand: #ffffff;
+  --color-disabled-text: #52657a;
+  --color-disabled-surface: #edf2f6;
   --radius-panel: 1rem;
   --radius-control: 0.625rem;
   --shadow-panel: 0 4px 20px #10294108;
@@ -26,8 +32,25 @@
   --breakpoint-portal: 60rem;
 }
 :root {
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --type-title: clamp(1.375rem, 3vw, 1.875rem);
+  --type-section: 1.125rem;
+  --type-support: 0.875rem;
+  --leading-body: 1.75;
+  --leading-heading: 1.5;
+  --gap-stack: 1rem;
+  --gap-inline: 0.625rem;
+  --border-default: 1px;
+  --control-min: 2.75rem;
+  --icon-standard: 1.25rem;
+  --duration-feedback: 150ms;
+  --width-operations: 78rem;
+  --width-sidebar: 16rem;
+  --width-sidebar-compact: 5rem;
   --z-nav: 10;
   --z-modal: 50;
   --z-popup: 60;
-  --focus: 3px solid #1488be;
+  --focus: 3px solid var(--color-focus);
 }

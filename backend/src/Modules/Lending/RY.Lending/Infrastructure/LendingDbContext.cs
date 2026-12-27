@@ -25,6 +25,16 @@ internal sealed class LendingDbContext(DbContextOptions<LendingDbContext> option
         var allocations = builder.Entity<Allocation>().ToTable("allocations", t => t.HasCheckConstraint("positive_allocation", "amount > 0"));
         allocations.HasKey(x => new { x.OperationId, x.InstallmentId });
         allocations.HasOne<Installment>().WithMany().HasForeignKey(x => x.InstallmentId).OnDelete(DeleteBehavior.Restrict);
+        var repayments = builder.Entity<Repayment>().ToTable("repayments", t => t.HasCheckConstraint("positive_repayment", "amount > 0"));
+        repayments.HasOne<Loan>().WithMany().HasForeignKey(x => x.LoanId).OnDelete(DeleteBehavior.Restrict);
+        repayments.HasIndex(x => new { x.LoanId, x.Key }).IsUnique();
+        repayments.HasIndex(x => x.LoanId).IsUnique().HasFilter("status = 'Pending'");
+        repayments.HasIndex(x => x.IntentId).IsUnique();
+        repayments.HasIndex(x => x.JournalId).IsUnique();
+        repayments.HasIndex(x => new { x.Status, x.CreatedAtUtc });
+        var corrections = builder.Entity<PrincipalCorrection>().ToTable("principal_corrections", t =>
+            t.HasCheckConstraint("valid_principal_correction", "gross_refund > 0 AND principal BETWEEN 0 AND gross_refund"));
+        corrections.HasOne<Loan>().WithMany().HasForeignKey(x => x.LoanId).OnDelete(DeleteBehavior.Restrict);
         foreach (var column in builder.Model.GetEntityTypes().SelectMany(t => t.GetProperties()))
             column.SetColumnName(System.Text.Json.JsonNamingPolicy.SnakeCaseLower.ConvertName(column.Name));
     }

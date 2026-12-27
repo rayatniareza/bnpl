@@ -3,8 +3,15 @@ using RY.Merchants.Domain;
 
 namespace RY.Merchants.Application;
 
-internal sealed class MerchantQueries(IMerchantsStore store) : IMerchantQueries, IMerchantSales
+internal sealed class MerchantQueries(IMerchantsStore store) : IMerchantQueries, IMerchantSales, IMerchantPayoutDestination
 {
+    public async Task<PayoutDestination?> ApprovedAsync(Guid merchantId, DateOnly date, CancellationToken ct)
+    {
+        if (await store.FindAsync(merchantId, ct) is not { PrimaryBankAccountId: { } id } merchant ||
+            !await OperationalRules.IsOperational(store, merchant, date, ct) ||
+            await store.ResourceAsync<BankAccount>(merchantId, id, ct) is not { VerificationStatus: Verification.Approved } bank) return null;
+        return new(bank.Id, bank.Version);
+    }
     public async Task<SalesScope?> ScopeAsync(Guid identityId, Guid merchantId, CancellationToken ct)
     {
         var m = (await store.MembershipsAsync(identityId, ct)).SingleOrDefault(x => x.MerchantId == merchantId && x.Status == MembershipStatus.Active);

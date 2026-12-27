@@ -7,3 +7,11 @@ The journal enters Posted only after its complete line set is persisted. Databas
 This favors deterministic outcomes over parallel write throughput. Do not acquire external locks in conflicting orders, hold the transaction while calling providers, or run two module database calls in parallel. On a deadlock or serialization conflict, discard the failed transaction. There is no unbounded retry loop. Retry only after resolving the original key, with bounded attempts and the same financial command. A network fault during commit is not evidence of rollback. See [idempotency](financial-idempotency.md).
 
 Database administrators must separate the schema owner from runtime credentials in production. Deny runtime DDL, trigger management, TRUNCATE, replication controls and direct projection changes. Restrict rebuild execution to the controlled recovery role. The local Compose database owner is privileged and is not an adversarial security boundary. Reconciliation detects discrepancies; never rewrite financial history or silently rebuild on read.
+
+## Operating cash holds
+
+Ledger serializes hold creation, unrelated operating-cash outflows and matching postings under the Ledger write lock. Available dispatch cash is `1110 bank cash - all Active holds`. A hold is unique per source and attempt reference. Reusing an Active hold requires the exact same amount; a Released or Consumed attempt is never silently reopened. A controlled retry uses a distinct attempt reference and therefore a distinct hold. A matching outbound journal must identify its own hold and amount, preserve cash for all other active holds, and consume its hold in the same posting transaction. Only verified terminal provider failure releases an active hold. Age alone is not a transition. Active unresolved holds are discoverable through the protected finance report API.
+
+## Recovery lock ordering
+
+Within one PostgreSQL transaction, acquire business rows first, then merchant/customer/facility and funding resources, then Ledger's global cash/posting lock. Payment-provider simulation or inquiry must happen outside the transaction that consumes payment evidence or posts a journal; persist evidence and then apply it in a fresh local transaction. Use one sequential enlisted connection per database transaction. Never introduce a distributed transaction or hold locks across outbound I/O.

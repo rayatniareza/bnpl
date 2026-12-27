@@ -9,9 +9,12 @@ public sealed record PayableView(Guid OrderId, Guid MerchantId, Guid BranchId, G
     Guid? BatchId, string Currency = "IRR");
 public interface IMerchantPayables
 {
+    Task<MerchantControlTotals> ControlTotalsAsync(CancellationToken ct);
     Task AccrueAsync(SaleAccrual sale, CancellationToken ct);
+    Task<(long PayableReduction, long MerchantReceivable)> AdjustForRefundAsync(Guid orderId, long netReduction, CancellationToken ct);
     Task<PayableView[]> ListAsync(Guid? actor, Guid? merchant, int page, CancellationToken ct);
 }
+public sealed record MerchantControlTotals(decimal PayableRial, decimal ReceivableRial);
 public sealed class SettlementError(string code, int status = 409) : Exception(code)
 {
     public int Status { get; } = status;

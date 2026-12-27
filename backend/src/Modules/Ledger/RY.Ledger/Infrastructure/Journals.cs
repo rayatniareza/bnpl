@@ -129,6 +129,7 @@ internal sealed partial class LedgerEngine
             if (original.Status != "Posted" || original.ReversalOfId != null || !original.Entry().Reverse().Lines.SequenceEqual(entry.Lines))
                 throw new LedgerException("ledger.invalid_reversal", 409);
         }
+        await GuardOperatingCash(pending, ct);
         await Execute(ct, """
             update ledger.journals set status='Posted',posted_by=$2,posted_at=$3,decided_by=$2,decided_at=$3,
                 decision_reason=$4,version=version+1 where id=$1
