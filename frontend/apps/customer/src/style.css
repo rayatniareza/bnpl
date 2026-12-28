@@ -110,26 +110,17 @@
   color: var(--color-paper);
 }
 .customer .banner {
-  background: linear-gradient(115deg, var(--color-deep), var(--color-ink) 70%);
+  background: var(--color-ink);
 }
 .customer .banner h1 {
   font-size: clamp(1.7rem, 4vw, 2.4rem);
 }
 .customer-greeting { gap: .55rem; }
 .customer-greeting .access-eyebrow { color: var(--color-accent); }
-.verified-identity {
-  display: inline-flex;
-  align-items: center;
-  justify-self: start;
-  gap: var(--gap-inline);
-  min-block-size: var(--control-min);
-  color: var(--color-accent);
-  border-radius: var(--radius-control);
-}
-.verified-identity:hover .badge { text-decoration: underline; }
 .customer-greeting :focus-visible { outline-color: var(--color-accent); }
-.kyc-home { border-inline-start: .25rem solid var(--color-primary); }
-.kyc-home-progress, .home-credit-facts {
+.customer .kyc-home { border-inline-start: .25rem solid var(--color-primary); gap: .55rem; padding: .8rem 1rem; }
+.kyc-home:hover { background: var(--color-brand-soft); }
+.home-credit-facts {
   background: var(--color-canvas);
   border-radius: var(--radius-control);
   padding: clamp(.65rem, 2.5vw, 1rem);
@@ -144,7 +135,23 @@
 .home-credit > a:last-child { justify-self: start; text-decoration: underline; }
 .home-finance-grid > :only-child { grid-column: 1 / -1; }
 .home-text-link { color: var(--color-primary); text-decoration: underline; padding-block: .6rem; }
-.home-offers-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap-stack); }
+.home-offers-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(86%, 21rem);
+  gap: .75rem;
+  min-inline-size: 0;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: inline proximity;
+  padding: .3rem .3rem .65rem;
+}
+.home-offers-grid > li { scroll-snap-align: start; }
+.home-offers-grid .credit-card { block-size: 100%; }
+.credit-card-target { display: flex; gap: .35rem; align-items: center; margin-block-start: auto; min-block-size: var(--control-min); }
+.home-offers-grid .credit-card { position: relative; }
+.credit-card-target::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius-panel); }
+.credit-card-target:focus-visible::after { outline: 3px solid var(--color-accent); outline-offset: -4px; }
 .home-offers-grid > li { min-inline-size: 0; }
 .home-offer {
   block-size: 100%;
@@ -155,11 +162,6 @@
 .home-offer-action { display: flex; align-items: center; gap: .35rem; color: var(--color-deep); font-weight: var(--weight-bold); }
 @media (min-width: 43rem) {
   .home-finance-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
-  .home-offers-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 28rem) {
-  .kyc-home .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: .7rem; }
-  .kyc-home-actions > :first-child { flex-basis: 100%; }
 }
 .services {
   display: grid;

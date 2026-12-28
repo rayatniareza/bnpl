@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Checkbox, Dialog, Input } from '@ry/ui'
+import { Alert, Badge, Button, Checkbox, Dialog, Input, PasswordInput } from '@ry/ui'
 import { admin, api, Confirm, date, Listing, Resource, useStaff, type Page } from './common'
 import { passwordHint } from './Auth'
 import { Revoke, Sessions } from './Customers'
@@ -226,11 +226,10 @@ export function Users() {
             required
           />
           <Input label="نام نمایشی" name="displayName" required />
-          <Input
+          <PasswordInput
             label="رمز عبور موقت"
             name="password"
             dir="ltr"
-            type="password"
             autoComplete="new-password"
             required
             minLength={12}

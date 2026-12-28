@@ -195,7 +195,7 @@ export function Auth({ children }: { children: (actions: ReactNode) => ReactNode
   )
   if (!session || pathname === '/password')
     return (
-      <AccessLayout title="مدیریت سامانه" eyebrow="فضای کاری اپراتورها" heading="عملیات مالی رای" description="پیگیری سفارش‌ها، اعتبار و تسویه در یک پنل با دسترسی‌های مشخص.">
+      <AccessLayout title="مدیریت سامانه" eyebrow="فضای کاری اپراتورها" heading="عملیات مالی" description="پیگیری سفارش‌ها، اعتبار و تسویه در یک پنل با دسترسی‌های مشخص.">
           {session?.mustChangePassword && <Alert>برای ادامه، رمز عبور موقت را تغییر دهید.</Alert>}
           <CredentialsForm
             key={pathname}

@@ -27,7 +27,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { Alert, Button, Card, DateDisplay, EmptyState, ErrorState, Spinner } from '@ry/ui'
-import { AccessLayout, Connection, Information, Planned } from '@ry/shell'
+import { AccessLayout, Connection, Information } from '@ry/shell'
 import { Portal } from '@ry/shell/portal'
 import { ApiError } from '@ry/api-client'
 import {
@@ -35,6 +35,7 @@ import {
   auth,
   can,
   hasMerchantWideOwnership,
+  canCreateOrder,
   MerchantContext,
   MerchantIdentityContext,
   message,
@@ -58,7 +59,7 @@ const features = [
   { path: '/sales', title: 'فروش', icon: Store },
   { path: '/orders', title: 'سفارش‌ها', icon: ShoppingBag },
   { path: '/transactions', title: 'تراکنش‌ها', icon: Receipt },
-  { path: '/links', title: 'ایجاد لینک پرداخت', icon: Link2 },
+  { path: '/links', title: 'ایجاد سفارش جدید', icon: Link2 },
   { path: '/refunds', title: 'مرجوعی‌ها', icon: Undo2 },
   { path: '/settlement', title: 'تسویه‌حساب', icon: Wallet },
   { path: '/reports', title: 'گزارش‌ها', icon: BarChart3 },
@@ -146,7 +147,7 @@ function PrivateCache({ children }: { children: ReactNode }) {
 
 function LoginShell({ children }: { children: ReactNode }) {
   return (
-    <AccessLayout title={title} eyebrow="فضای کاری پذیرندگان" heading="فروش اعتباری با رای" description="سفارش ثبت کنید، لینک پرداخت بسازید و وضعیت مطالبات فروشگاه را پیگیری کنید.">
+    <AccessLayout title={title} eyebrow="فضای کاری پذیرندگان" heading="فروش اعتباری" description="سفارش ثبت کنید، لینک پرداخت بسازید و وضعیت مطالبات فروشگاه را پیگیری کنید.">
       <div className="row"><Connection /></div>
       {children}
     </AccessLayout>
@@ -280,7 +281,9 @@ function Workspace({
       ? [{ path: '/merchant', title: 'انتخاب پذیرنده', icon: Building2 }]
       : []),
     { path: '/account', title: 'حساب و نشست‌ها', icon: FileBadge },
-    ...features.filter(item => item.path !== '/connection' || (membership && hasMerchantWideOwnership(membership))),
+    ...(membership ? features.filter(item =>
+      item.path === '/connection' ? hasMerchantWideOwnership(membership) :
+        item.path === '/links' ? canCreateOrder(membership) : true) : []),
     ...(membership && hasMerchantWideOwnership(membership) ? [{ path: '/notifications', title: 'اعلان‌های پذیرنده', icon: Bell }] : []),
     { path: '/info', title: 'درباره برنامه', icon: Info },
   ]
@@ -372,7 +375,8 @@ function Workspace({
             <Route path="/transactions" element={scoped(<Transactions />)} />
             <Route path="/sales" element={scoped(<SalesOverview standalone />)} />
             <Route path="/reports" element={scoped(<SalesOverview standalone />)} />
-            <Route path="/links" element={scoped(<CreateOrder />)} />
+            <Route path="/links" element={scoped(membership && canCreateOrder(membership)
+              ? <CreateOrder /> : <ErrorState message="در این پذیرندگی امکان ثبت سفارش ندارید." />)} />
             <Route path="/settlement" element={scoped(<Payables />)} />
             <Route path="/settlement/statements" element={scoped(membership?.branchId === null
               ? <SettlementStatements /> : <ErrorState message="صورت‌حساب‌ها فقط با دسترسی کل پذیرنده قابل مشاهده‌اند." />)} />
@@ -383,13 +387,6 @@ function Workspace({
             <Route path="/connection" element={scoped(membership && hasMerchantWideOwnership(membership)
               ? <ConnectionSettings /> : <ErrorState message="اجازه دسترسی به این بخش را ندارید." />)} />
             <Route path="/refunds" element={scoped(<RefundOrders />)} />
-            {features
-              .filter(
-                (item) => !['/orders', '/links', '/settlement', '/refunds', '/connection', '/transactions', '/sales', '/reports'].includes(item.path),
-              )
-              .map((item) => (
-                <Route key={item.path} path={item.path} element={<Planned {...item} />} />
-              ))}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </MerchantIdentityContext.Provider>

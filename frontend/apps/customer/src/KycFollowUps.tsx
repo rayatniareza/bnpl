@@ -50,6 +50,7 @@ export function KycFollowUps({ applicationId, version, canRequest }: {
     <section className="stack" aria-label="پیگیری احراز هویت" data-testid="kyc-follow-ups">
       <Card className="stack">
         <h2>پیگیری احراز هویت</h2>
+        {create.isSuccess && <Alert tone="success">درخواست پیگیری ثبت شد. کد پیگیری در همین بخش نمایش داده می‌شود.</Alert>}
         {followUps.isPending && <Spinner />}
         {followUps.isError && <ErrorState message={message(followUps.error)} retry={followUps.refetch} />}
         <div className="stack" aria-live="polite">

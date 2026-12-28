@@ -23,17 +23,17 @@ function Welcome() {
   return (
     <section className="customer-welcome">
       <div className="stack">
-        <p className="access-eyebrow">رای · خرید اعتباری</p>
+        <p className="access-eyebrow">خرید اعتباری</p>
         <h1>امروز انتخاب کن،<br />به‌مرور پرداخت کن</h1>
         <p>برای دیدن اعتبار و اقساط یا پیگیری احراز هویت، با شماره همراه وارد شوید.</p>
         <div><Button asChild><Link to="/login">ورود یا ثبت‌نام</Link></Button></div>
       </div>
       <aside className="customer-guide stack" aria-label="راهنمای خرید اعتباری">
-        <h2>خرید با رای چگونه است؟</h2>
+        <h2>خرید با خانه اعتبار چگونه است؟</h2>
         <ol>
           <li>لینک پرداخت را از فروشگاه بگیرید.</li>
           <li>اعتبار و برنامه اقساط را در درگاه بررسی کنید.</li>
-          <li>خرید ثبت‌شده و سررسیدها را در رای ببینید.</li>
+          <li>خرید ثبت‌شده و سررسیدها را در حساب خود ببینید.</li>
         </ol>
       </aside>
     </section>

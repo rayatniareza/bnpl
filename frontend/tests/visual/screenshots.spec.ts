@@ -16,7 +16,7 @@ test('signed-in customer home awaiting KYC', async ({ page, open, capture }) => 
   await open('customer', customer(false))
   await expect(page.getByText('متصل', { exact: true })).toBeVisible()
   await expect(page.getByTestId('kyc-status')).toHaveAttribute('data-status', 'NotStarted')
-  await expect(page.getByTestId('next-action')).toHaveAttribute('href', '/kyc')
+  await expect(page.getByTestId('home-kyc-banner')).toHaveAttribute('href', '/profile')
   await expect(page.getByRole('progressbar', { name: 'تکمیل اطلاعات پروفایل' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'خلاصه مالی' })).toHaveCount(0)
   await expect(page.getByTestId('home-credit-offers')).toHaveCount(0)
@@ -24,18 +24,19 @@ test('signed-in customer home awaiting KYC', async ({ page, open, capture }) => 
 
   if (mobileWidth(page)) {
     const dock = page.getByRole('navigation', { name: menu })
-    await dock.getByRole('link', { name: 'پروفایل' }).click()
+    await page.getByTestId('home-kyc-banner').click()
     await expect(page.getByRole('heading', { name: 'پروفایل', exact: true })).toBeVisible()
+    await expect(page.getByTestId('next-action')).toHaveAttribute('href', '/kyc')
     await dock.getByRole('link', { name: 'خانه' }).click()
-    await expect(page.getByTestId('next-action')).toBeVisible()
+    await expect(page.getByTestId('home-kyc-banner')).toBeVisible()
   }
 })
 
 test('signed-in customer home with approved KYC and financial summary', async ({ page, open, capture }) => {
   await open('customer', approvedHome)
   await expect(page.getByText('متصل', { exact: true })).toBeVisible()
-  await expect(page.getByTestId('kyc-status')).toHaveAttribute('data-status', 'Approved')
-  await expect(page.getByRole('link', { name: 'مشاهده نتیجه احراز هویت' })).toHaveAttribute('href', '/kyc')
+  await expect(page.getByTestId('home-kyc-banner')).toHaveCount(0)
+  await expect(page.getByTestId('kyc-status')).toHaveCount(0)
   const overview = page.getByRole('region', { name: 'خلاصه مالی' })
   await expect(overview.getByRole('link', { name: 'استفاده از اعتبار' })).toBeVisible()
   await expect(overview.getByText(/نزدیک‌ترین سررسید/)).toBeVisible()
@@ -46,7 +47,8 @@ test('signed-in customer home with approved KYC and financial summary', async ({
   const selected = offers.getByTestId(`home-credit-offer-${selectedPlanId}`)
   const selectedPath = `/credit/products/${selectedPlanId}`
   await expect(selected).toHaveAttribute('href', selectedPath)
-  await expect(offers.getByRole('link')).toHaveCount(3) // Two eligible offers and “all plans”.
+  await expect(offers.getByRole('link')).toHaveCount(5)
+  await expect(offers.getByTestId(`credit-facility-${personalFacilityId}`).getByTestId('credit-available')).toHaveAttribute('data-rial', '300000000')
   await expect(offers.getByText('طرح آزمایشی غیرفعال')).toHaveCount(0)
   const quick = page.getByRole('region', { name: 'خدمات سریع' })
   await expect(quick.getByRole('link')).toHaveCount(2)
@@ -233,6 +235,7 @@ async function assertGroups(nav: Locator) {
   await expect(operations).toHaveAttribute('aria-expanded', 'true')
   await expect(nav.getByRole('link', { name: 'سفارش‌ها', exact: true })).toBeVisible()
   await expect(nav.getByRole('link', { name: 'اقساط', exact: true, includeHidden: true })).toHaveCount(0)
+  await expect(nav.getByRole('link', { name: 'گزارش‌های سیستمی', includeHidden: true })).toHaveCount(0)
   await operations.click()
   await expect(operations).toHaveAttribute('aria-expanded', 'false')
 }
@@ -271,11 +274,11 @@ for (const expanded of [true, false]) {
         await page.setViewportSize(viewport)
       }
       await trigger.click()
-      await nav.getByRole('link', { name: 'گزارش‌های سیستمی', exact: true }).click()
-      await expect(page).toHaveURL(/\/reports$/)
-      await expect(page.getByRole('heading', { name: 'گزارش‌های سیستمی', exact: true })).toBeVisible()
+      await nav.getByRole('button', { name: 'پیکربندی', exact: true }).click()
+      await nav.getByRole('link', { name: 'تغییر رمز عبور', exact: true }).click()
+      await expect(page).toHaveURL(/\/password$/)
       await expect(drawer).toBeHidden()
-      await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+      await expect(page.getByRole('heading', { name: 'تغییر رمز عبور', exact: true })).toBeVisible()
     } else {
       const nav = page.getByRole('navigation', { name: menu })
       const collapse = page.getByRole('button', { name: collapseSidebar, exact: true })
@@ -295,9 +298,10 @@ for (const expanded of [true, false]) {
         await page.reload()
         await expect(expand).toHaveAttribute('aria-expanded', 'false')
       }
-      await nav.getByRole('link', { name: 'گزارش‌های سیستمی', exact: true }).click()
-      await expect(page).toHaveURL(/\/reports$/)
-      await expect(nav.getByRole('link', { name: 'گزارش‌های سیستمی', exact: true })).toHaveAttribute('aria-current', 'page')
+      if (expanded) await nav.getByRole('button', { name: 'پیکربندی', exact: true }).click()
+      await nav.getByRole('link', { name: 'تغییر رمز عبور', exact: true }).click()
+      await expect(page).toHaveURL(/\/password$/)
+      await expect(page.getByRole('heading', { name: 'تغییر رمز عبور', exact: true })).toBeVisible()
     }
   })
 }
@@ -333,6 +337,7 @@ test('authenticated merchant representative dashboard', async ({ page, open, cap
   await open('merchant', merchant)
   await expect(page.getByText('متصل', { exact: true })).toBeVisible()
   await expect(page.getByTestId('merchant-dashboard').getByRole('heading', { name: 'فروشگاه آزمایشی سرو' })).toBeVisible()
+  await expect(page.getByTestId('merchant-dashboard').getByRole('link', { name: 'ایجاد سفارش جدید' })).toHaveAttribute('href', '/links')
   await expect(page.getByRole('heading', { name: 'فروش تأییدشده', exact: true })).toBeVisible()
   await expect(page.getByTestId('merchant-branch-count')).toHaveText('۲')
   await capture('merchant-representative-dashboard')

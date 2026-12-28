@@ -1,0 +1,81 @@
+name: ry-demo
+
+x-runtime: &runtime
+  platform: linux/amd64
+  pull_policy: never
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  web:
+    <<: *runtime
+    image: ry-demo-web:${RY_WEB_VERSION:-1.0.0}
+    ports:
+      - "127.0.0.1:${RY_WEB_PORT:-18080}:8080"
+    networks: [edge, private]
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8080/__ry_web_health]
+      interval: 15s
+      timeout: 4s
+      retries: 5
+
+  api:
+    <<: *runtime
+    image: ry-demo-api:${RY_API_VERSION:-1.0.0}
+    networks: [private]
+    volumes:
+      - keys:/app/keys
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      DevelopmentAuth__Enabled: "true"
+      DevelopmentAuth__KeyDirectory: /app/keys
+      Diagnostics__Enabled: "false"
+      Browser__CustomerOrigin: https://${RY_CUSTOMER_HOST:?Set RY_CUSTOMER_HOST}
+      Browser__MerchantOrigin: https://${RY_MERCHANT_HOST:?Set RY_MERCHANT_HOST}
+      Browser__GatewayOrigin: https://${RY_GATEWAY_HOST:?Set RY_GATEWAY_HOST}
+      Browser__AdminOrigin: https://${RY_BACKOFFICE_HOST:?Set RY_BACKOFFICE_HOST}
+      Cors__Origins: https://${RY_CUSTOMER_HOST},https://${RY_MERCHANT_HOST},https://${RY_GATEWAY_HOST},https://${RY_BACKOFFICE_HOST}
+      ConnectionStrings__Postgres: Host=db;Database=${RY_DB_NAME:-ry_demo};Username=${RY_DB_USER:-ry_demo};Password=${RY_DB_PASSWORD:?Set a unique RY_DB_PASSWORD};GSS Encryption Mode=Disable
+      BusinessTimeZone: ${RY_TIME_ZONE:-Asia/Tehran}
+      Logging__LogLevel__Default: ${RY_LOG_LEVEL:-Warning}
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, --output, /dev/null, http://127.0.0.1:8080/health/ready]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  db:
+    <<: *runtime
+    image: ry-demo-db:${RY_DB_VERSION:-17.10}
+    networks: [private]
+    volumes:
+      - data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: ${RY_DB_NAME:-ry_demo}
+      POSTGRES_USER: ${RY_DB_USER:-ry_demo}
+      POSTGRES_PASSWORD: ${RY_DB_PASSWORD:?Set a unique RY_DB_PASSWORD}
+    healthcheck:
+      test: [CMD, pg_isready, -h, "127.0.0.1", -U, "${RY_DB_USER:-ry_demo}", -d, "${RY_DB_NAME:-ry_demo}"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+networks:
+  edge:
+  private:
+    internal: true
+
+volumes:
+  data:
+  keys:

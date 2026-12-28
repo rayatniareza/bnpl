@@ -28,7 +28,7 @@ function Customer() {
   return (
     <div className="customer stack">
       <header className="between">
-        <Brand title="رای" />
+        <Brand />
         <Connection />
       </header>
       <main className="stack">

@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { customerLogin, mobileNumber, test } from './browser'
+import { capture, customerLogin, mobileNumber, test, url } from './browser'
 import { randomUUID } from 'node:crypto'
 import {
   adminCredit,
@@ -57,6 +57,9 @@ test('005 §39 A, B, E, F: approve independent credit, adjust with two operators
     await test.step('A: review four-installment risk and activate individual capacity', async () => {
       await showOffers(customer)
       const application = await submitCredit(customer, await offerFor(customer, 'Individual'))
+      await customer.goto(url('customer'))
+      const pending = customer.getByTestId('home-credit-offers').locator(`a[href="/credit/applications/${application.id}"]`)
+      await expect(pending).toContainText('در انتظار بررسی')
       const review = await reviewCredit(owner, application)
       expect(review.riskAssessmentId).toBeTruthy()
       await creditEvidence(owner, 'a-risk-review')
@@ -98,6 +101,11 @@ test('005 §39 A, B, E, F: approve independent credit, adjust with two operators
     await assertDisplayedBalance(customer, corporate)
     await expect(customer.getByTestId(`credit-facility-${individual.id}`)).toBeVisible()
     await creditEvidence(customer, 'b-corporate-credit')
+    await customer.goto(url('customer'))
+    const corporateCard = customer.getByTestId('home-credit-offers').getByTestId(`credit-facility-${corporate.id}`)
+    await expect(corporateCard).toContainText(employee.organization.displayName)
+    await expect(corporateCard.getByTestId('credit-available')).toHaveAttribute('data-rial', corporate.spendableRial)
+    await capture(customer, 'customer/home-corporate-credit', [390, 1440], '009.3')
   })
 
   const officers = await browser.newContext({ locale: 'fa-IR', timezoneId: 'Asia/Tehran' })
@@ -195,6 +203,10 @@ test('005 §39 A, B, E, F: approve independent credit, adjust with two operators
       })
       await assertDisplayedBalance(customer, frozen)
       await creditEvidence(customer, 'f-frozen-credit')
+      await customer.goto(url('customer'))
+      const frozenCard = customer.getByTestId('home-credit-offers').getByTestId(`credit-facility-${frozen.id}`)
+      await expect(frozenCard).toHaveAttribute('data-status', 'Frozen')
+      await expect(frozenCard.getByTestId('credit-available')).toHaveAttribute('data-rial', '0')
       await officeAction(checker, 'credit-reactivate', `${apiPath}/unfreeze`, {
         reason: 'فعال‌سازی آزمایشی',
       })

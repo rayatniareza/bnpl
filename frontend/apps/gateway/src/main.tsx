@@ -80,7 +80,7 @@ function Checkout() {
 function Gateway() {
   return (
     <div className="checkout-shell min-h-dvh flex flex-col items-center gap-6 p-4">
-      <header className="checkout-brand"><Brand title="درگاه پرداخت رای" /></header>
+      <header className="checkout-brand"><Brand title="درگاه پرداخت" /></header>
       <main className="checkout-frame stack">
         <p className="checkout-development">درگاه پرداخت آزمایشی · بدون جابه‌جایی وجه واقعی</p>
         <Card className="stack text-center justify-items-center">

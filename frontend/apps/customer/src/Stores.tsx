@@ -25,7 +25,7 @@ export function Stores() {
   const directory = usePrivate<DirectoryPage>(`${directoryPath}?page=${page}`)
   return <section className="stack">
     <PageHeader title="فروشگاه‌ها" />
-    <p>برای خرید اعتباری از فروشگاه بخواهید سفارش شما را ثبت کند. لینک پرداخت یا کد QR را از همان فروشگاه بگیرید. در درگاه رای، اعتبار قابل استفاده برای همان سفارش بررسی می‌شود.</p>
+    <p>برای خرید اعتباری از فروشگاه بخواهید سفارش شما را ثبت کند. لینک پرداخت یا کد QR را از همان فروشگاه بگیرید. در درگاه خانه اعتبار، اعتبار قابل استفاده برای همان سفارش بررسی می‌شود.</p>
     {directory.isPending ? <Spinner /> : directory.isError ? <ErrorState message={message(directory.error)} retry={directory.refetch} /> : <>
       {directory.data.items.length ? <ul className="stack" aria-label="پذیرندگان فعال">
         {directory.data.items.map(merchant => <li key={merchant.id}><Card><h2>{merchant.displayName}</h2></Card></li>)}

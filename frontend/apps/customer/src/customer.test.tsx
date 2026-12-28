@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, waitForElementToBeRemoved } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -49,8 +49,16 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+async function showLoadedHomeFinances() {
+  show(<HomeFinances />)
+  // Wait for the independent queries to render before looking up accessible names.
+  await waitForElementToBeRemoved(() => screen.queryAllByText('در حال بارگذاری'))
+}
+
 it('links the oldest outstanding installment and a recent persisted purchase from home', async () => {
   vi.mocked(api.get).mockImplementation(async path => {
+    if (path === `${me}/credit/products`) return []
+    if (/\/credit\/(applications|facilities)\?/.test(path)) return { items: [] }
     if (path === `${me}/credit/summary`) return { creditLimitRial: '200000000', spendableRial: '110000000', utilizedAmountRial: '90000000', reservedAmountRial: '0' }
     if (path === `${me}/loans`) return [{ id: 'contract-1', outstandingRial: '90000000', installments: [
       { id: 'checkout', dueDate: '2026-10-25', remainingRial: '100', checkout: true, daysPastDue: 62 },
@@ -61,17 +69,19 @@ it('links the oldest outstanding installment and a recent persisted purchase fro
     if (path === `${me}/merchant-directory?page=1`) return { items: [{ id: 'merchant-1', displayName: 'فروشگاه آزمایشی' }], hasNext: false }
     throw new Error('unexpected GET')
   })
-  await act(async () => { show(<HomeFinances />) })
-  expect(await screen.findByRole('link', { name: 'استفاده از اعتبار' })).toHaveAttribute('href', '/stores')
-  expect(await screen.findByRole('link', { name: 'بررسی و پرداخت قسط' })).toHaveAttribute('href', '/installments?contract=contract-1')
+  await showLoadedHomeFinances()
+  expect(screen.getByRole('link', { name: 'استفاده از اعتبار' })).toHaveAttribute('href', '/stores')
+  expect(screen.getByRole('link', { name: 'بررسی و پرداخت قسط' })).toHaveAttribute('href', '/installments?contract=contract-1')
   expect(screen.getByText(/^قدیمی‌ترین قسط معوق/)).toBeInTheDocument()
-  expect(await screen.findByRole('link', { name: /RY-ORD-1/ })).toHaveAttribute('href', '/purchases/purchase-1')
-  expect(await screen.findByRole('link', { name: 'خرید اعتباری تأیید شد' })).toHaveAttribute('href', '/purchases/purchase-1')
-  expect(await screen.findByText('فروشگاه آزمایشی')).toBeVisible()
+  expect(screen.getByRole('link', { name: /RY-ORD-1/ })).toHaveAttribute('href', '/purchases/purchase-1')
+  expect(screen.getByRole('link', { name: 'خرید اعتباری تأیید شد' })).toHaveAttribute('href', '/purchases/purchase-1')
+  expect(screen.getByText('فروشگاه آزمایشی')).toBeVisible()
 })
 
 it('does not present an unavailable line as usable or suggest opening another line', async () => {
   vi.mocked(api.get).mockImplementation(async path => {
+    if (path === `${me}/credit/products`) return []
+    if (/\/credit\/(applications|facilities)\?/.test(path)) return { items: [] }
     if (path === `${me}/credit/summary`) return { creditLimitRial: '200000000', spendableRial: '0', utilizedAmountRial: '0', reservedAmountRial: '0' }
     if (path === `${me}/loans`) return []
     if (path === `${me}/purchases?page=1`) return { items: [] }
@@ -79,8 +89,8 @@ it('does not present an unavailable line as usable or suggest opening another li
     if (path === `${me}/merchant-directory?page=1`) return { items: [], hasNext: false }
     throw new Error('unexpected GET')
   })
-  await act(async () => { show(<HomeFinances />) })
-  await screen.findByText(/در حال حاضر اعتبار قابل استفاده نیست/)
+  await showLoadedHomeFinances()
+  expect(screen.getByText(/در حال حاضر اعتبار قابل استفاده نیست/)).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'استفاده از اعتبار' })).not.toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'درخواست اعتبار' })).not.toBeInTheDocument()
 })
@@ -266,13 +276,16 @@ it.each(['logout', 'logout-all', 'expired'])('removes private account data after
 
 it('renders server progress, a masked number and the next onboarding route', async () => {
   show(<Account />)
-  expect(await screen.findByTestId('next-action')).toHaveAttribute('href', '/profile/edit')
+  const banner = await screen.findByTestId('home-kyc-banner')
+  expect(banner).toHaveAttribute('href', '/profile')
   expect(screen.getByRole('progressbar')).toHaveAttribute('value', '20')
   expect(screen.getByText('۰۹۱۰••••۰۰۰')).toBeVisible()
   expect(screen.queryByText(profile.mobile)).not.toBeInTheDocument()
+  await userEvent.click(banner)
+  expect(await screen.findByTestId('next-action')).toHaveAttribute('href', '/profile/edit')
 })
 
-it('shows approved identity compactly alongside the financial overview without onboarding progress', async () => {
+it('shows the financial overview without an approved identity banner', async () => {
   const get = vi.mocked(api.get).getMockImplementation()!
   const eligible = { productId: 'product', productVersionId: 'individual', displayName: 'طرح فروشگاهی', applicationType: 'Individual', eligible: true, reasonCodes: [], installmentCount: 4, minimumCreditLimitRial: '1001', maximumCreditLimitRial: '9001', maximumEligibleAmountRial: '5001' }
   vi.mocked(api.get).mockImplementation(async (path, signal) => {
@@ -280,15 +293,18 @@ it('shows approved identity compactly alongside the financial overview without o
     if (path === `${me}/credit/summary`) return { creditLimitRial: '1001', spendableRial: '1001', utilizedAmountRial: '0', reservedAmountRial: '0' }
     if (path === `${me}/loans` || path === `${me}/notifications`) return []
     if (path === `${me}/credit/products`) return [eligible, { ...eligible, eligible: false, productVersionId: 'blocked' }, { ...eligible, maximumEligibleAmountRial: null, productVersionId: 'no-amount' }]
+    if (path === `${me}/credit/applications?page=1&pageSize=20`) return { items: [] }
+    if (path === `${me}/credit/facilities?page=1&pageSize=20`) return { items: [{ id: 'restricted', facilityType: 'Corporate', status: 'Frozen', creditLimitRial: '1001', spendableRial: '0', utilizedAmountRial: '0' }] }
     if (path === `${me}/purchases?page=1`) return { items: [], hasNext: false }
     if (path === `${me}/merchant-directory?page=1`) return { items: [{ id: 'm', displayName: 'پذیرنده آزمایشی' }], hasNext: false }
     return get(path, signal)
   })
   show(<Account />)
-  const result = await screen.findByRole('link', { name: 'مشاهده نتیجه احراز هویت' })
-  expect(result).toHaveAttribute('href', '/kyc')
-  expect(result).toHaveTextContent('تأیید شده (آزمایشی)')
   expect(await screen.findByRole('region', { name: 'خلاصه مالی' })).toBeVisible()
+  expect(screen.queryByTestId('home-kyc-banner')).not.toBeInTheDocument()
+  const restricted = await screen.findByTestId('credit-facility-restricted')
+  expect(restricted).toHaveAttribute('data-status', 'Frozen')
+  expect(restricted.querySelector('a')).toHaveAttribute('href', '/credit/facilities/restricted')
   expect(await screen.findByRole('heading', { name: 'اعتبار شما' })).toBeVisible()
   expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
   expect(screen.queryByRole('list', { name: 'مراحل احراز هویت' })).not.toBeInTheDocument()
@@ -320,10 +336,14 @@ it.each([
     ? { ...profile, onboarding: { ...profile.onboarding, nextAction } }
     : get(path, signal))
   show(<Account />)
+  const banner = await screen.findByTestId('home-kyc-banner')
+  expect(banner).toHaveAttribute('href', '/profile')
+  expect(banner).toHaveTextContent(label)
+  expect(screen.getByRole('progressbar')).toHaveAttribute('value', '20')
+  await userEvent.click(banner)
   const action = await screen.findByTestId('next-action')
   expect(action).toHaveTextContent(label)
   expect(action).toHaveAttribute('href', href)
-  expect(screen.getByRole('progressbar')).toHaveAttribute('value', '20')
   expect(screen.queryByRole('region', { name: 'خلاصه مالی' })).not.toBeInTheDocument()
   const requested = vi.mocked(api.get).mock.calls.map(([path]) => path)
   for (const path of [`${me}/credit/summary`, `${me}/credit/products`, `${me}/loans`, `${me}/purchases?page=1`, `${me}/notifications`, `${me}/merchant-directory?page=1`]) {

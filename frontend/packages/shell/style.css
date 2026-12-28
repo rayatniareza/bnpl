@@ -93,9 +93,6 @@
     background: var(--color-ink);
     color: var(--color-on-brand);
   }
-  .admin aside .brand svg path:last-child {
-    fill: var(--color-accent);
-  }
   .admin aside strong {
     color: var(--color-subtle-on-brand);
   }
@@ -142,10 +139,8 @@
     display: flex;
     justify-content: center;
   }
-  .compact .brand svg {
-    border: 0;
-    padding: 0;
-    width: 46px;
+  .compact .brand-wordmark {
+    width: 100%;
   }
 }
 .brand {
@@ -155,10 +150,10 @@
   font-weight: 750;
   min-height: var(--control-min);
 }
-.brand svg {
-  border-inline-end: 1px solid var(--color-line);
-  padding-inline-end: 0.6rem;
-  box-sizing: content-box;
+.brand-wordmark {
+  inline-size: 7rem;
+  max-inline-size: 100%;
+  block-size: auto;
 }
 .access-layout {
   display: grid;
@@ -178,7 +173,6 @@
   border-radius: var(--radius-panel) var(--radius-panel) 0 0;
 }
 .access-intro .brand { justify-self: start; }
-.access-intro .brand svg path:last-child { fill: var(--color-accent); }
 .access-intro :focus-visible { outline-color: var(--color-accent); }
 .access-eyebrow { color: var(--color-accent); font-weight: var(--weight-semibold); font-size: var(--type-support); }
 .access-heading { color: var(--color-on-brand); font-size: clamp(1.4rem, 3.2vw, 2.45rem); line-height: var(--leading-heading); font-weight: var(--weight-bold); }

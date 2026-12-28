@@ -42,6 +42,8 @@ export function customer(approved: boolean): Responses {
 export const approvedHome: Responses = {
   ...customer(true),
   get [`${me}/credit/products`]() { return creditOffers() },
+  [`${me}/credit/applications?page=1&pageSize=20`]: { items: [], total: 0, pageSize: 20 },
+  get [`${me}/credit/facilities?page=1&pageSize=20`]() { return creditFacilities[`${me}/credit/facilities?page=1&pageSize=20`] },
   [`${me}/credit/summary`]: creditSummary,
   [`${me}/loans`]: [{
     id: id(11), outstandingRial: '72000000', installments: [

@@ -18,6 +18,7 @@ x-api: &api
     Cors__Origins: ${CORS_ORIGINS:-http://localhost:${CUSTOMER_PORT:-5173},http://localhost:${MERCHANT_PORT:-5174},http://localhost:${GATEWAY_PORT:-5175},http://localhost:${BACKOFFICE_PORT:-5176}}
     Diagnostics__Enabled: ${DIAGNOSTICS_ENABLED:-false}
     BusinessTimeZone: ${BUSINESS_TIME_ZONE:-Asia/Tehran}
+    Treasury__AllocationPolicy: ${TREASURY_ALLOCATION_POLICY:-Disabled}
     Logging__LogLevel__Default: ${LOG_LEVEL:-Information}
 x-web: &web
   init: true

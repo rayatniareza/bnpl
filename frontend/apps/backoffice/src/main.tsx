@@ -17,7 +17,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import { Alert, Spinner } from '@ry/ui'
-import { mount, Planned } from '@ry/shell'
+import { mount } from '@ry/shell'
 import { Portal, Shortcuts, type Item } from '@ry/shell/portal'
 import Health from './Health'
 import { Auth } from './Auth'
@@ -118,14 +118,6 @@ const features: Item[] = Object.entries({
       settlement: 'تسویه‌ها',
       treasury: 'منابع مالی',
       reconciliation: 'مغایرت‌گیری',
-    },
-  },
-  مدیریت: {
-    icon: Cog,
-    pages: {
-      notifications: 'اعلان‌ها',
-      reports: 'گزارش‌های سیستمی',
-      settings: 'تنظیمات',
     },
   },
 }).flatMap(([group, { icon, pages }]) =>
@@ -443,7 +435,7 @@ function Backoffice({ actions }: { actions: ReactNode }) {
     { path: '/password', title: 'تغییر رمز عبور', icon: KeyRound },
     ...features.filter(item => {
       const permission = operationPermissions[item.path]
-      return permission === undefined || can(permission)
+      return permission !== undefined && can(permission)
     }),
   ].map((item) => ({ ...item, group: navigationGroup(item) }))
   const items = navigationGroups.flatMap(group => grouped.filter(item => item.group === group))
@@ -575,24 +567,6 @@ function Backoffice({ actions }: { actions: ReactNode }) {
             path="/collections"
             element={can('collections.read') ? <CollectionOperations /> : denied}
           />
-          {features
-            .filter(
-              (item) =>
-                ![
-                  '/settlement',
-                  '/treasury',
-                  '/reconciliation',
-                  '/transactions',
-                  '/orders',
-                  '/contracts',
-                  '/installments',
-                  '/refunds',
-                  '/collections',
-                ].includes(item.path),
-            )
-            .map((item) => (
-              <Route key={item.path} path={item.path} element={<Planned {...item} />} />
-            ))}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>

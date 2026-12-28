@@ -120,7 +120,7 @@ export function Portal({
   return (
     <div className={`portal ${variant} ${collapsed ? 'compact' : ''}`}>
       <aside id={sidebarId}>
-        <Brand title={collapsed ? '' : title} />
+        <Brand reversed={variant === 'admin'} />
         <Navigation items={items} active={active} {...(collapsed ? undefined : collapsible)} />
       </aside>
       <div className="min-w-0">
@@ -159,7 +159,8 @@ export function Portal({
                 {collapsed ? <PanelRightOpen size={20} aria-hidden="true" /> : <PanelRightClose size={20} aria-hidden="true" />}
               </IconButton>
             </div>
-            <span className="hidden sm:block font-semibold">{title}</span>
+            <div className="portal:hidden"><Brand /></div>
+            <span className="hidden portal:block font-semibold">{title}</span>
           </div>
           <Connection />
           {actions}

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Route, Routes, useNavigate, useParams } from 'react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Building2, Wallet } from 'lucide-react'
+import { Building2, ChevronLeft, Wallet } from 'lucide-react'
 import { Alert, Badge, Button, Card, Checkbox, EmptyState, ErrorState, PageHeader, Select, Spinner } from '@ry/ui'
 import { jalali } from '@ry/localization'
 import { api, me, message, usePrivate, type Customer } from './api'
@@ -10,7 +10,7 @@ import { creditOffersPath, offerHref, offerKey, type Offer } from './CreditOffer
 
 const root = `${me}/credit`
 type ApplicationType = Offer['applicationType']
-type Application = {
+export type Application = {
   id: string; applicationNumber: string; applicationType: ApplicationType; status: string;
   submittedAtUtc: string | null; requestedAmountRial: string; approvedAmountRial: string | null; facilityId?: string;
   requiresMaximumEligibleAmount?: boolean;
@@ -18,12 +18,12 @@ type Application = {
   productId: string; productVersionId: string; organizationId?: string; employeeMembershipId?: string; organizationProgramId?: string;
 }
 type Page<T> = { items: T[]; total: number; pageSize: number }
-const statuses: Record<string, string> = {
+export const statuses: Record<string, string> = {
   Draft: 'پیش‌نویس', Submitted: 'ثبت شده', UnderReview: 'در انتظار بررسی',
   InformationRequested: 'نیازمند اصلاح', PendingReview: 'در انتظار بررسی', Assessing: 'در حال ارزیابی', Cancelled: 'انصراف داده شده',
   Approved: 'تأیید شده', Rejected: 'رد شده', Withdrawn: 'انصراف داده شده',
   Activated: 'فعال‌سازی شده', Active: 'فعال', Suspended: 'معلق', Frozen: 'مسدود',
-  Expired: 'منقضی', Closed: 'بسته', PendingActivation: 'در انتظار فعال‌سازی',
+  Expired: 'منقضی', Closed: 'بسته', Inactive: 'غیرفعال', PendingActivation: 'در انتظار فعال‌سازی',
 }
 const types: Record<string, string> = { Individual: 'اعتبار شخصی', Corporate: 'اعتبار سازمانی', Welfare: 'اعتبار رفاهی' }
 const when = (value: string | null) => value ? jalali(new Date(value)) : '—'
@@ -236,28 +236,35 @@ function ApplicationDetail() {
   return <Resource<Application> path={`${root}/applications/${id}`}>{item => <ApplicationRecord key={item.id} item={item} />}</Resource>
 }
 
-type Facility = { id: string; facilityType: string; status: string; expiresAtUtc: string | null; creditLimitRial: string; spendableRial: string; utilizedAmountRial: string; reservedAmountRial: string; blockedAmountRial: string }
+export type Facility = { id: string; facilityType: string; status: string; sourceApplicationId?: string; organizationId?: string | null; expiresAtUtc: string | null; creditLimitRial: string; spendableRial: string; utilizedAmountRial: string; reservedAmountRial: string; blockedAmountRial: string }
+export function CreditOrganization({ id }: { id: string }) {
+  const memberships = usePrivate<{ organizationId: string; organizationName: string }[]>(`${me}/organizations`)
+  const name = memberships.data?.find(item => item.organizationId === id)?.organizationName
+  return name ? <p>{name}</p> : null
+}
 type Movement = { id: string; movementType: string; amountRial: string; createdAtUtc: string }
 const movementNames: Record<string, string> = {
   LimitIncreased: 'افزایش سقف اعتبار', LimitDecreased: 'کاهش سقف اعتبار', Reserved: 'رزرو اعتبار', Released: 'آزادسازی اعتبار',
   Captured: 'مصرف اعتبار', Restored: 'بازگشت اعتبار', Blocked: 'مسدودی اعتبار', Unblocked: 'رفع مسدودی اعتبار', Expired: 'انقضای رزرو',
 }
-function FacilityCard({ item, linked }: { item: Facility; linked?: boolean }) {
-  const restricted = ['Frozen', 'Suspended', 'Expired', 'Closed'].includes(item.status)
+export function FacilityCard({ item, linked, compact }: { item: Facility; linked?: boolean; compact?: boolean }) {
+  const restricted = item.status !== 'Active'
   const Icon = item.facilityType === 'Corporate' ? Building2 : Wallet
   return <article className="credit-card stack" data-facility-type={item.facilityType} data-testid={`credit-facility-${item.id}`} data-status={item.status}>
-    <div className="between"><span className="credit-mark"><Icon aria-hidden="true" /> رای</span><Badge tone={restricted ? 'warning' : item.status === 'Active' ? 'success' : 'neutral'}>{statuses[item.status] ?? 'وضعیت نامشخص'}</Badge></div>
+    <div className="between"><span className="credit-mark"><Icon aria-hidden="true" /> خانه اعتبار</span><Badge tone={restricted ? 'warning' : 'success'}>{statuses[item.status] ?? 'وضعیت نامشخص'}</Badge></div>
     <h2>{types[item.facilityType] ?? 'خط اعتباری'}</h2>
+    {item.organizationId && <CreditOrganization id={item.organizationId} />}
     <div className="facility-balance"><span>اعتبار قابل استفاده</span><strong className="credit-balance" data-testid="credit-available" data-rial={item.spendableRial}>{toman(item.spendableRial)}</strong></div>
     <dl className="credit-facts">
       <div><dt>سقف اعتبار</dt><dd data-testid="credit-limit" data-rial={item.creditLimitRial}>{toman(item.creditLimitRial)}</dd></div>
       <div><dt>اعتبار مصرف‌شده</dt><dd data-testid="credit-used" data-rial={item.utilizedAmountRial}>{toman(item.utilizedAmountRial)}</dd></div>
-      <div><dt>اعتبار رزروشده</dt><dd data-testid="credit-reserved" data-rial={item.reservedAmountRial}>{toman(item.reservedAmountRial)}</dd></div>
-      <div><dt>اعتبار مسدودشده</dt><dd data-testid="credit-blocked" data-rial={item.blockedAmountRial}>{toman(item.blockedAmountRial)}</dd></div>
+      {!compact && <div><dt>اعتبار رزروشده</dt><dd data-testid="credit-reserved" data-rial={item.reservedAmountRial}>{toman(item.reservedAmountRial)}</dd></div>}
+      {!compact && <div><dt>اعتبار مسدودشده</dt><dd data-testid="credit-blocked" data-rial={item.blockedAmountRial}>{toman(item.blockedAmountRial)}</dd></div>}
       {item.expiresAtUtc && <div><dt>پایان اعتبار</dt><dd>{when(item.expiresAtUtc)}</dd></div>}
     </dl>
     {restricted && <p>با این خط اعتباری فعلاً نمی‌توانید خرید جدید انجام دهید.</p>}
     {linked && <Button asChild variant="outline"><Link to={`/credit/facilities/${item.id}`}>جزئیات اعتبار</Link></Button>}
+    {compact && <Link className="credit-card-target" to={`/credit/facilities/${item.id}`} aria-label={`جزئیات ${types[item.facilityType] ?? 'خط اعتباری'}، ${statuses[item.status] ?? 'وضعیت نامشخص'}`}>جزئیات اعتبار <ChevronLeft size={16} aria-hidden="true" /></Link>}
   </article>
 }
 
@@ -297,7 +304,7 @@ function Home({ customer }: { customer: Customer }) {
     <div className="row"><Button asChild><Link to="/credit/products">درخواست اعتبار</Link></Button><Button asChild variant="outline"><Link to="/credit/applications">درخواست‌های اعتبار</Link></Button><Button asChild variant="outline"><Link to="/credit/history">گردش اعتبار</Link></Button></div>
     <Card className="stack">
       <h2>چطور از اعتبارم استفاده کنم؟</h2>
-      <p>از پذیرنده طرف قرارداد بخواهید سفارش شما را ثبت کند. لینک پرداخت یا کد QR را از پذیرنده بگیرید، وارد درگاه رای شوید و خط اعتباری خود را انتخاب کنید. پس از تأیید خرید، جزئیات سفارش و اقساط در حساب شما نمایش داده می‌شود.</p>
+      <p>از پذیرنده طرف قرارداد بخواهید سفارش شما را ثبت کند. لینک پرداخت یا کد QR را از پذیرنده بگیرید، وارد درگاه خانه اعتبار شوید و خط اعتباری خود را انتخاب کنید. پس از تأیید خرید، جزئیات سفارش و اقساط در حساب شما نمایش داده می‌شود.</p>
       <Button asChild><Link to="/stores">مشاهده فروشگاه‌های فعال</Link></Button>
       <Button asChild variant="outline"><Link to="/purchases">مشاهده خریدهای من</Link></Button>
     </Card>

@@ -1,11 +1,12 @@
 import { Link } from 'react-router'
 import { Building2, ChevronLeft, Wallet } from 'lucide-react'
 import { formatToman, jalali } from '@ry/localization'
-import { Button, Card, ErrorState, Spinner } from '@ry/ui'
+import { Badge, Button, Card, ErrorState, Spinner } from '@ry/ui'
 import { me, message, usePrivate } from './api'
 import { RecentNotices } from './Notifications'
 import { MerchantPreview } from './Stores'
 import { creditOffersPath, offerHref, offerKey, type Offer } from './CreditOffers'
+import { CreditOrganization, FacilityCard, statuses, type Application, type Facility } from './Credit'
 
 type Credit = { creditLimitRial: string; spendableRial: string; utilizedAmountRial: string; reservedAmountRial: string }
 type Part = { id: string; dueDate: string; remainingRial: string; daysPastDue: number; checkout: boolean }
@@ -66,15 +67,35 @@ function RecentPurchases() {
   </Card>
 }
 
-function EligibleOffers() {
+function CreditDeck() {
   const offers = usePrivate<Offer[]>(creditOffersPath)
+  const applications = usePrivate<{ items: Application[] }>(`${me}/credit/applications?page=1&pageSize=20`)
+  const facilities = usePrivate<{ items: Facility[] }>(`${me}/credit/facilities?page=1&pageSize=20`)
   const available = offers.data?.flatMap(offer => offer.eligible && offer.maximumEligibleAmountRial != null ? [{ ...offer, maximumEligibleAmountRial: offer.maximumEligibleAmountRial }] : []) ?? []
-  if (offers.isSuccess && !available.length) return null
+  const lines = facilities.data?.items ?? []
+  const represented = new Set(lines.map(line => line.sourceApplicationId))
+  const pending = applications.data?.items.filter(item => !item.facilityId && !represented.has(item.id) &&
+    ['Draft', 'Submitted', 'UnderReview', 'PendingReview', 'Assessing', 'InformationRequested', 'Approved'].includes(item.status)) ?? []
+  const requests = [facilities, applications, offers]
+  const hasCards = lines.length > 0 || pending.length > 0 || available.length > 0
+  if (!hasCards && requests.every(request => request.isSuccess)) return null
   return <section className="stack" aria-labelledby="home-offers-title" data-testid="home-credit-offers">
-    <div className="between"><h2 id="home-offers-title">طرح‌های اعتباری مناسب شما</h2><Link className="home-text-link" to="/credit/products">همه طرح‌ها</Link></div>
-    {offers.isPending ? <Spinner /> : offers.isError ? <ErrorState message={message(offers.error)} retry={offers.refetch} /> :
-      <ul className="home-offers-grid">
-        {available.slice(0, 4).map(offer => {
+    <div className="between"><h2 id="home-offers-title">کارت‌های اعتباری</h2><Link className="home-text-link" to="/credit">همه اعتبارها</Link></div>
+    {requests.some(request => request.isPending) && <Spinner />}
+    {requests.map((request, index) => request.isError && <ErrorState key={index} message={message(request.error)} retry={request.refetch} />)}
+    {hasCards && <ul className="home-offers-grid">
+        {lines.map(item => <li key={`facility-${item.id}`}><FacilityCard item={item} compact /></li>)}
+        {pending.map(item => <li key={`application-${item.id}`}>
+          <Link className="panel home-offer stack" to={`/credit/applications/${item.id}`}>
+            <div className="between"><Wallet className="tile" aria-hidden="true" /><Badge tone={item.status === 'Approved' ? 'success' : 'warning'}>{statuses[item.status]}</Badge></div>
+            <h3>{item.applicationType === 'Corporate' ? 'درخواست اعتبار سازمانی' : 'درخواست اعتبار'}</h3>
+            {item.organizationId && <CreditOrganization id={item.organizationId} />}
+            <p>{item.approvedAmountRial != null ? `اعتبار تأییدشده: ${money(item.approvedAmountRial)}` : `مبلغ درخواست: ${money(item.requestedAmountRial)}`}</p>
+            {item.status === 'Approved' && <p>در انتظار فعال‌سازی</p>}
+            <span className="home-offer-action">پیگیری درخواست <ChevronLeft size={16} aria-hidden="true" /></span>
+          </Link>
+        </li>)}
+        {available.map(offer => {
           const Icon = offer.applicationType === 'Corporate' ? Building2 : Wallet
           return <li key={offerKey(offer)}>
             <Link to={offerHref(offer)} className="panel home-offer stack" data-testid={`home-credit-offer-${offer.productVersionId}`}>
@@ -91,7 +112,7 @@ function EligibleOffers() {
 
 export function HomeFinances() {
   return <section className="stack" aria-label="خلاصه مالی">
-    <EligibleOffers />
+    <CreditDeck />
     <div className="home-finance-grid"><CreditOverview /><Obligations /></div>
     <RecentPurchases />
     <div className="cards"><RecentNotices /><MerchantPreview /></div>

@@ -6,7 +6,7 @@ import { latinDigits, persianDigits } from '@ry/localization'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { api, can, merchantPath, message, useMerchant, useMerchantQuery, type Branch, type Contract, type MerchantDocument, type Profile, type Terminal } from './api'
+import { api, can, canCreateOrder, merchantPath, message, useMerchant, useMerchantQuery, type Branch, type Contract, type MerchantDocument, type Profile, type Terminal } from './api'
 import { Code, Facts, label, QueryView, Status } from './Details'
 import { ContractTerms } from './Operations'
 import { SalesOverview } from './SalesOverview'
@@ -21,8 +21,7 @@ export function Dashboard() {
   return <>
     <section className="banner stack" data-testid="merchant-dashboard">
       <h2>{membership.displayName}</h2><p>شماره پذیرنده: <Code>{membership.merchantNumber}</Code></p>
-      {membership.merchantStatus === 'Active' && ['MerchantOwner', 'MerchantManager', 'BranchManager', 'Cashier'].includes(membership.role) &&
-        <div><Button asChild><Link to="/links">ایجاد سفارش جدید</Link></Button></div>}
+      {canCreateOrder(membership) && <div><Button asChild><Link to="/links">ایجاد سفارش جدید</Link></Button></div>}
       {can(membership, 'profile.read') && <QueryView query={profile}>{item => <div className="row"><span>وضعیت پذیرنده: <Status value={item.status} /></span><span>وضعیت احراز: <Status value={item.verificationStatus} /></span></div>}</QueryView>}
     </section>
     <SalesOverview />

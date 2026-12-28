@@ -55,7 +55,7 @@ const guidance: Record<string, string> = {
 
 function Breakdown({ initial, principal }: { initial: string; principal: string }) {
   return <dl className="checkout-facts">
-    <div><dt>پرداخت امروز</dt><dd>{money(initial)}</dd></div>
+    <div className="checkout-today"><dt>پرداخت امروز</dt><dd>{money(initial)}</dd></div>
     <div><dt>مبلغ تأمین مالی</dt><dd>{money(principal)}</dd></div>
   </dl>
 }
@@ -120,6 +120,7 @@ function Login({ done }: { done: () => void }) {
             inputMode="numeric"
             dir="ltr"
             required
+            maxLength={6}
             value={code}
             onChange={(e) => setCode(e.target.value)}
           />
@@ -131,7 +132,6 @@ function Login({ done }: { done: () => void }) {
           inputMode="tel"
           dir="ltr"
           required
-          maxLength={6}
           value={mobile}
           onChange={(e) => setMobile(e.target.value)}
         />
@@ -236,7 +236,7 @@ export function Payment({ token }: { token: string }) {
       {view.status === 'AwaitingCustomer' ? (
         <>
           <fieldset className="stack">
-            <legend>انتخاب اعتبار</legend>
+            <legend>اعتبار قابل استفاده برای این خرید</legend>
             {view.options.map((o) => (
               <label key={o.facilityId} className="checkout-option">
                 <input

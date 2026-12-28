@@ -1,11 +1,11 @@
 {
-  "name": "خرید اعتباری رای",
-  "short_name": "رای",
+  "name": "خانه اعتبار | خرید اعتباری",
+  "short_name": "خانه اعتبار",
   "start_url": "/",
   "display": "standalone",
   "lang": "fa-IR",
   "dir": "rtl",
-  "theme_color": "#0f766e",
-  "background_color": "#f4f7fa",
+  "theme_color": "#fff7f0",
+  "background_color": "#fff7f0",
   "icons": [{ "src": "/ry.svg", "type": "image/svg+xml", "sizes": "any" }]
 }

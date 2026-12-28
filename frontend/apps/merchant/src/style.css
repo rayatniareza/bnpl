@@ -6,7 +6,11 @@
 .merchant-context {
   flex-wrap: wrap;
   gap: .75rem;
-  color: var(--color-secondary);
+  color: var(--color-muted);
+}
+.merchant [data-testid='merchant-dashboard'] {
+  border-inline-start: .25rem solid var(--color-accent);
+  gap: .75rem;
 }
 
 .merchant .details dd {

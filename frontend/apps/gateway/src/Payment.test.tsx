@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { ApiError } from '@ry/api-client'
 import { formatToman } from '@ry/localization'
 import { Payment } from './Payment'
@@ -12,6 +13,29 @@ vi.mock('@ry/api-client', async (original) => ({
   ...(await original<typeof import('@ry/api-client')>()),
   createSessionClient: () => client,
 }))
+
+beforeEach(() => {
+  client.get.mockReset()
+  client.post.mockReset()
+})
+
+it('sends the complete mobile number and limits the OTP field to six digits', async () => {
+  client.get.mockResolvedValue({ authenticated: false })
+  client.post.mockResolvedValueOnce({ challengeId: 'synthetic-challenge' })
+  const cache = new QueryClient()
+  const page = render(<QueryClientProvider client={cache}><Payment token={'A'.repeat(64)} /></QueryClientProvider>)
+  try {
+    const user = userEvent.setup()
+    const mobile = await screen.findByLabelText('شماره موبایل')
+    await user.type(mobile, '09123456789')
+    expect(mobile).toHaveValue('09123456789')
+    await user.click(screen.getByRole('button', { name: 'دریافت کد تأیید' }))
+    const code = await screen.findByLabelText('کد تأیید')
+    expect(client.post).toHaveBeenLastCalledWith('/api/v1/auth/customer/otp/request', { mobile: '+989123456789' })
+    await user.type(code, '1234567')
+    expect(code).toHaveValue('123456')
+  } finally { page.unmount(); cache.clear() }
+})
 
 it('previews exact credit and blocks a second payment when the response is lost', async () => {
   client.get.mockResolvedValue({ authenticated: true })

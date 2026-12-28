@@ -5,6 +5,8 @@ import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-quer
 import { createClient } from '@ry/api-client'
 import { Button, Card, DateDisplay, EmptyState, ErrorState, Spinner, StatusIndicator } from '@ry/ui'
 import type { LucideIcon } from 'lucide-react'
+import wordmark from './wordmark-draft.svg?no-inline'
+import reversedWordmark from './wordmark-draft-white.svg?no-inline'
 import './style.css'
 
 const Api = createContext<ReturnType<typeof createClient> | null>(null)
@@ -21,16 +23,16 @@ export function mount(app: ReactNode, url?: string) {
     </Api.Provider>,
   )
 }
-export function Brand({ title }: { title: string }) {
+export const brandName = 'خانه اعتبار'
+
+export function BrandLogo({ reversed = false }: { reversed?: boolean }) {
+  return <img className="brand-wordmark" src={reversed ? reversedWordmark : wordmark} alt={brandName} width="392" height="108" />
+}
+
+export function Brand({ title, reversed = false }: { title?: string; reversed?: boolean }) {
   return (
     <Link className="brand" to="/">
-      <svg aria-label="RY" role="img" viewBox="0 0 66 40" width="55" height="36">
-        <path
-          fill="currentColor"
-          d="M2 36V4h19a11 11 0 0 1 4 21l8 11H22L11 19h9a4 4 0 1 0 0-8h-9v25Z"
-        />
-        <path fill="var(--color-primary)" d="M31 4h11l6 11 7-11h10L52 24v12h-9V24Z" />
-      </svg>
+      <BrandLogo reversed={reversed} />
       {title}
     </Link>
   )
@@ -41,7 +43,7 @@ export function AccessLayout({ title, eyebrow, heading, description, children }:
 }) {
   return <main className="access-layout">
     <header className="access-intro stack">
-      <Brand title={title} />
+      <Brand title={title} reversed />
       <div className="stack">
         <p className="access-eyebrow">{eyebrow}</p>
         <p className="access-heading">{heading}</p>

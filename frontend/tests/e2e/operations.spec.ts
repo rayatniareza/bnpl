@@ -19,6 +19,12 @@ test('006–008 synthetic purchase, settlement and repayment across four apps', 
   try {
     const approver = await approverContext.newPage()
     const { sale, mobile } = await prepareOperations(buyer, office, approver, true)
+    await buyer.goto(url('customer'))
+    const directory = await readCredit<{ items: { displayName: string }[] }>(buyer, '/customers/me/merchant-directory?page=1')
+    expect(directory.items.length).toBeGreaterThan(0)
+    const preview = buyer.getByRole('list', { name: 'نمونه پذیرندگان فعال' }).getByRole('listitem')
+    await expect(preview).toHaveText(directory.items.slice(0, 3).map(item => item.displayName))
+    await capture(buyer, 'customer/home-operational-merchants', [390, 1440], '009.3')
     await buyer.getByRole('navigation', { name: 'منوی اصلی' }).getByRole('link', { name: 'اعتبار', exact: true }).click()
     await buyer.getByRole('link', { name: 'مشاهده فروشگاه‌های فعال' }).click()
     await expect(buyer.getByRole('list', { name: 'پذیرندگان فعال' }).getByRole('heading', { name: sale.profile.displayName, exact: true })).toBeVisible()
@@ -35,6 +41,7 @@ test('006–008 synthetic purchase, settlement and repayment across four apps', 
     await merchant.getByRole('combobox', { name: /^شعبه/ }).selectOption(sale.branch.id)
     await merchant.getByRole('combobox', { name: /^ترمینال/ }).selectOption(sale.terminal.id)
     await capture(merchant, 'merchant-order', [390, 1440], '006-008')
+    await capture(merchant, 'merchant/create-order', [390, 1440], '009.3')
     await merchant.getByRole('button', { name: 'بازبینی سفارش' }).click()
     await expect(merchant.getByRole('heading', { name: 'بازبینی سفارش' })).toBeVisible()
     await merchant.getByRole('button', { name: 'ایجاد سفارش و لینک پرداخت' }).click()
@@ -43,6 +50,7 @@ test('006–008 synthetic purchase, settlement and repayment across four apps', 
     const checkout = await checkoutContext.newPage()
     await checkout.goto(new URL((await checkoutLink.getAttribute('href'))!).href)
     await checkout.getByLabel('شماره موبایل').fill(mobile)
+    await expect(checkout.getByLabel('شماره موبایل')).toHaveValue(mobile)
     const otp = checkout.waitForResponse(r => r.url().endsWith('/auth/customer/otp/request') && r.request().method() === 'POST')
     await checkout.getByRole('button', { name: 'دریافت کد تأیید' }).click()
     const requested = await otp
@@ -51,8 +59,11 @@ test('006–008 synthetic purchase, settlement and repayment across four apps', 
     await secret(checkout.getByLabel('کد تأیید'), developmentOtp(challengeId))
     await checkout.getByRole('button', { name: 'تأیید و ادامه' }).click()
     await checkout.getByRole('radio').check()
-    await expect(checkout.getByText('مبلغ تأمین مالی:', { exact: false })).toBeVisible()
+    const checkoutSchedule = checkout.getByRole('region', { name: 'برنامه پرداخت' })
+    await expect(checkoutSchedule.getByText('مبلغ تأمین مالی', { exact: true })).toBeVisible()
+    await expect(checkoutSchedule.getByRole('listitem')).toHaveCount(3)
     await capture(checkout, 'gateway-preview', [390, 1440], '006-008')
+    await capture(checkout, 'gateway/checkout-preview', [390, 1440], '009.3')
     await checkout.getByRole('checkbox').check()
     const view = async () => (await facilities(buyer)).items[0]
     expect(await view()).toMatchObject({ spendableRial: '200000000', reservedAmountRial: '0', utilizedAmountRial: '0' })
@@ -64,6 +75,7 @@ test('006–008 synthetic purchase, settlement and repayment across four apps', 
     ).toBeVisible()
     await expect.poll(view).toMatchObject({ spendableRial: '110000000', reservedAmountRial: '0', utilizedAmountRial: '90000000' })
     await capture(checkout, 'gateway-confirmed', [390, 1440], '006-008')
+    await capture(checkout, 'gateway/payment-confirmed', [390, 1440], '009.3')
 
     const loans = () =>
       readCredit<{ id: string; orderId: string; customerId: string; outstandingRial: string; status: string }[]>(
@@ -122,6 +134,8 @@ test('006–008 synthetic purchase, settlement and repayment across four apps', 
     }
     const initial = (await receipts()).find((r) => r.purpose === 'PurchaseInitialPayment')
     expect(initial).toBeDefined()
+    const operationsGroup = office.getByRole('navigation', { name: 'منوی اصلی' }).getByRole('button', { name: 'عملیات', exact: true })
+    if (await operationsGroup.getAttribute('aria-expanded') === 'false') await operationsGroup.click()
     await office.getByRole('link', { name: 'سفارش‌ها', exact: true }).click()
     await office.locator(`a[href="/orders/${loan!.orderId}"]`).click()
     await expect(office.getByRole('heading', { name: 'جزئیات سفارش' })).toBeVisible()
@@ -135,13 +149,15 @@ test('006–008 synthetic purchase, settlement and repayment across four apps', 
     await office.goBack()
     await office.getByRole('link', { name: 'جزئیات بدهی پذیرنده' }).click()
     await expect(office.getByText(loan!.orderId, { exact: true })).toBeVisible()
-    await office.goBack()
-    await office.getByRole('link', { name: 'جزئیات تخصیص منابع مالی' }).click()
-    await expect(office.getByRole('heading', { name: 'جزئیات تخصیص منابع مالی' })).toBeVisible()
+    await office.getByRole('link', { name: 'جزئیات سفارش', exact: true }).click()
+    await expect(office.getByRole('heading', { name: 'جزئیات سفارش', exact: true })).toBeVisible()
     const allocations = await readCredit<{ items: { orderId: string; amountRial: string }[] }>(office, `/admin/treasury/allocations/${loan!.orderId}`)
     expect(allocations.items.length).toBeGreaterThan(0)
     expect(allocations.items.every(item => item.orderId === loan!.orderId)).toBe(true)
-    expect(allocations.items.reduce((total, item) => total + BigInt(item.amountRial), 0n)).toBe(90_000_000n)
+    // Treasury funds the merchant net, not the customer's financed principal.
+    expect(allocations.items.reduce((total, item) => total + BigInt(item.amountRial), 0n)).toBe(114_000_000n)
+    await office.getByRole('link', { name: 'جزئیات تخصیص منابع مالی' }).click()
+    await expect(office.getByRole('heading', { name: 'جزئیات تخصیص منابع مالی' })).toBeVisible()
     await deposit(initial!.id)
 
     type Batch = {

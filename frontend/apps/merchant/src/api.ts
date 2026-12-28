@@ -37,6 +37,7 @@ export const useMerchantIdentity = () => useContext(MerchantIdentityContext)!
 export const can = (membership: Membership, action: string) => membership.permissions.includes(`merchant.${action}`)
 export const canWrite = (membership: Membership, action: string) => can(membership, action) && !['Suspended', 'Closed'].includes(membership.merchantStatus)
 export const hasMerchantWideOwnership = (membership: Membership) => membership.role === 'MerchantOwner' && membership.branchId === null
+export const canCreateOrder = (membership: Membership) => membership.merchantStatus === 'Active' && ['MerchantOwner', 'MerchantManager', 'BranchManager', 'Cashier'].includes(membership.role)
 
 export function merchantPath(merchantId: string, resource: string, filters?: Record<string, string>) {
   return `${root}/${resource}?${new URLSearchParams({ ...filters, merchantId })}`

@@ -58,28 +58,22 @@ function CustomerNumber({ customer }: { customer: Customer }) {
 
 export function Dashboard({ customer }: { customer: Customer }) {
   const { percentage, nextAction } = customer.onboarding
-  const [, label, to] = actions[nextAction]
+  const [, label] = actions[nextAction]
   const verified = customer.kycStatus === 'Approved'
   return <>
     <section className="banner customer-greeting stack">
-      <p className="access-eyebrow">حساب من · رای</p>
-      <h1>{customer.firstName ? `سلام ${customer.firstName} ${customer.lastName ?? ''}` : 'به رای خوش آمدید'}</h1>
+      <p className="access-eyebrow">حساب من</p>
+      <h1>{customer.firstName ? `سلام ${customer.firstName} ${customer.lastName ?? ''}` : 'به خانه اعتبار خوش آمدید'}</h1>
       <div className="between"><CustomerNumber customer={customer} /><bdi dir="ltr">{maskedMobile(customer.mobile)}</bdi></div>
-      {verified && <Link className="verified-identity" to="/kyc" aria-label="مشاهده نتیجه احراز هویت"><ShieldCheck size={18} aria-hidden="true" /><Status status={customer.kycStatus} /></Link>}
     </section>
-    {!verified && <Card className="kyc-home stack">
-      <div className="between"><h2>احراز هویت آزمایشی</h2><Status status={customer.kycStatus} /></div>
-      <p>{nextInstructions[nextAction]}</p>
-      <div className="kyc-home-progress stack">
+    {!verified && <Link data-testid="home-kyc-banner" to="/profile" className="panel kyc-home stack">
+      <div className="between"><h2>احراز هویت</h2><Status status={customer.kycStatus} /></div>
+      <div className="stack">
         <div className="between"><span id="completion-label">تکمیل اطلاعات پروفایل</span>{persianDigits(String(percentage))}٪</div>
         <progress aria-labelledby="completion-label" value={percentage} max={100} />
-        <Progress customer={customer} />
       </div>
-      <div className="row kyc-home-actions">
-        <Button asChild><Link data-testid="next-action" to={to}>{label}</Link></Button>
-        {to !== '/kyc' && <Button asChild variant="ghost"><Link to="/kyc">جزئیات احراز هویت</Link></Button>}
-      </div>
-    </Card>}
+      <div className="between"><strong>{label}</strong><ChevronLeft size={18} aria-hidden="true" /></div>
+    </Link>}
   </>
 }
 
@@ -106,6 +100,8 @@ function Exit({ onLogout }: Logout) {
 }
 
 export function Profile({ customer, onLogout }: Logout & { customer: Customer }) {
+  const { nextAction } = customer.onboarding
+  const [, nextLabel, nextPath] = actions[nextAction]
   const fields = {
     'شماره همراه تأییدشده': persianDigits(customer.mobile),
     'نام و نام خانوادگی': [customer.firstName, customer.lastName].filter(Boolean).join(' '),
@@ -119,6 +115,12 @@ export function Profile({ customer, onLogout }: Logout & { customer: Customer })
   }
   return <>
     <PageHeader title="پروفایل"><Status status={customer.kycStatus} /></PageHeader>
+    {customer.kycStatus !== 'Approved' && <Card className="stack">
+      <h2>مراحل احراز هویت</h2>
+      <Progress customer={customer} />
+      <p>{nextInstructions[nextAction]}</p>
+      <div><Button asChild><Link data-testid="next-action" to={nextPath}>{nextLabel}</Link></Button></div>
+    </Card>}
     <Card className="stack">
       <div className="between"><CustomerNumber customer={customer} /><Button variant="outline" asChild><Link to="/profile/edit">ویرایش اطلاعات</Link></Button></div>
       <dl className="details">{Object.entries(fields).map(([field, value]) => <div key={field}>

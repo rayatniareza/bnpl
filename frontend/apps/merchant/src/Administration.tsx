@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Alert, Button, Card, Checkbox, DateDisplay, Dialog, EmptyState, Input, Select, Textarea } from '@ry/ui'
+import { Alert, Button, Card, Checkbox, DateDisplay, Dialog, EmptyState, Input, PasswordInput, Select, Textarea } from '@ry/ui'
 import { latinDigits } from '@ry/localization'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -84,7 +84,7 @@ function UserEditor({ item, branches }: { item?: User; branches: Branch[] }) {
       {!item && <>
         <Input label="نام کاربری" dir="ltr" autoComplete="off" required maxLength={128} {...register('username')} />
         <Input label="نام نمایشی" maxLength={120} {...register('displayName')} />
-        <Input label="رمز موقت" dir="ltr" type="password" autoComplete="new-password" required minLength={12} maxLength={128} {...register('password')} />
+        <PasswordInput label="رمز موقت" autoComplete="new-password" required minLength={12} maxLength={128} {...register('password')} />
       </>}
       <Select label="نقش" {...register('role')}>{allowedRoles.map(([key, name]) => <option key={key} value={key}>{name}</option>)}</Select>
       <Select label="دامنه دسترسی" error={errors.branchId?.message} {...register('branchId')}><option value="">همه شعب مجاز</option>{branches.map(branch => <option key={branch.id} value={branch.id}>{branch.branchName}</option>)}</Select>

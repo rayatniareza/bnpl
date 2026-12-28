@@ -3,11 +3,7 @@
   display: grid;
   place-items: center;
   padding: 1rem;
-  background: radial-gradient(
-    ellipse at top right,
-    color-mix(in srgb, var(--color-primary) 14%, transparent),
-    transparent 65%
-  );
+  background: var(--color-canvas);
 }
 .bo-auth .panel {
   width: min(100%, 26rem);

@@ -4,7 +4,7 @@ import type { KycFixture } from './kyc-fixtures'
 import { apiOrigin, previewOrigin, type App } from './settings'
 import { checkoutCsrf, checkoutPath, checkoutToken, checkoutView, instant, type Responses } from './responses'
 
-const screenshotDir = new URL('../../../artifacts/screenshots/RY-BNPL-009/refinements/', import.meta.url)
+const screenshotDir = new URL('../../../artifacts/screenshots/RY-BNPL-009.3/fixtures/', import.meta.url)
 
 function inspection(request: Request) {
   // The actual built Gateway inspects via POST. Reject every other body, including actions.
@@ -70,7 +70,7 @@ export const test = base.extend<{ open: Open; capture: (name: string, region?: L
           // Allow only real built documents and static assets on this test's preview origin.
           if (url.origin === origin && method === 'GET' && (
             (endpoint === path && request.resourceType() === 'document') ||
-            /^\/assets\/[\w.-]+\.(?:js|css|woff2?)$/.test(endpoint) ||
+            /^\/assets\/[\w.-]+\.(?:js|css|woff2?|svg)$/.test(endpoint) ||
             (app === 'customer' && (endpoint === '/manifest.webmanifest' || endpoint === '/ry.svg'))
           )) {
             // Never follow a redirect outside this preview server.
