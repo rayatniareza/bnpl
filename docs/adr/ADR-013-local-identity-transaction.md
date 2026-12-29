@@ -10,4 +10,6 @@
 
 **Consequences:** Never parallelize module database calls inside this scope or suppress enlistment. No distributed transaction or remote call belongs here. Bounded request and download sizes limit buffering. Extraction requires a durable recovery design.
 
+**SMS submission boundary:** OTP request and resend use their own local reservation transaction rather than the host transaction. SMS.ir is called only after the reservation commits and before a separate activation transaction. Unknown outcomes are not replayed. Verification, consumption and provisioning still share the host transaction.
+
 **References:** `BrowserSecurity.cs`, `DeveloperCommands.cs`, `Identity/RY.Identity/Contracts/Customers.cs`, `Audit/RY.Audit/Contracts/IAuditWriter.cs`.

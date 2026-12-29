@@ -204,8 +204,15 @@ namespace RY.Identity.Infrastructure.Migrations
                         .HasColumnType("bytea")
                         .HasColumnName("wrapped_key");
 
+                    b.Property<bool>("PendingSubmission")
+                        .HasColumnType("boolean")
+                        .HasColumnName("pending_submission");
+
                     b.HasKey("Id")
                         .HasName("pk_otp_challenges");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_otp_challenges_created_at");
 
                     b.HasIndex("Mobile")
                         .IsUnique()

@@ -37,6 +37,7 @@ internal sealed class Challenge
     public int Attempts { get; private set; }
     public DateTimeOffset? ClosedAt { get; private set; }
     public DateTimeOffset? ConsumedAt { get; private set; }
+    public bool PendingSubmission { get; private set; }
     public required byte[] WrappedKey { get; init; }
     public byte[] Digest { get; private set; } = [];
     public string? Delivery { get; private set; }
@@ -44,15 +45,29 @@ internal sealed class Challenge
     private byte[] Hash(string code, byte[] key) =>
         HMACSHA256.HashData(key, Encoding.UTF8.GetBytes($"{Id:N}:{Mobile}:{code}"));
 
-    internal void Issue(string code, byte[] key, string delivery)
+    internal void Issue(string code, byte[] key, string? delivery)
     {
         Digest = Hash(code, key);
         Delivery = delivery;
     }
 
+    internal void ReserveSubmission()
+    {
+        ClosedAt = CreatedAt;
+        PendingSubmission = true;
+    }
+
+    internal void ActivateSubmission()
+    {
+        if (!PendingSubmission) throw new InvalidOperationException("OTP submission was not reserved.");
+        ClosedAt = null;
+        PendingSubmission = false;
+    }
+
     internal void Close(DateTimeOffset now)
     {
         ClosedAt = now;
+        PendingSubmission = false;
         Delivery = null;
     }
 

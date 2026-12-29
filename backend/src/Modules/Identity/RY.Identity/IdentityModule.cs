@@ -7,6 +7,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using RY.Identity.Application;
 using RY.Identity.Contracts;
 using RY.Identity.Domain;
@@ -36,6 +37,20 @@ public static class IdentityModule
         }).Validate(o => o.Password.RequiredLength is >= 12 and <= 256 && o.Lockout.MaxFailedAccessAttempts is > 0 and <= 20 &&
             o.Lockout.DefaultLockoutTimeSpan > TimeSpan.Zero, "Invalid Identity policy").ValidateOnStart();
         services.AddOptions<OtpSettings>().BindConfiguration("Identity:Otp").Validate(o => o.Valid).ValidateOnStart();
+        services.AddOptions<SmsSettings>().BindConfiguration("Sms").Validate(o => o.Valid,
+            "Set Sms:Provider to Mock or SmsIr. SmsIr requires a valid API key and positive numeric sender line.")
+            .ValidateOnStart();
+        services.AddOptions<OtpSettings>().Validate<IOptions<SmsSettings>>((o, sms) =>
+            !sms.Value.IsReal || (o.ExpirySeconds % 60 == 0 && o.CooldownSeconds >= 10),
+            "SmsIr OTP requires whole-minute expiry and a cooldown of at least 10 seconds.");
+        services.AddHttpClient(SmsIr.ClientName, http =>
+        {
+            http.Timeout = TimeSpan.FromSeconds(8);
+            http.MaxResponseContentBufferSize = 16 * 1024;
+        }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false })
+            .RemoveAllLoggers();
+        services.AddScoped(sp => new SmsIr(sp.GetRequiredService<IHttpClientFactory>().CreateClient(SmsIr.ClientName),
+            sp.GetRequiredService<IOptions<SmsSettings>>()));
         services.AddOptions<SessionSettings>().BindConfiguration("Identity:Sessions").Validate(o => o.Valid).ValidateOnStart();
         services.AddScoped<DevelopmentInbox>();
         services.AddScoped<Sessions>();
@@ -50,13 +65,14 @@ public static class IdentityModule
         foreach (var scheme in new[] { "Customer", "Admin", "Merchant" })
         {
             authentication.AddCookie(scheme);
-            services.AddOptions<CookieAuthenticationOptions>(scheme).Configure<IHostEnvironment, TimeProvider>((o, env, clock) =>
+            services.AddOptions<CookieAuthenticationOptions>(scheme).Configure<IHostEnvironment, TimeProvider, IOptions<SmsSettings>>((o, env, clock, sms) =>
             {
-                o.Cookie.Name = (env.IsDevelopment() ? "" : "__Host-") + "ry." + scheme.ToLowerInvariant();
+                var secure = !env.IsDevelopment() || sms.Value.IsReal;
+                o.Cookie.Name = (secure ? "__Host-" : "") + "ry." + scheme.ToLowerInvariant();
                 o.Cookie.Path = "/";
                 o.Cookie.HttpOnly = true;
                 o.Cookie.SameSite = SameSiteMode.Lax;
-                o.Cookie.SecurePolicy = env.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+                o.Cookie.SecurePolicy = secure ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest;
                 o.TimeProvider = clock;
                 o.SlidingExpiration = false;
                 o.EventsType = typeof(SessionEvents);

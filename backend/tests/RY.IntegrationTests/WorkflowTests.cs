@@ -120,7 +120,7 @@ public sealed partial class WorkflowTests(PostgresFixture database) : IAsyncLife
         {
             AdminOrigin => Staff,
             MerchantOrigin => MerchantAuth,
-            CustomerOrigin => Auth,
+            CustomerOrigin or RealCustomerOrigin => Auth,
             var origin => throw new InvalidOperationException($"No test authentication context for {origin}.")
         };
         var csrf = await client.GetFromJsonAsync<JsonElement>($"{auth}/csrf");

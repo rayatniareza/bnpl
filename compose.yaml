@@ -10,7 +10,16 @@ x-api: &api
     Browser__AdminOrigin: http://localhost:${BACKOFFICE_PORT:-5176}
     Browser__MerchantOrigin: http://localhost:${MERCHANT_PORT:-5174}
     Browser__GatewayOrigin: http://localhost:${GATEWAY_PORT:-5175}
+    Sms__Provider: ${SMS_PROVIDER:-Mock}
+    Identity__Otp__Length: ${OTP_LENGTH:-6}
+    Identity__Otp__ExpirySeconds: ${OTP_EXPIRY_SECONDS:-120}
+    Identity__Otp__CooldownSeconds: ${OTP_COOLDOWN_SECONDS:-60}
+    Identity__Otp__MaxAttempts: ${OTP_MAX_ATTEMPTS:-5}
+    Identity__Otp__WindowMinutes: ${OTP_WINDOW_MINUTES:-15}
+    Identity__Otp__MaxRequests: ${OTP_MAX_REQUESTS:-5}
     Identity__Otp__MaxPerIp: ${OTP_MAX_PER_IP:-60}
+    Identity__Otp__MaxPerHour: ${OTP_MAX_PER_HOUR:-5}
+    Identity__Otp__MaxGlobalPerHour: ${OTP_MAX_GLOBAL_PER_HOUR:-100}
     Documents__MaxBytes: ${DOCUMENT_MAX_BYTES:-5242880}
     ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
     ASPNETCORE_URLS: http://+:8080

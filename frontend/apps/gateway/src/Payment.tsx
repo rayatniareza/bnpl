@@ -81,17 +81,17 @@ function Preview({ option }: { option: Option }) {
 
 function Login({ done }: { done: () => void }) {
   const [mobile, setMobile] = useState('')
-  const [challenge, setChallenge] = useState('')
+  const [challenge, setChallenge] = useState<{ challengeId: string; codeLength?: number; mockDelivery?: boolean }>()
   const [code, setCode] = useState('')
   const login = useMutation({
     mutationFn: async () => {
       if (!challenge) {
-        const result = await client.post<{ challengeId: string }>(`${auth}/otp/request`, {
+        const result = await client.post<NonNullable<typeof challenge>>(`${auth}/otp/request`, {
           mobile: normalizeMobile(mobile),
         })
-        setChallenge(result.challengeId)
+        setChallenge(result)
       } else {
-        await client.post(`${auth}/otp/verify`, { challengeId: challenge, code: latinDigits(code) })
+        await client.post(`${auth}/otp/verify`, { challengeId: challenge.challengeId, code: latinDigits(code) })
         setCode('')
         done()
       }
@@ -110,9 +110,9 @@ function Login({ done }: { done: () => void }) {
       <p>برای مشاهده اعتبار قابل استفاده برای این سفارش، با شماره موبایل خود وارد شوید.</p>
       {challenge ? (
         <>
-          <small>
-            شناسه درخواست آزمایشی: <bdi>{challenge}</bdi>
-          </small>
+          {challenge.mockDelivery && <small>
+            شناسه درخواست آزمایشی: <bdi>{challenge.challengeId}</bdi>
+          </small>}
           <Input
             label="کد تأیید"
             autoFocus
@@ -120,7 +120,7 @@ function Login({ done }: { done: () => void }) {
             inputMode="numeric"
             dir="ltr"
             required
-            maxLength={6}
+            maxLength={challenge.codeLength ?? 6}
             value={code}
             onChange={(e) => setCode(e.target.value)}
           />
@@ -146,7 +146,7 @@ function Login({ done }: { done: () => void }) {
           variant="outline"
           disabled={login.isPending}
           onClick={() => {
-            setChallenge('')
+            setChallenge(undefined)
             setCode('')
             login.reset()
           }}

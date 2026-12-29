@@ -204,6 +204,25 @@ it('honors the server retry delay on throttled requests', async () => {
   expect(byId('request-otp')).toBeEnabled()
 })
 
+it('honors a failed SMS resend cooldown and allows a fresh request afterward', async () => {
+  vi.useFakeTimers()
+  const post = vi.spyOn(api, 'post').mockResolvedValueOnce({ ...challenge(), codeLength: 8, mockDelivery: false })
+    .mockRejectedValueOnce(new ApiError('http', 503, { title: 'provider detail', code: 'otp.unavailable' }, 10))
+  render(<Login onLogin={vi.fn()} />)
+  fill('mobile', profile.mobile)
+  await act(async () => { fireEvent.click(byId('request-otp')) })
+  expect(screen.getByText(/کد ۸ رقمی/)).toBeVisible()
+  expect(screen.queryByText(/شناسه درخواست آزمایشی/)).not.toBeInTheDocument()
+  await act(() => vi.advanceTimersByTimeAsync(60000))
+  await act(async () => { fireEvent.click(byId('resend-otp')) })
+  expect(screen.getByRole('alert')).toHaveTextContent('ارسال پیامک در حال حاضر امکان‌پذیر نیست.')
+  expect(screen.queryByText('provider detail')).not.toBeInTheDocument()
+  expect(byId('request-otp')).toBeDisabled()
+  await act(() => vi.advanceTimersByTimeAsync(10000))
+  expect(byId('request-otp')).toBeEnabled()
+  expect(post).toHaveBeenCalledTimes(2)
+})
+
 it('does not request private profile data for an anonymous deep link', async () => {
   vi.mocked(api.get).mockResolvedValueOnce({ authenticated: false })
   show(<Account />, '/documents')

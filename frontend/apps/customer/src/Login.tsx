@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { MessageSquareText, Smartphone } from 'lucide-react'
 import { ApiError } from '@ry/api-client'
@@ -24,10 +24,12 @@ export function Login({ onLogin }: { onLogin: (identity: Identity) => void }) {
   const [retryAt, setRetryAt] = useState(0)
   const [now, setNow] = useState(Date.now)
   const [pending, setPending] = useState(false)
+  const submitting = useRef(false)
   const [failure, setFailure] = useState('')
   const { register, handleSubmit, resetField, getValues, setFocus, formState: { errors } } = useForm<{ mobile: string; code: string }>()
   const remaining = Math.max(0, Math.ceil((retryAt - now) / 1000))
   const expires = challenge ? Math.max(0, Math.ceil((Date.parse(challenge.expiresAt) - now) / 1000)) : 0
+  const codeLength = challenge?.codeLength ?? 6
   const ticking = remaining > 0 || expires > 0
   useEffect(() => {
     if (!ticking) return
@@ -39,7 +41,8 @@ export function Login({ onLogin }: { onLogin: (identity: Identity) => void }) {
   }, [challenge, pending, setFocus])
 
   async function send(action: 'request' | 'verify' | 'resend') {
-    if (pending || (action === 'verify' ? !expires : remaining)) return
+    if (submitting.current || (action === 'verify' ? !expires : remaining)) return
+    submitting.current = true
     setPending(true)
     setFailure('')
     const path = `${auth}/otp/${action}`
@@ -56,12 +59,17 @@ export function Login({ onLogin }: { onLogin: (identity: Identity) => void }) {
         setRetryAt(Date.now() + next.resendAfterSeconds * 1000)
       }
     } catch (error) {
-      if (error instanceof ApiError && error.status === 429) {
+      if (error instanceof ApiError && (error.status === 429 || (action !== 'verify' && error.retryAfter))) {
         setNow(Date.now())
         setRetryAt(Date.now() + (error.retryAfter ?? 60) * 1000)
       }
+      if (action === 'resend' && error instanceof ApiError && error.status !== 429) {
+        resetField('code')
+        setChallenge(undefined)
+      }
       setFailure(message(error))
     } finally {
+      submitting.current = false
       setPending(false)
     }
   }
@@ -73,11 +81,12 @@ export function Login({ onLogin }: { onLogin: (identity: Identity) => void }) {
       <form className="stack" noValidate onSubmit={handleSubmit(() => send(challenge ? 'verify' : 'request'))}>
         {challenge ? (
           <>
-            <p>کد ۶ رقمی ارسال‌شده به <bdi dir="ltr">{maskedMobile(normalizeMobile(getValues('mobile')))}</bdi> را وارد کنید.</p>
-            {import.meta.env.DEV && <small>شناسه درخواست آزمایشی: <bdi dir="ltr">{challenge.challengeId}</bdi></small>}
+            <p>کد {persianDigits(String(codeLength))} رقمی ارسال‌شده به <bdi dir="ltr">{maskedMobile(normalizeMobile(getValues('mobile')))}</bdi> را وارد کنید.</p>
+            {challenge.mockDelivery && <small>شناسه درخواست آزمایشی: <bdi dir="ltr">{challenge.challengeId}</bdi></small>}
             <Input key="code" autoFocus label="کد تأیید" data-testid="otp" autoComplete="one-time-code" inputMode="numeric" dir="ltr" className="otp" readOnly={pending}
               {...register('code', {
-                validate: value => /^\d{6}$/.test(latinDigits(value)) || 'کد تأیید باید ۶ رقم باشد.',
+                validate: value => (/^\d+$/.test(latinDigits(value)) && value.length === codeLength) ||
+                  `کد تأیید باید ${persianDigits(String(codeLength))} رقم باشد.`,
                 onChange: () => setFailure(''),
               })}
               onInput={e => { e.currentTarget.value = persianDigits(e.currentTarget.value).replace(/[\s-]/g, '') }}

@@ -58,7 +58,11 @@ internal static class BrowserSecurity
         try
         {
             http.Response.Body = pending;
-            using (var transaction = Begin())
+            // Issue/resend owns separate reservation and activation commits around the SMS call.
+            var otpSend = HttpMethods.IsPost(http.Request.Method) &&
+                (path.StartsWithSegments("/api/v1/auth/customer/otp/request") ||
+                 path.StartsWithSegments("/api/v1/auth/customer/otp/resend"));
+            using (var transaction = otpSend ? null : Begin())
             {
                 var auth = await http.AuthenticateAsync(scheme);
                 if (auth.Succeeded) http.User = auth.Principal!;
@@ -83,7 +87,7 @@ internal static class BrowserSecurity
                         path.StartsWithSegments("/api/v1/admin/credit") || path.StartsWithSegments("/api/v1/customers/me/credit") ||
                         path.StartsWithSegments("/api/v1/admin/products") || path.StartsWithSegments("/api/v1/admin/risk");
                     if (atomicCommand ? http.Response.StatusCode is >= 200 and < 300 : http.Response.StatusCode < 500)
-                        transaction.Complete();
+                        transaction?.Complete();
                 }
             }
         }

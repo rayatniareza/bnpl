@@ -108,7 +108,7 @@ internal sealed class Sessions(IdentityDbContext db, TimeProvider clock, IOption
         user.Suspended = suspended;
         user.ConcurrencyStamp = Guid.NewGuid().ToString();
         user.UpdatedAt = clock.GetUtcNow();
-        foreach (var item in await db.Challenges.Where(c => c.Mobile == mobile && c.ClosedAt == null).ToArrayAsync(ct))
+        foreach (var item in await db.Challenges.Where(c => c.Mobile == mobile && (c.ClosedAt == null || c.PendingSubmission)).ToArrayAsync(ct))
             item.Close(user.UpdatedAt);
         await db.SaveChangesAsync(ct);
         if (suspended) await RevokeAsync(identityId, ct);
@@ -137,9 +137,12 @@ internal sealed class SessionEvents(Sessions sessions, IdentityDbContext db) : C
         var merchantAuthMutation = scheme == "Merchant" && !HttpMethods.IsGet(request.Method) &&
             request.Path.StartsWithSegments("/api/v1/auth/merchant");
         var merchantLogin = merchantAuthMutation && request.Path.StartsWithSegments("/api/v1/auth/merchant/login");
+        var otpSend = scheme == "Customer" && HttpMethods.IsPost(request.Method) &&
+            (request.Path.StartsWithSegments("/api/v1/auth/customer/otp/request") ||
+             request.Path.StartsWithSegments("/api/v1/auth/customer/otp/resend"));
         // Keep account locks ahead of session row writes when changing password or revoking sessions.
         if ((merchantAuthMutation && !merchantLogin && !await db.LockMerchantAsync(id, ct)) ||
-            await sessions.ValidateAsync(id, sid, scheme, touch: !merchantLogin, ct) is not { } me)
+            await sessions.ValidateAsync(id, sid, scheme, touch: !merchantLogin && !otpSend, ct) is not { } me)
         {
             context.RejectPrincipal();
             return;

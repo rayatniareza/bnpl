@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.HttpOverrides;
 using RY.Identity;
 using RY.Customers;
 using RY.Audit;
@@ -39,7 +40,7 @@ services.AddAntiforgery(options =>
     options.Cookie.Name = "ry.csrf";
     options.Cookie.HttpOnly = true;
     options.Cookie.SameSite = SameSiteMode.Strict;
-    options.Cookie.SecurePolicy = development ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+    options.Cookie.SecurePolicy = development && !settings.RealSms ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
 });
 services.AddSingleton(TimeProvider.System);
 services.AddSingleton(settings.BusinessZone);
@@ -91,6 +92,32 @@ if (migrate)
     await ModuleRegistry.MigrateAsync(app.Services, app.Environment, app.Lifetime.ApplicationStopping);
     return;
 }
+var forwardedClient = new object();
+if (settings.KnownProxies.Length > 0)
+{
+    var forwarding = new ForwardedHeadersOptions
+    {
+        ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto,
+        ForwardLimit = 1,
+        RequireHeaderSymmetry = true
+    };
+    forwarding.KnownProxies.Clear();
+    forwarding.KnownIPNetworks.Clear();
+    foreach (var proxy in settings.KnownProxies) forwarding.KnownProxies.Add(proxy);
+    if (settings.RealSms)
+        app.Use(async (context, next) =>
+        {
+            // Record the immediate transport peer before forwarding rewrites it.
+            var headers = context.Request.Headers;
+            if (context.Connection.RemoteIpAddress is { } peer &&
+                settings.KnownProxies.Contains(FoundationSettings.NormalizeIpAddress(peer)) &&
+                headers["X-Forwarded-Proto"] == "https" && headers["X-Forwarded-For"] is { Count: 1 } client &&
+                FoundationSettings.TryIpAddress(client.ToString(), out var address))
+                context.Items[forwardedClient] = address;
+            await next();
+        });
+    app.UseForwardedHeaders(forwarding);
+}
 if (!development) app.UseHsts();
 app.UseRouting();
 app.Use(Telemetry.Observe);
@@ -102,7 +129,11 @@ app.Use(async (context, next) =>
     context.Response.Headers.XFrameOptions = "DENY";
     context.Response.Headers["Referrer-Policy"] = "no-referrer";
     context.Response.Headers.CacheControl = "no-store";
-    if (!development && !context.Request.IsHttps)
+    var probe = context.Request.Path == "/health/live" || context.Request.Path == "/health/ready";
+    var trustedHttps = context.Request.IsHttps && context.Items.TryGetValue(forwardedClient, out var forwarded) &&
+        context.Connection.RemoteIpAddress is { } remote && FoundationSettings.NormalizeIpAddress(remote).Equals(forwarded) &&
+        !context.Request.Headers.ContainsKey("X-Forwarded-For") && !context.Request.Headers.ContainsKey("X-Forwarded-Proto");
+    if ((settings.RealSms && !probe && !trustedHttps) || (!development && !context.Request.IsHttps))
     {
         await ApiErrors.Problem(400, "HTTPS_REQUIRED").ExecuteAsync(context);
         return;

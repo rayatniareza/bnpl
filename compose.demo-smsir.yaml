@@ -1,0 +1,19 @@
+# Overlay for the distinct-origin HTTPS release, not for compose.yaml or compose.prod.yaml.
+services:
+  api:
+    environment:
+      Sms__Provider: SmsIr
+      Sms__SmsIr__ApiKey: ${Sms__SmsIr__ApiKey:?Set the SMS.ir API key in the private demo environment}
+      Sms__SmsIr__LineNumber: ${Sms__SmsIr__LineNumber:?Set the SMS.ir sender line}
+      ForwardedHeaders__KnownProxies: ${ForwardedHeaders__KnownProxies:?Set the immediate API proxy IP}
+      DevelopmentAuth__SyntheticHttpEnabled: 'false'
+      Diagnostics__Enabled: 'false'
+      Identity__Otp__Length: ${Identity__Otp__Length:-6}
+      Identity__Otp__ExpirySeconds: ${Identity__Otp__ExpirySeconds:-120}
+      Identity__Otp__CooldownSeconds: ${Identity__Otp__CooldownSeconds:-60}
+      Identity__Otp__MaxAttempts: ${Identity__Otp__MaxAttempts:-5}
+      Identity__Otp__WindowMinutes: ${Identity__Otp__WindowMinutes:-15}
+      Identity__Otp__MaxRequests: ${Identity__Otp__MaxRequests:-5}
+      Identity__Otp__MaxPerIp: ${Identity__Otp__MaxPerIp:-60}
+      Identity__Otp__MaxPerHour: ${Identity__Otp__MaxPerHour:-5}
+      Identity__Otp__MaxGlobalPerHour: ${Identity__Otp__MaxGlobalPerHour:-100}

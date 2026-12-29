@@ -1,9 +1,11 @@
 using System.Security.Cryptography;
+using System.Transactions;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using RY.Audit.Contracts;
 using RY.Identity.Application;
@@ -21,15 +23,19 @@ internal sealed class OtpSettings
     public int WindowMinutes { get; set; } = 15;
     public int MaxRequests { get; set; } = 5;
     public int MaxPerIp { get; set; } = 60;
+    public int MaxPerHour { get; set; } = 5;
+    public int MaxGlobalPerHour { get; set; } = 100;
     internal bool Valid => Length is >= 6 and <= 10 && ExpirySeconds is >= 1 and <= 600 &&
         CooldownSeconds is >= 1 and <= 600 && MaxAttempts is >= 1 and <= 10 && WindowMinutes is >= 1 and <= 1440 &&
-        MaxRequests is >= 1 and <= 100 && MaxPerIp is >= 1 and <= 10000;
+        MaxRequests is >= 1 and <= 100 && MaxPerIp is >= 1 and <= 10000 &&
+        MaxPerHour is >= 1 and <= 100 && MaxGlobalPerHour is >= 1 and <= 10000;
 }
 
 internal sealed class DevelopmentInbox(IHostEnvironment env, IConfiguration config, IDataProtectionProvider protection,
-    IdentityDbContext db, TimeProvider clock)
+    IdentityDbContext db, TimeProvider clock, IOptions<SmsSettings> sms)
 {
     internal bool Enabled => env.IsDevelopment() && config.GetValue<bool>("DevelopmentAuth:Enabled");
+    internal bool OtpEnabled => Enabled && !sms.Value.IsReal;
     private IDataProtector For(Guid id) => protection.CreateProtector("RY.Identity.DevelopmentInbox.v1", id.ToString("N"));
 
     internal void RequireEnabled()
@@ -39,57 +45,111 @@ internal sealed class DevelopmentInbox(IHostEnvironment env, IConfiguration conf
 
     internal string Deliver(Guid id, string code)
     {
-        RequireEnabled();
+        RequireMock();
         return For(id).Protect(code);
     }
 
     internal async Task<string?> ReadAsync(Guid id, CancellationToken ct)
     {
-        RequireEnabled();
+        RequireMock();
         var now = clock.GetUtcNow();
         var ciphertext = await db.Challenges.Where(c => c.Id == id && c.ClosedAt == null && c.ExpiresAt > now)
             .Select(c => c.Delivery).SingleOrDefaultAsync(ct);
         return ciphertext == null ? null : For(id).Unprotect(ciphertext);
     }
+
+    private void RequireMock()
+    {
+        if (!OtpEnabled) throw new InvalidOperationException("Mock OTP is disabled.");
+    }
 }
 
 internal sealed class Authentication(IdentityDbContext db, UserManager<Account> users, Sessions sessions,
     IAuditWriter audit, ICustomerProvisioner customers, DevelopmentInbox inbox, IOptions<OtpSettings> otp,
-    IDataProtectionProvider protection, TimeProvider clock, IConfiguration configuration) : IAuthentication
+    IDataProtectionProvider protection, TimeProvider clock, IConfiguration configuration, IOptions<SmsSettings> sms,
+    SmsIr smsIr, ILogger<Authentication> logger) : IAuthentication
 {
     private readonly IDataProtector keys = protection.CreateProtector("RY.Identity.OtpKeys.v1");
     private static readonly Outcome Unavailable = new(null, 503, "otp.unavailable");
     private static readonly Outcome Invalid = Outcome.Invalid("otp.invalid");
+    private bool OtpEnabled => sms.Value.IsReal || inbox.OtpEnabled;
+
+    private static TransactionScope BeginSend() => new(TransactionScopeOption.Required,
+        new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted, Timeout = TimeSpan.FromSeconds(15) },
+        TransactionScopeAsyncFlowOption.Enabled);
 
     public async Task<Outcome> IssueAsync(string? mobile, Guid? previous, Client client, CancellationToken ct)
     {
-        if (!inbox.Enabled) return Unavailable;
+        if (!OtpEnabled) return Unavailable;
+        var real = sms.Value.IsReal;
+        var options = otp.Value;
+        Challenge challenge;
+        var code = RandomNumberGenerator.GetString("0123456789", options.Length);
+        using (var reservation = BeginSend())
+        {
+            var (outcome, reserved) = await ReserveAsync(mobile, previous, client, code, real, options, ct);
+            reservation.Complete();
+            if (outcome != null) return outcome;
+            challenge = reserved!;
+        }
+
+        if (real)
+        {
+            // A failed or uncertain send stays closed and still consumes the reserved budget. No replay of the POST.
+            var receipt = await smsIr.SubmitAsync(challenge.Mobile, OtpText.Format(code, options.ExpirySeconds), ct);
+            logger.Log(receipt.Status == SmsSubmission.Accepted ? LogLevel.Information : LogLevel.Warning,
+                "SMS.ir OTP submission {Submission} for challenge {ChallengeId}; HTTP {HttpStatus}, SMS.ir status {ProviderStatus}, pack {PackId}, message {MessageId}",
+                receipt.Status, challenge.Id, receipt.HttpStatus, receipt.AppStatus, receipt.PackId, receipt.MessageId);
+            using var activation = BeginSend();
+            await db.LockAsync("mobile:" + challenge.Mobile, ct);
+            var latest = await db.Challenges.Where(c => c.Mobile == challenge.Mobile).OrderByDescending(c => c.CreatedAt)
+                .Select(c => new { c.Id, c.PendingSubmission }).FirstAsync(ct);
+            if (latest.Id != challenge.Id || !latest.PendingSubmission) return Unavailable;
+            var finishedAt = clock.GetUtcNow();
+            var accepted = receipt.Status == SmsSubmission.Accepted && challenge.ExpiresAt > finishedAt;
+            if (accepted) challenge.ActivateSubmission();
+            else challenge.Close(finishedAt);
+            await db.SaveChangesAsync(ct);
+            if (accepted) await audit.WriteAsync("Identity", "otp.submitted", "Challenge", challenge.Id);
+            activation.Complete();
+            if (!accepted) return Unavailable with { Retry = options.CooldownSeconds };
+        }
+
+        return new(new { challengeId = challenge.Id, challenge.ExpiresAt, resendAfterSeconds = options.CooldownSeconds,
+            codeLength = options.Length, mockDelivery = !real });
+    }
+
+    private async Task<(Outcome? Outcome, Challenge? Challenge)> ReserveAsync(string? mobile, Guid? previous, Client client,
+        string code, bool real, OtpSettings options, CancellationToken ct)
+    {
         var canonical = previous == null ? IranianMobile.Normalize(mobile) : await db.Challenges
             .Where(c => c.Id == previous).Select(c => c.Mobile).SingleOrDefaultAsync(ct);
-        if (canonical == null) return previous == null ? Outcome.Invalid("mobile.invalid") : Invalid;
+        if (canonical == null) return (previous == null ? Outcome.Invalid("mobile.invalid") : Invalid, null);
+        await db.LockAsync("otp:send-budget", ct);
         await db.LockAsync("otp:" + client.Source, ct);
         await db.LockAsync("mobile:" + canonical, ct);
         var now = clock.GetUtcNow();
-        var options = otp.Value;
         var latest = await db.Challenges.Where(c => c.Mobile == canonical).OrderByDescending(c => c.CreatedAt).FirstOrDefaultAsync(ct);
-        if (previous != null && (previous != latest?.Id || latest?.ConsumedAt != null)) return Invalid;
-        var cutoff = now.AddMinutes(-options.WindowMinutes);
-        var recent = db.Challenges.Where(c => c.CreatedAt > cutoff);
+        if (previous != null && (previous != latest?.Id || latest?.ConsumedAt != null)) return (Invalid, null);
         var retryAt = latest?.CreatedAt.AddSeconds(options.CooldownSeconds) ?? now;
-        async Task CheckAsync(IQueryable<Challenge> rows, int limit)
+        async Task CheckAsync(IQueryable<Challenge> rows, int limit, int minutes)
         {
-            var oldest = await rows.OrderByDescending(c => c.CreatedAt).Skip(limit - 1)
+            var cutoff = now.AddMinutes(-minutes);
+            var oldest = await rows.Where(c => c.CreatedAt > cutoff).OrderByDescending(c => c.CreatedAt).Skip(limit - 1)
                 .Select(c => (DateTimeOffset?)c.CreatedAt).FirstOrDefaultAsync(ct);
-            if (oldest?.AddMinutes(options.WindowMinutes) > retryAt) retryAt = oldest.Value.AddMinutes(options.WindowMinutes);
+            if (oldest?.AddMinutes(minutes) > retryAt) retryAt = oldest.Value.AddMinutes(minutes);
         }
-        await CheckAsync(recent.Where(c => c.Mobile == canonical), options.MaxRequests);
-        await CheckAsync(recent.Where(c => c.Source == client.Source), options.MaxPerIp);
+        var forMobile = db.Challenges.Where(c => c.Mobile == canonical);
+        await CheckAsync(forMobile, options.MaxRequests, options.WindowMinutes);
+        await CheckAsync(forMobile, options.MaxPerHour, 60);
+        await CheckAsync(db.Challenges.Where(c => c.Source == client.Source), options.MaxPerIp, options.WindowMinutes);
+        await CheckAsync(db.Challenges, options.MaxGlobalPerHour, 60);
         if (retryAt > now)
         {
             await audit.WriteAsync("Identity", "otp.rate_limited", "Challenge", latest?.Id ?? Guid.Empty, "Denied");
-            return Outcome.RateLimit("otp.rate_limited", (retryAt - now).TotalSeconds);
+            return (Outcome.RateLimit("otp.rate_limited", (retryAt - now).TotalSeconds), null);
         }
-        if (latest is { ClosedAt: null })
+        if (latest is { ClosedAt: null } or { PendingSubmission: true })
         {
             latest.Close(now);
             await db.SaveChangesAsync(ct);
@@ -97,21 +157,22 @@ internal sealed class Authentication(IdentityDbContext db, UserManager<Account> 
         var key = RandomNumberGenerator.GetBytes(32);
         var challenge = new Challenge { Mobile = canonical, Source = client.Source, CreatedAt = now,
             ExpiresAt = now.AddSeconds(options.ExpirySeconds), WrappedKey = keys.Protect(key) };
-        var code = RandomNumberGenerator.GetString("0123456789", options.Length);
-        challenge.Issue(code, key, inbox.Deliver(challenge.Id, code));
+        challenge.Issue(code, key, real ? null : inbox.Deliver(challenge.Id, code));
+        if (real) challenge.ReserveSubmission();
         db.Challenges.Add(challenge);
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync("Identity", previous == null ? "otp.requested" : "otp.resent", "Challenge", challenge.Id);
-        return new(new { challengeId = challenge.Id, challenge.ExpiresAt, resendAfterSeconds = options.CooldownSeconds });
+        return (null, challenge);
     }
 
     public async Task<Outcome> VerifyAsync(Verify input, Client client, CancellationToken ct)
     {
-        if (!inbox.Enabled) return Unavailable;
+        if (!OtpEnabled) return Unavailable;
         var mobile = await db.Challenges.Where(c => c.Id == input.ChallengeId).Select(c => c.Mobile).SingleOrDefaultAsync(ct);
         if (mobile == null) return Invalid;
         await db.LockAsync("mobile:" + mobile, ct);
         var item = await db.Challenges.SingleAsync(c => c.Id == input.ChallengeId, ct);
+        if (item.ClosedAt != null || (item.Delivery == null) != sms.Value.IsReal) return Invalid;
         var now = clock.GetUtcNow();
         var code = input.Code is { Length: <= 10 } ? IranianMobile.Digits(input.Code) : "";
         var error = item.Verify(code, keys.Unprotect(item.WrappedKey), now, otp.Value.MaxAttempts);

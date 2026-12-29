@@ -14,7 +14,7 @@ export type Session = {
   lastSeenAt: string
   expiresAt: string
 }
-export type Challenge = { challengeId: string; expiresAt: string; resendAfterSeconds: number }
+export type Challenge = { challengeId: string; expiresAt: string; resendAfterSeconds: number; codeLength?: number; mockDelivery?: boolean }
 export type NextAction = 'CompleteProfile' | 'StartKyc' | 'UploadDocuments' | 'Submit' | 'WaitForReview' | 'Revise' | 'Completed'
 export type KycStatus = 'NotStarted' | 'Draft' | 'Submitted' | 'UnderReview' | 'Approved' | 'Rejected' | 'ChangesRequested'
 export type Customer = {

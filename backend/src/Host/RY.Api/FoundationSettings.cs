@@ -1,3 +1,4 @@
+using System.Net;
 using FluentValidation;
 using Npgsql;
 
@@ -15,6 +16,8 @@ internal sealed class FoundationSettings
     public required string[] Origins { get; init; }
     public required IReadOnlyDictionary<string, string> BrowserOrigins { get; init; }
     public required string? SyntheticHttpAuthority { get; init; }
+    public required bool RealSms { get; init; }
+    public required IPAddress[] KnownProxies { get; init; }
     public required TimeZoneInfo BusinessZone { get; init; }
     public required bool Diagnostics { get; init; }
     public required LogLevel Level { get; init; }
@@ -36,6 +39,19 @@ internal sealed class FoundationSettings
         }
 
         var syntheticHttp = config.GetValue<bool>("DevelopmentAuth:SyntheticHttpEnabled");
+        var realSms = config["Sms:Provider"] == "SmsIr";
+        if (realSms && syntheticHttp)
+            throw new InvalidOperationException("SmsIr cannot be used with DevelopmentAuth:SyntheticHttpEnabled.");
+        var knownProxies = new List<IPAddress>();
+        foreach (var value in (config["ForwardedHeaders:KnownProxies"] ?? "")
+                     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (!TryIpAddress(value, out var address))
+                throw new InvalidOperationException("ForwardedHeaders:KnownProxies must contain only explicit proxy IP addresses.");
+            knownProxies.Add(address);
+        }
+        if (realSms && (knownProxies.Count == 0 || config.GetValue<bool>("FORWARDEDHEADERS_ENABLED")))
+            throw new InvalidOperationException("SmsIr requires ForwardedHeaders:KnownProxies and must not use ASPNETCORE_FORWARDEDHEADERS_ENABLED.");
         var configuredOrigin = config["DevelopmentAuth:SyntheticHttpOrigin"];
         if (!syntheticHttp && !string.IsNullOrEmpty(configuredOrigin))
             throw new InvalidOperationException("DevelopmentAuth:SyntheticHttpOrigin requires DevelopmentAuth:SyntheticHttpEnabled.");
@@ -60,12 +76,16 @@ internal sealed class FoundationSettings
         }
         else if (origins.Any(origin => !StandardOrigin(origin, development)))
             throw new InvalidOperationException("Invalid Cors:Origins. Specify exact HTTPS origins or local development HTTP origins.");
+        if (realSms && origins.Any(origin => !StandardOrigin(origin, false)))
+            throw new InvalidOperationException("SmsIr requires HTTPS Cors:Origins.");
 
         var browserOrigins = new Dictionary<string, string>();
         foreach (var (app, defaultOrigin) in BrowserDefaults)
         {
             var key = $"Browser:{app}Origin";
             var origin = config[key];
+            if (realSms && (origin is null || !StandardOrigin(origin, false) || browserOrigins.ContainsValue(origin)))
+                throw new InvalidOperationException("SmsIr requires explicit, distinct HTTPS Browser origins for all applications.");
             if (syntheticOrigin is not null ? origin != syntheticOrigin : origin is not null && !StandardOrigin(origin, development))
                 throw new InvalidOperationException(syntheticOrigin is not null
                     ? $"{key} must exactly match DevelopmentAuth:SyntheticHttpOrigin in synthetic HTTP mode."
@@ -80,6 +100,7 @@ internal sealed class FoundationSettings
         return new()
         {
             Postgres = postgres, Origins = origins, BrowserOrigins = browserOrigins, SyntheticHttpAuthority = syntheticAuthority,
+            RealSms = realSms, KnownProxies = knownProxies.ToArray(),
             BusinessZone = zone, Level = level,
             Diagnostics = development && config.GetValue("Diagnostics:Enabled", true)
         };
@@ -91,6 +112,16 @@ internal sealed class FoundationSettings
 
     private static bool StandardOrigin(string origin, bool development) => ExactOrigin(origin) is { } uri &&
         (uri.Scheme == "https" || (development && uri.Scheme == "http" && uri.IsLoopback));
+
+    internal static IPAddress NormalizeIpAddress(IPAddress address) => address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address;
+
+    internal static bool TryIpAddress(string value, out IPAddress address)
+    {
+        address = IPAddress.None;
+        if (value.Contains('%') || !IPAddress.TryParse(value, out var parsed)) return false;
+        address = NormalizeIpAddress(parsed);
+        return !address.Equals(IPAddress.Any) && !address.Equals(IPAddress.IPv6Any) && !address.Equals(IPAddress.None);
+    }
 }
 
 internal sealed class BusinessClock(TimeProvider time, TimeZoneInfo zone)

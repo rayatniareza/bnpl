@@ -64,6 +64,18 @@ public sealed class IdentityTests
     }
 
     [Fact]
+    public void Invalidating_a_pending_submission_prevents_activation()
+    {
+        var challenge = Issued(RandomNumberGenerator.GetBytes(32));
+        challenge.ReserveSubmission();
+        Assert.True(challenge.PendingSubmission);
+        Assert.NotNull(challenge.ClosedAt);
+        challenge.Close(Now.AddSeconds(1));
+        Assert.False(challenge.PendingSubmission);
+        Assert.Throws<InvalidOperationException>(challenge.ActivateSubmission);
+    }
+
+    [Fact]
     public void Last_failed_attempt_exhausts_challenge_even_for_a_later_correct_code()
     {
         var key = RandomNumberGenerator.GetBytes(32);

@@ -58,6 +58,7 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
             model.Entity<IdentityUserPasskey<Guid>>().ToTable("user_passkeys");
         model.Entity<LoginFailure>().ToTable("login_failures").HasIndex(x => new { x.Source, x.CreatedAt });
         model.Entity<Challenge>().ToTable("otp_challenges", t => t.HasCheckConstraint("ck_attempts", "attempts >= 0"));
+        model.Entity<Challenge>().HasIndex(x => x.CreatedAt);
         model.Entity<Challenge>().HasIndex(x => new { x.Mobile, x.CreatedAt });
         model.Entity<Challenge>().HasIndex(x => new { x.Source, x.CreatedAt });
         model.Entity<Challenge>().HasIndex(x => x.Mobile).IsUnique().HasFilter("closed_at IS NULL");
