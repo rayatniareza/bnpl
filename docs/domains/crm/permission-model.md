@@ -1,5 +1,24 @@
 # Permission model
 
+## Implemented ticket access
+
+The operator must be a ready Admin and hold `crm.tickets.read` plus the applicable action grant. CRM's explicit customer allowlist is necessary even for root and supervisors. For a scoped customer, ordinary operators see unassigned or self-assigned tickets; `crm.tickets.supervise` permits scoped oversight of tickets assigned to others. Assignment neither changes that scope nor grants a customer relationship. The destination must be explicitly scoped for that customer and an active ready operator with `crm.tickets.read`, rechecked through Identity. No owner Customer, Lending or other grants are required for ticket-only operations; Customer 360 still independently requires `customers.read` plus `crm.customers.read`.
+
+| Operation | Additional grant(s) |
+|---|---|
+| Create; public reply | `crm.tickets.create`; `crm.tickets.reply`, respectively |
+| Read notes; add note | `crm.tickets.internal_read`; `crm.tickets.internal_write`, independently |
+| Claim; assign/reassign/unassign | `crm.tickets.assign_self`; `crm.tickets.assign`, respectively, plus custody |
+| Triage/start/internal wait/resume | `crm.tickets.manage` |
+| Wait for customer / resolve | `crm.tickets.manage` / `crm.tickets.resolve`, respectively; both require `crm.tickets.reply` for the public message |
+| Close; cancel or return to triage | `crm.tickets.close`; `crm.tickets.supervise` and `crm.tickets.manage`, respectively |
+| Edit priority/category; history | `crm.tickets.priority`, `crm.tickets.category` as requested; `crm.tickets.history` for status and assignment history |
+| Active category options / category config | Ticket read or category manage for options. `crm.categories.manage` for config and inactive options. |
+
+No reopening grant is enabled. No note permissions or operations apply to customer-facing DTOs. Existing Identity grants do not automatically add ticket capabilities to non-root staff roles. This release adds no customer portal, role auto-assignment, or scope administration.
+
+## Broader design
+
 For live RY-CRM-002 routes, apply the [Customer 360 contract](customer-360.md#api): existing owner grants plus explicit CRM grants and per-operator configured customer IDs, no root or support-pool bypass. The broader role and queue proposals below are not provisioned by RY-CRM-002.
 
 Reuse Identity Admin policies (`Admin`, `ready=Admin`, current permission claims) and Customer policy with server-resolved profile. Register only permissions implemented by a release in Identity's `Domain/Permissions.cs`; default deny, no implicit grants via admin login, assignment, role title or selecting customer/queue ID. Below, aliases are spec shorthand; register stable lower-case dotted codes. Role bundles are proposals, not grants; object and field checks apply to every API incl. downloads, counts, search, history and deep links.

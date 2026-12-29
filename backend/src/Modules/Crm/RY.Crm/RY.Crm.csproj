@@ -4,6 +4,8 @@
     <ProjectReference Include="../../Audit/RY.Audit/RY.Audit.csproj" />
     <ProjectReference Include="../../Customers/RY.Customers/RY.Customers.csproj" />
     <ProjectReference Include="../../Lending/RY.Lending/RY.Lending.csproj" />
+    <ProjectReference Include="../../Identity/RY.Identity/RY.Identity.csproj" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="FluentValidation" />
     <InternalsVisibleTo Include="RY.UnitTests" />
   </ItemGroup>

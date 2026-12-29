@@ -146,7 +146,7 @@ it.each([
   const get = vi.spyOn(api, 'get').mockResolvedValue(profile)
   show(`${route}/${id}`, ['customers.read', 'crm.customers.read', ...grants])
   expect(await screen.findByRole('heading', { name: 'مشخصات مشتری' })).toBeVisible()
-  expect(screen.getAllByRole('alert')).toHaveLength(2)
+  expect(screen.getAllByRole('alert')).toHaveLength(3)
   expect(screen.queryByRole('link', { name: 'بازگشت به جست‌وجوی مشتری' })).not.toBeInTheDocument()
   expect(get).toHaveBeenCalledExactlyOnceWith(profilePath, expect.any(AbortSignal))
 })
@@ -196,6 +196,33 @@ it('isolates KYC failure, displays exact Toman, and pages lending without reload
     profilePath, `${profilePath}/sections/kyc`, `${profilePath}/sections/lending?page=1`,
     `${profilePath}/sections/kyc`, `${profilePath}/sections/lending?page=2`,
   ])
+})
+
+it('loads recent ticket summaries only with the separate ticket grant', async () => {
+  const endpoint = `${profilePath}/sections/tickets`
+  const get = vi.spyOn(api, 'get').mockImplementation(async (path) => {
+    if (path === profilePath) return profile
+    if (path === endpoint) return { items: [{ reference: 'TKT-00000001', subject: 'درخواست نمونه',
+      status: 'New', priority: 'Normal', categoryLabel: 'حساب کاربری', updatedAt: asOfUtc }] }
+    throw new Error('Unexpected request')
+  })
+  show(`${route}/${id}`, [...permissions, 'crm.tickets.read'])
+  const table = await screen.findByRole('table', { name: 'درخواست‌های اخیر پشتیبانی مشتری' })
+  expect(within(table).getByText('درخواست نمونه')).toBeVisible()
+  expect(within(table).getByText('حساب کاربری')).toBeVisible()
+  expect(within(table).queryByRole('link')).not.toBeInTheDocument()
+  expect(get.mock.calls.map(([path]) => path)).toEqual([profilePath, endpoint])
+})
+
+it('separates empty ticket results from restricted ticket access', async () => {
+  const endpoint = `${profilePath}/sections/tickets`
+  const get = vi.spyOn(api, 'get').mockImplementation(async (path) => path === profilePath ? profile : { items: [] })
+  const view = show(`${route}/${id}`, permissions)
+  await screen.findByText('درخواست‌های اخیر پشتیبانی')
+  expect(get.mock.calls.map(([path]) => path)).not.toContain(endpoint)
+  view.unmount()
+  show(`${route}/${id}`, [...permissions, 'crm.tickets.read'])
+  expect(await screen.findByText('درخواست پشتیبانی پیدا نشد')).toBeVisible()
 })
 
 it('aborts pending profile and section reads when changing customer', async () => {

@@ -37,7 +37,7 @@ public sealed class PostgresTests(PostgresFixture database)
     private const string Allowed = "https://customer.example";
     private static readonly (string Module, int Count)[] Histories =
         [("Identity", 4), ("Customers", 3), ("Audit", 1), ("Merchants", 1), ("Organizations", 1), ("Ledger", 2),
-            ("Products", 1), ("Risk", 1), ("Credit", 2), ("Payments", 3), ("Orders", 5), ("Lending", 3), ("Settlement", 2), ("Treasury", 1), ("Reconciliation", 2), ("Notifications", 1), ("Collections", 1)];
+            ("Products", 1), ("Risk", 1), ("Credit", 2), ("Payments", 3), ("Orders", 5), ("Lending", 3), ("Settlement", 2), ("Treasury", 1), ("Reconciliation", 2), ("Notifications", 1), ("Collections", 1), ("Crm", 1)];
 
     private sealed class Factory(string connection, string environment = "Development") : WebApplicationFactory<Program>
     {
@@ -122,8 +122,7 @@ public sealed class PostgresTests(PostgresFixture database)
         Assert.Equal(modules.Length, modules.Select(m => m.Schema).Distinct().Count());
         foreach (var (module, _) in Histories)
             Assert.Contains(new ModuleInfo(module, module.ToLowerInvariant(), "Foundation"), modules);
-        Assert.Contains(new ModuleInfo("Crm", "crm", "ReadOnly"), modules);
-        Assert.All(modules.Where(m => m.Name != "Crm" && Histories.All(h => h.Module != m.Name)), m => Assert.Equal("Planned", m.Status));
+        Assert.All(modules.Where(m => Histories.All(h => h.Module != m.Name)), m => Assert.Equal("Planned", m.Status));
         var swagger = await client.GetFromJsonAsync<JsonElement>("/swagger/v1/swagger.json");
         Assert.True(swagger.GetProperty("paths").TryGetProperty("/health/ready", out _));
         Assert.Contains("Swagger UI", await client.GetStringAsync("/swagger"));

@@ -1,6 +1,6 @@
 # RY-QA-CRM-002: Customer 360 workstation verification
 
-**Required Git commit:** the exact reviewed and committed `feature/ry-crm` RY-CRM-002 candidate containing this task, CRM code and test artifacts. It does not yet have a new commit SHA in the delivery worktree. Record `git rev-parse HEAD` and `git status --short --branch` before every run; reject dirty/unidentified candidates for acceptance. `8d673d5a7da85c42976f4d8c1e9cd08dba112d4b` is the independent Pre-CRM MVP baseline, not a Customer 360 test candidate. This task is the requested Customer 360 verification; the earlier RY-CRM-001 release-level advanced acceptance proposal is not authorized by this task.
+**Required Git commit:** `b0230ad3fdf493f68080e66bbf74b6ddfb44e22e`, the dedicated CRM-001/002 checkpoint. Record `git rev-parse HEAD` and `git status --short --branch` before every run; reject dirty/unidentified candidates for acceptance. `8d673d5a7da85c42976f4d8c1e9cd08dba112d4b` is the independent Pre-CRM MVP baseline, not a Customer 360 test candidate.
 
 ## Environment and commands
 

@@ -30,6 +30,15 @@ const lookupPage = z.object({
 })
 const profile = candidate.extend({ createdAt: timestamp })
 const kyc = z.object({ status: z.string(), asOfUtc: timestamp })
+const recentTickets = z.object({ items: z.array(z.object({
+  reference: z.string(), subject: z.string(), status: z.string(), priority: z.string(),
+  categoryLabel: z.string(), updatedAt: timestamp,
+})).max(5) })
+const ticketStates: Record<string, string> = {
+  New: 'جدید', Open: 'باز', InProgress: 'در حال رسیدگی', WaitingForCustomer: 'در انتظار مشتری',
+  WaitingForInternal: 'در انتظار پیگیری داخلی', Resolved: 'حل‌شده', Closed: 'بسته', Cancelled: 'لغوشده',
+}
+const ticketPriorities: Record<string, string> = { Low: 'کم', Normal: 'عادی', High: 'زیاد', Urgent: 'فوری' }
 const rial = z.object({ amountRial: z.string().regex(/^-?\d+$/), currency: z.literal('IRR') })
 const lending = z.object({
   items: z.array(z.object({
@@ -239,6 +248,16 @@ function Profile({ id }: { id: string }) {
         </Section>
         <Section title="قراردادهای اقساطی" allowed={can('lending.read') && can('crm.customers.financial_read')}>
           <Lending path={`${path}/sections/lending`} />
+        </Section>
+        <Section title="درخواست‌های اخیر پشتیبانی" allowed={can('crm.tickets.read')}>
+          <CrmResource path={`${path}/sections/tickets`} schema={recentTickets}>
+            {({ items }) => items.length ? (
+              <Table caption="درخواست‌های اخیر پشتیبانی مشتری" headers={['شماره پیگیری', 'موضوع', 'وضعیت', 'اولویت', 'دسته', 'آخرین فعالیت']}
+                rows={items.map((item) => [<bdi dir="ltr">{item.reference}</bdi>, <bdi>{item.subject}</bdi>,
+                  ticketStates[item.status] ?? item.status, ticketPriorities[item.priority] ?? item.priority,
+                  item.categoryLabel, <AsOf value={item.updatedAt} />])} />
+            ) : <EmptyState title="درخواست پشتیبانی پیدا نشد">در محدوده دسترسی شما درخواستی برای این مشتری ثبت نشده است.</EmptyState>}
+          </CrmResource>
         </Section>
         <p>نمایش سوابق خرید، پرداخت و عضویت سازمانی در این نما هنوز پیاده‌سازی نشده است.</p>
       </>}

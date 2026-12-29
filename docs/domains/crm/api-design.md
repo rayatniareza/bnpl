@@ -1,6 +1,28 @@
 # CRM HTTP API
 
-RY-CRM-002 implements only Customer 360 under `/api/v1/admin/crm` (`A`); see [the implemented wire contract and permission matrix](customer-360.md#api). It accepts no CRM Customer API calls. All other rows are proposals, including `/api/v1/customers/me/support` (`C`). Require explicit authorization and OpenAPI metadata, separated DTOs, FluentValidation, server-resolved actor/scope, CSRF, size/rate limits and no-store for private data. Never take customer or actor ID from a customer mutation.
+## Implemented ticket API
+
+CRM-003 uses `/api/v1/admin/crm` with the existing Admin origin, session and CSRF controls. There are no Customer routes. Application errors return sanitized Problem Details. Scope and custody are required; inaccessible ticket objects and missing IDs are indistinguishable as 404. See [ticket grants](permission-model.md#implemented-ticket-access).
+
+| Route (relative) | Contract |
+|---|---|
+| `GET /tickets` | Filter by exact `reference`, `customerId`, `status`, `priority`, `category`, `assigneeId`, `assignment`, `mine`, `createdFrom/To`, `activityFrom/To`; bounded `page`/`pageSize`. Scope and custody precede pagination. |
+| `POST /tickets` | `customerId`, `categoryCode`, `subject`, `body`, `reason`; server assigns author, source, status and priority. |
+| `GET /tickets/{id}` | Ticket summary plus operational fields; no embedded conversation or notes. |
+| `GET/POST /tickets/{id}/messages` | Paged public conversation; append takes `body`, `version`. |
+| `GET/POST /tickets/{id}/internal-notes` | Separate paged internal feed; append takes `body`, `version`. |
+| `POST /tickets/{id}/assignment` | `operation` (`claim`, `assign`, `unassign`), `assigneeId` and `reason` where applicable, `version`. |
+| `POST /tickets/{id}/transitions` | `action`, `reason`, `body`, `resolutionCode` as applicable and `version`; [state machine](ticket-state-machine.md). |
+| `PUT /tickets/{id}/classification` | Optional `priority` and `categoryCode` (at least one), `version`. PUT follows the host's supported browser CORS methods. |
+| `GET /tickets/{id}/history` | Page status and assignment history; use `kind=status` or `kind=assignment` independently. |
+| `GET/POST /categories`, `PUT /categories/{code}` | Active categories by default; `includeInactive` is restricted. Create: `code`, `label`, `sortOrder`; editing: `label`, `isActive`, `sortOrder`, `version`. No deletion. |
+| `GET /customers/{id}/sections/tickets` | Up to five visible recent ticket summaries. Independent ticket grant, profile grants, scope and custody apply. |
+
+Every write requires one canonical UUID `Idempotency-Key` header. The saved receipt carries `id`, `reference` (category code for categories), and resulting `version`. Page results use `items`, `page`, `pageSize`, `hasMore` for tickets and histories rather than scanning all visible rows for counts. Content is plain text; clients must escape it and must not render it as HTML. No JSON sender ID, general status update, notification, deletion, related finance ID or attachment command is accepted as authority.
+
+## Design proposals
+
+See [Customer 360](customer-360.md#api) and the [live ticket API](#implemented-ticket-api) above for current wire contracts. The remaining matrix is historical design intent: it does not activate `/api/v1/customers/me/support` (`C`) or override live Admin (`A`) paths. Require explicit authorization, separated DTOs, server-resolved actor/scope, CSRF, size/rate limits and no-store for private data. Never take customer or actor ID from a customer mutation.
 
 | Family | Proposed routes (relative to group) | Rules and release |
 |---|---|---|

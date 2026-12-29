@@ -56,6 +56,7 @@ public static class IdentityModule
         services.AddScoped<Sessions>();
         services.AddScoped<SessionEvents>();
         services.AddScoped<ICustomerAccess>(sp => sp.GetRequiredService<Sessions>());
+        services.AddScoped<IStaffEligibility>(sp => sp.GetRequiredService<Sessions>());
         services.AddScoped<IMerchantAccess, MerchantAccess>();
         services.AddScoped<IAuthentication, Authentication>();
         services.AddScoped<Administration>();

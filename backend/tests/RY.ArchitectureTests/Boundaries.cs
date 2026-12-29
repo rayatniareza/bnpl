@@ -67,7 +67,7 @@ public class Boundaries
                 "RY.Collections" => ["RY.Audit", "RY.Lending", "RY.Notifications"],
                 "RY.Settlement" => ["RY.Audit", "RY.Merchants", "RY.Payments", "RY.Ledger", "RY.Notifications"],
                 "RY.Lending" => ["RY.Audit", "RY.Customers", "RY.Credit", "RY.Products", "RY.Payments", "RY.Ledger", "RY.Notifications"],
-                "RY.Crm" => ["RY.Audit", "RY.Customers", "RY.Lending"],
+                "RY.Crm" => ["RY.Audit", "RY.Customers", "RY.Lending", "RY.Identity"],
                 _ => []
             };
             foreach (var dependency in module.GetReferencedAssemblies())

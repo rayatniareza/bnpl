@@ -31,10 +31,19 @@ internal sealed class SessionSettings
 }
 
 internal sealed class Sessions(IdentityDbContext db, TimeProvider clock, IOptions<SessionSettings> settings,
-    IAuditWriter audit) : ICustomerAccess
+    IAuditWriter audit) : ICustomerAccess, IStaffEligibility
 {
     internal IQueryable<Role> Roles(Guid id) => from role in db.Roles.AsNoTracking()
         join member in db.UserRoles on role.Id equals member.RoleId where member.UserId == id select role;
+
+    public async Task<bool> HasGrantAsync(Guid staffId, string permission, CancellationToken ct)
+    {
+        if (staffId == Guid.Empty || !Permissions.All.Contains(permission)) return false;
+        var roles = await (from role in Roles(staffId)
+            where db.Users.Any(u => u.Id == staffId && u.Admin && !u.Merchant && !u.Suspended && !u.MustChangePassword)
+            select role).ToArrayAsync(ct);
+        return roles.Any(role => role.Grants.Contains(permission));
+    }
 
     private async Task<Me> DescribeAsync(Account user, Session session, CancellationToken ct)
     {

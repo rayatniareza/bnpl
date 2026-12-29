@@ -47,7 +47,7 @@ internal static class ModuleRegistry
         new("Reconciliation", ReconciliationModule.Schema, "Foundation"),
         new("Notifications", NotificationsModule.Schema, "Foundation"),
         new("Collections", CollectionsModule.Schema, "Foundation"),
-        new("Crm", "crm", "ReadOnly"),
+        new("Crm", CrmModule.Schema, "Foundation"),
         .. Planned.Select(name => new ModuleInfo(name, name.ToLowerInvariant(), "Planned"))
     ];
 
@@ -70,7 +70,7 @@ internal static class ModuleRegistry
         ReconciliationModule.Register(services, postgres);
         NotificationsModule.Register(services, postgres);
         CollectionsModule.Register(services, postgres);
-        CrmModule.Register(services);
+        CrmModule.Register(services, postgres);
     }
 
     public static async Task MigrateAsync(IServiceProvider provider, IHostEnvironment environment, CancellationToken token)
@@ -95,5 +95,6 @@ internal static class ModuleRegistry
         await ReconciliationModule.MigrateAsync(scope.ServiceProvider, token);
         await NotificationsModule.MigrateAsync(scope.ServiceProvider, token);
         await CollectionsModule.MigrateAsync(scope.ServiceProvider, token);
+        await CrmModule.MigrateAsync(scope.ServiceProvider, token);
     }
 }

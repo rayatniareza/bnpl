@@ -751,8 +751,10 @@
         "type": "Project",
         "dependencies": {
           "FluentValidation": "[12.1.1, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "RY.Audit": "[0.1.0, )",
           "RY.Customers": "[0.1.0, )",
+          "RY.Identity": "[0.1.0, )",
           "RY.Lending": "[0.1.0, )"
         }
       },
