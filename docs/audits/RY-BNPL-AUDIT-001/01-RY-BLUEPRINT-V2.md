@@ -82,7 +82,7 @@ Current source includes exact integer-IRR primitives, Credit capacity and reserv
 
 ## Integrations
 
-Provider ports/adapters must isolate SMS/OTP, identity and bank verification, credit bureau, PSP payment/refund/inquiry, bank payouts/statements, digital signature, document scanning, notification delivery, funding partners, HR/payroll, commerce and accounting systems. Today the financial provider is local/synthetic; KYC is manual development behavior; statement intake is operator-file based; new uncommitted SMS.ir work requires review and authorized handset verification. Never infer REAL or SANDBOX from an interface or configuration option. Integration inventory: `14-INTEGRATION-INVENTORY.md`; simulations: `15-SIMULATION-REGISTER.md`.
+Provider ports/adapters must isolate SMS/OTP, identity and bank verification, credit bureau, PSP payment/refund/inquiry, bank payouts/statements, digital signature, document scanning, notification delivery, funding partners, HR/payroll, commerce and accounting systems. Today the financial provider is local/synthetic; KYC is manual development behavior; statement intake is operator-file based; SMS.ir adapter code was added in audit-time commit `4f1b8fa` and still requires authorized provider/handset verification. Never infer REAL or SANDBOX from an interface or configuration option. Integration inventory: `14-INTEGRATION-INVENTORY.md`; simulations: `15-SIMULATION-REGISTER.md`.
 
 ## AS-IS Summary and Major Gaps
 

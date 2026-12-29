@@ -7,9 +7,9 @@ The machine-readable canonical set is [`data/capabilities.csv`](data/capabilitie
 | Dimension | Status | Count |
 |---|---|---:|
 | Implementation | IMPLEMENTED | 12 |
-| Implementation | PARTIAL | 11 |
-| Implementation | SIMULATED | 5 |
-| Implementation | NOT IMPLEMENTED | 6 |
+| Implementation | PARTIAL | 8 |
+| Implementation | SIMULATED | 6 |
+| Implementation | NOT IMPLEMENTED | 8 |
 | Implementation | UNKNOWN | 1 |
 | Implementation | NOT APPLICABLE | 0 |
 | Verification | PASS | 0 |
@@ -17,9 +17,9 @@ The machine-readable canonical set is [`data/capabilities.csv`](data/capabilitie
 | Verification | BLOCKED | 1 |
 | Verification | NOT TESTED | 34 |
 | Readiness | READY | 0 |
-| Readiness | NOT READY | 28 |
+| Readiness | NOT READY | 29 |
 | Readiness | BLOCKED | 2 |
-| Readiness | NOT ASSESSED | 5 |
+| Readiness | NOT ASSESSED | 4 |
 
 Counts are row counts, not weighted percentages. No completion percentage is asserted. `PASS` is reserved for acceptance criteria actually verified in this audit; no tests/builds/runtime acceptance were executed. “Implemented” is source existence, not a feature-complete business journey.
 

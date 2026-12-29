@@ -33,7 +33,7 @@ Classifications in this inventory use **REAL**, **SANDBOX**, **MOCK**, **SIMULAT
 - Module catalog explicitly calls 006–008 local synthetic provider behavior and disclaims production readiness: `docs/architecture/module-catalog.md:18-30`.
 - Workflow documentation states every provider, deposit, payout and funding result is synthetic and that no external financial service, webhook destination, or messaging service is configured: `docs/architecture/financial-workflows-006-008.md:99-105`.
 - No `AddHttpClient`, `HttpClient`, `WebRequest`, socket or gRPC integration source was found under inspected financial module source paths. This negative source search is not proof about infrastructure outside this repository.
-- Financial source and docs were not modified in the worktree. Uncommitted SMS.ir files belong to Identity OTP, not payment/credit/banking integrations, and were excluded from the financial integration classifications.
+- Financial source and docs were not modified by the audit. SMS.ir adapter code and tests were dirty at kickoff and later committed in `4f1b8fa`; they belong to Identity OTP, not payment/credit/banking integrations, and were excluded from the financial integration classifications.
 - The focused integration test command did not execute because SDK 10.0.405 required by `global.json` was unavailable. Test source definitions are not run evidence. No live/sandbox credentials or endpoint were available or accessed.
 
 ## Remediation priorities

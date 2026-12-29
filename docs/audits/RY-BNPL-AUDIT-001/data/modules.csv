@@ -1,0 +1,19 @@
+module_id,module_name,schema,source_path,registered_status,primary_responsibility,api_source,verification_status,readiness
+MOD-01,Identity,identity,backend/src/Modules/Identity/RY.Identity,REGISTERED,Authentication credentials sessions roles permissions,Presentation/Endpoints.cs,NOT TESTED,NOT READY
+MOD-02,Customers,customers,backend/src/Modules/Customers/RY.Customers,REGISTERED,Customer profile KYC and documents,Presentation/CustomerEndpoints.cs,NOT TESTED,NOT READY
+MOD-03,Audit,audit,backend/src/Modules/Audit/RY.Audit,REGISTERED,Security and operational audit trail,Presentation/AuditEndpoints.cs,NOT TESTED,NOT READY
+MOD-04,Merchants,merchants,backend/src/Modules/Merchants/RY.Merchants,REGISTERED,Merchant branches terminals agreements,Presentation/MerchantEndpoints.cs,NOT TESTED,NOT READY
+MOD-05,Organizations,organizations,backend/src/Modules/Organizations/RY.Organizations,REGISTERED,Corporate programs employees and imports,Presentation/OrganizationEndpoints.cs,NOT TESTED,NOT READY
+MOD-06,Ledger,ledger,backend/src/Modules/Ledger/RY.Ledger,REGISTERED,Accounts parties journals balances periods,Presentation/ManualLedgerEndpoints.cs,NOT TESTED,NOT READY
+MOD-07,Products,products,backend/src/Modules/Products/RY.Products,REGISTERED,Versioned BNPL product definitions,Presentation/ProductEndpoints.cs,NOT TESTED,NOT READY
+MOD-08,Risk,risk,backend/src/Modules/Risk/RY.Risk,REGISTERED,Risk policies assessments and evidence,Presentation/RiskEndpoints.cs,NOT TESTED,NOT READY
+MOD-09,Credit,credit,backend/src/Modules/Credit/RY.Credit,REGISTERED,Credit applications facilities reservations,Presentation/CapacityEndpoints.cs,NOT TESTED,NOT READY
+MOD-10,Payments,payments,backend/src/Modules/Payments/RY.Payments,REGISTERED,Payment attempts evidence and resolutions,Presentation/PaymentEndpoints.cs,NOT TESTED,NOT READY
+MOD-11,Orders,orders,backend/src/Modules/Orders/RY.Orders,REGISTERED,Orders checkout refunds and recovery,Presentation/OrderEndpoints.cs,NOT TESTED,NOT READY
+MOD-12,Lending,lending,backend/src/Modules/Lending/RY.Lending,REGISTERED,Loans schedules installments repayments,Presentation/LoanEndpoints.cs,NOT TESTED,NOT READY
+MOD-13,Settlement,settlement,backend/src/Modules/Settlement/RY.Settlement,REGISTERED,Merchant payables and payout batches,Presentation/PayableEndpoints.cs,NOT TESTED,NOT READY
+MOD-14,Treasury,treasury,backend/src/Modules/Treasury/RY.Treasury,REGISTERED,Funding sources transfers allocation,TreasuryEndpoints.cs,NOT TESTED,NOT READY
+MOD-15,Reconciliation,reconciliation,backend/src/Modules/Reconciliation/RY.Reconciliation,REGISTERED,Statement import controls and cases,Presentation/StatementEndpoints.cs,NOT TESTED,NOT READY
+MOD-16,Notifications,notifications,backend/src/Modules/Notifications/RY.Notifications,REGISTERED,Local inbox and read state,Presentation/InboxEndpoints.cs,NOT TESTED,NOT READY
+MOD-17,Collections,collections,backend/src/Modules/Collections/RY.Collections,REGISTERED,Overdue cases and operator follow-up,Presentation/CollectionEndpoints.cs,NOT TESTED,NOT READY
+MOD-18,Reporting,reporting,docs/architecture/module-catalog.md,PLANNED_ONLY,Reporting projection and BI,no endpoint source,NOT TESTED,NOT ASSESSED

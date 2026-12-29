@@ -1,0 +1,76 @@
+module_id,module,schema,table_name,inventory_status,source_evidence,notes
+MOD-01,Identity,identity,users,KNOWN,IdentityDbContext and migrations,Provider identity tables also configured
+MOD-01,Identity,identity,roles,KNOWN,IdentityDbContext and migrations,Provider identity tables also configured
+MOD-01,Identity,identity,user_roles,KNOWN,IdentityDbContext and migrations,Provider identity tables also configured
+MOD-01,Identity,identity,user_claims,KNOWN,IdentityDbContext and migrations,Convention/configuration mapping
+MOD-01,Identity,identity,user_logins,KNOWN,IdentityDbContext and migrations,Convention/configuration mapping
+MOD-01,Identity,identity,user_tokens,KNOWN,IdentityDbContext and migrations,Convention/configuration mapping
+MOD-01,Identity,identity,role_claims,KNOWN,IdentityDbContext and migrations,Convention/configuration mapping
+MOD-01,Identity,identity,login_failures,KNOWN,IdentityDbContext and migrations,Authentication throttling history
+MOD-01,Identity,identity,otp_challenges,KNOWN,IdentityDbContext and migrations,Uncommitted OTP budget migration may alter current worktree schema
+MOD-01,Identity,identity,sessions,KNOWN,IdentityDbContext and migrations,Identity session state
+MOD-01,Identity,identity,user_passkeys,CONDITIONAL,IdentityDbContext,Conditionally configured
+MOD-02,Customers,customers,customers,KNOWN,CustomersDbContext and migrations,Customer aggregate persistence
+MOD-02,Customers,customers,kyc_applications,KNOWN,CustomersDbContext and migrations,Development/manual workflow
+MOD-02,Customers,customers,documents,KNOWN,CustomersDbContext and migrations,Metadata
+MOD-02,Customers,customers,customer_activity,KNOWN,CustomersDbContext and migrations,Activity history
+MOD-02,Customers,customers,kyc_follow_ups,KNOWN,FollowUpStore and migration,Follow-up workflow
+MOD-02,Customers,customers,document_objects,KNOWN,PostgresDocumentStorage,Document content/object records
+MOD-03,Audit,audit,events,KNOWN,AuditDbContext and migrations,Audit event rows
+MOD-04,Merchants,merchants,merchants,KNOWN,MerchantsDbContext and migrations,Merchant records
+MOD-04,Merchants,merchants,contracts,KNOWN,MerchantsDbContext and migrations,Merchant agreements
+MOD-04,Merchants,merchants,bank_accounts,KNOWN,MerchantsDbContext and migrations,Destination data sensitive
+MOD-04,Merchants,merchants,branches,KNOWN,MerchantsDbContext and migrations,Branch scope
+MOD-04,Merchants,merchants,categories,KNOWN,MerchantsDbContext and migrations,Directory classification
+MOD-04,Merchants,merchants,memberships,KNOWN,MerchantsDbContext and migrations,Merchant authorization relationship
+MOD-04,Merchants,merchants,documents,KNOWN,MerchantsDbContext and migrations,Metadata
+MOD-04,Merchants,merchants,terminals,KNOWN,MerchantsDbContext and migrations,Terminal lifecycle
+MOD-04,Merchants,merchants,document_objects,KNOWN,MerchantsDbContext and migrations,Document storage
+MOD-05,Organizations,organizations,organizations,KNOWN,OrganizationsDbContext and migrations,Organization records
+MOD-05,Organizations,organizations,agreements,KNOWN,OrganizationsDbContext and migrations,Corporate agreements
+MOD-05,Organizations,organizations,programs,KNOWN,OrganizationsDbContext and migrations,Programs
+MOD-05,Organizations,organizations,employees,KNOWN,OrganizationsDbContext and migrations,Employment links
+MOD-05,Organizations,organizations,history,KNOWN,OrganizationsDbContext and migrations,History
+MOD-05,Organizations,organizations,employee_imports,KNOWN,ExcelImportStore,Import records
+MOD-06,Ledger,ledger,UNKNOWN_TABLE_SET,INCOMPLETE,LedgerDbContext and migrations,Table list requires complete snapshot extraction
+MOD-07,Products,products,UNKNOWN_TABLE_SET,INCOMPLETE,ProductsDbContext and migrations,Table list requires complete snapshot extraction
+MOD-08,Risk,risk,UNKNOWN_TABLE_SET,INCOMPLETE,RiskDbContext and migrations,Table list requires complete snapshot extraction
+MOD-09,Credit,credit,applications,KNOWN,CreditDbContext and migrations,Application history also present
+MOD-09,Credit,credit,application_history,KNOWN,CreditDbContext and migrations,Decision history
+MOD-09,Credit,credit,facilities,KNOWN,CreditDbContext and migrations,Credit limits
+MOD-09,Credit,credit,reservations,KNOWN,CreditDbContext and migrations,Reserved capacity
+MOD-09,Credit,credit,draws,KNOWN,CreditDbContext and migrations,Captured credit
+MOD-09,Credit,credit,movements,KNOWN,CreditDbContext and migrations,Capacity movements
+MOD-09,Credit,credit,operations,KNOWN,CreditDbContext and migrations,Idempotent operations
+MOD-09,Credit,credit,adjustments,KNOWN,CreditDbContext and migrations,Authorized adjustments
+MOD-10,Payments,payments,intents,KNOWN,PaymentsDbContext and migrations,Payment intent
+MOD-10,Payments,payments,provider_attempts,KNOWN,PaymentsDbContext and migrations,Local provider attempts
+MOD-10,Payments,payments,evidence,KNOWN,PaymentsDbContext and migrations,Verified or synthetic evidence
+MOD-10,Payments,payments,consumption,KNOWN,PaymentsDbContext and migrations,Evidence consumption
+MOD-10,Payments,payments,psp_deposits,KNOWN,PaymentsDbContext and migrations,Simulated deposit workflow
+MOD-10,Payments,payments,resolutions,KNOWN,PaymentsDbContext and migrations,Manual unknown outcome resolution
+MOD-11,Orders,orders,api_clients,KNOWN,OrdersDbContext and migrations,Integration client state
+MOD-11,Orders,orders,webhook_outbox,KNOWN,OrdersDbContext and migrations,Local webhook workflow
+MOD-11,Orders,orders,delivery_attempts,KNOWN,OrdersDbContext and migrations,Local delivery attempts
+MOD-11,Orders,orders,local_receipts,KNOWN,OrdersDbContext and migrations,Integration receipts
+MOD-11,Orders,orders,purchases,KNOWN,OrdersDbContext and migrations,Purchase aggregate
+MOD-11,Orders,orders,order_history,KNOWN,OrdersDbContext and migrations,Order history
+MOD-11,Orders,orders,refunds,KNOWN,OrdersDbContext and migrations,Refund corrections
+MOD-11,Orders,orders,refund_cash_attempts,KNOWN,OrdersDbContext and migrations,Cash refund attempts
+MOD-12,Lending,lending,loans,KNOWN,LendingDbContext and migrations,Loan contract data
+MOD-12,Lending,lending,installments,KNOWN,LendingDbContext and migrations,Repayment schedule
+MOD-12,Lending,lending,allocations,KNOWN,LendingDbContext and migrations,Repayment allocations
+MOD-12,Lending,lending,repayments,KNOWN,LendingDbContext and migrations,Repayment evidence
+MOD-12,Lending,lending,principal_corrections,KNOWN,LendingDbContext and migrations,Refund corrections
+MOD-13,Settlement,settlement,payables,KNOWN,SettlementDbContext and migrations,Merchant payable items
+MOD-13,Settlement,settlement,payout_batches,KNOWN,SettlementDbContext and migrations,Batch lifecycle
+MOD-13,Settlement,settlement,payout_items,KNOWN,SettlementDbContext and migrations,Batch detail
+MOD-14,Treasury,treasury,funding_sources,KNOWN,TreasuryDbContext and migrations,Source commitments/cash
+MOD-14,Treasury,treasury,funding_transfers,KNOWN,TreasuryDbContext and migrations,Synthetic transfer state
+MOD-14,Treasury,treasury,allocations,KNOWN,TreasuryDbContext and migrations,Purchase funding allocation
+MOD-15,Reconciliation,reconciliation,statements,KNOWN,ReconciliationDbContext and migrations,Operator imported statements
+MOD-15,Reconciliation,reconciliation,statement_cases,KNOWN,ReconciliationDbContext and migrations,Discrepancy cases
+MOD-15,Reconciliation,reconciliation,statement_case_actions,KNOWN,ReconciliationDbContext and migrations,Investigation history
+MOD-16,Notifications,notifications,inbox,KNOWN,NotificationsDbContext and migrations,Local persisted notices
+MOD-17,Collections,collections,cases,KNOWN,CollectionsDbContext and migrations,Overdue cases
+MOD-17,Collections,collections,contacts,KNOWN,CollectionsDbContext and migrations,Operator follow-up contacts

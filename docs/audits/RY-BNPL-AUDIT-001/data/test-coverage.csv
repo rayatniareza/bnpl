@@ -1,0 +1,13 @@
+test_inventory_id,test_layer,source_location,static_count_basis,capability_mapping,verification_status,known_limitations
+TEST-001,Backend unit,backend/tests/RY.UnitTests,Included in 203 xUnit attribute declaration lines,Identity Customers Merchants Organizations Risk Credit Ledger,NOT TESTED_BY_AUDIT,Attribute lines are not expanded test cases
+TEST-002,Backend integration,backend/tests/RY.IntegrationTests,Included in 203 xUnit attribute declaration lines,Payments Orders Lending Settlement Treasury Reconciliation authorization,NOT TESTED_BY_AUDIT,PostgreSQL/Testcontainers execution not run in this audit
+TEST-003,Architecture,backend/tests/RY.ArchitectureTests,Included in 203 xUnit attribute declaration lines,Module boundaries dependency direction,NOT TESTED_BY_AUDIT,Existing tests demonstrate intended checks not current pass
+TEST-004,Frontend component,frontend/apps/*/src/**/*.test.*,112 Vitest it/test declaration matches,All existing apps,NOT TESTED_BY_AUDIT,Mock-based component tests do not prove backend runtime
+TEST-005,Browser E2E,frontend/e2e/**/*.spec.ts,8 spec files,Customer Gateway Merchant Backoffice selected flows,NOT TESTED_BY_AUDIT,Historical results are not current and some scenarios use fixtures/API setup
+TEST-006,Financial concurrency,backend/tests/RY.IntegrationTests/CreditConcurrency.cs and LedgerConcurrency.cs,Subset of backend attribute source count,Credit Ledger settlement and funding locks,NOT TESTED_BY_AUDIT,Database execution blocked by SDK in audit
+TEST-007,Financial integrity,backend/tests/RY.IntegrationTests/PurchaseCycleTests.cs and related,Subset of backend attribute source count,Purchase repayment refund ledger and reconciliation,NOT TESTED_BY_AUDIT,No real provider; current acceptance not run
+TEST-008,Security authorization,backend/tests/RY.IntegrationTests/AuthorizationTests.cs,Subset of backend attribute source count,Auth CSRF permissions and object scope,NOT TESTED_BY_AUDIT,Does not establish MFA provider KYC or deployment security
+TEST-009,Recovery,Financial cycle tests and docs/audits/RY-BNPL-006-008-scope-matrix.md,45 scenario register historical requirements,Duplicate late unknown restart and recovery cases,NOT TESTED_BY_AUDIT,Each scenario requires current explicit evidence
+TEST-010,Performance,No current report located,UNKNOWN,Capacity and latency,NOT TESTED,No current load test evidence
+TEST-011,Disaster recovery,No current restore report located,UNKNOWN,Backup restore and worker recovery,NOT TESTED,No current RPO/RTO exercise evidence
+TEST-012,Security scanning,No current audit artifacts located,UNKNOWN,Dependency SAST DAST secret scan SBOM,NOT TESTED,No current scan report produced in audit

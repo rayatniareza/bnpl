@@ -1,6 +1,6 @@
 # RY-BNPL-AUDIT-001 — Executive Summary
 
-**Audit snapshot:** 2026-12-29; branch `main`; commit `4c70341e461113e173203434324fd6164e2cac41` plus the uncommitted worktree. This is a documentation-only audit. The substantial pre-existing dirty changes were preserved; findings dependent on them are labeled.
+**Audit kickoff snapshot:** 2026-12-29; branch `main`; commit `4c70341e461113e173203434324fd6164e2cac41` plus the uncommitted worktree. During the audit, HEAD advanced to `4f1b8fa875ab46ef89895a13bbffb01f64e6172d`, which committed the previously dirty SMS/auth/deployment changes and the first documentation tranche. Final audit additions remain documentation-only worktree changes. Findings dependent on the changed code are labeled and are not attributed to the earlier clean commit.
 
 ## Management conclusion
 
@@ -10,9 +10,9 @@ The commercial transaction edges remain development-grade. Payment, bank deposit
 
 ## Baseline and audit integrity
 
-- Commit: `4c70341e461113e173203434324fd6164e2cac41`; branch `main`, tracking `origin/main`.
+- Kickoff commit: `4c70341e461113e173203434324fd6164e2cac41`; final observed HEAD: `4f1b8fa875ab46ef89895a13bbffb01f64e6172d`; branch `main`, ahead of `origin/main` by one commit.
 - Worktree was dirty before audit. Notable pre-existing changes affect Host/Identity/SMS OTP, migrations/tests, Customer login/API, Gateway payment UI, compose files and docs. Audit conclusions tied to these are not attributed to clean `origin/main`.
-- No application source was edited, no migration/database/volume was changed, no real financial operation or production data was accessed, and no test/build was run by this audit. A focused .NET test attempt was blocked before execution because required SDK 10.0.405 was unavailable (installed 8.0.121 and 9.0.306).
+- This audit did not edit application source, migrate/reset a database/volume, access production data or perform real financial operations. No test body or build completed. A focused .NET test command was attempted but blocked before execution because required SDK 10.0.405 was unavailable (installed 8.0.121 and 9.0.306). A commit landed during audit work; its existence was not interpreted as verification.
 - Historical passing reports remain historical. They do not prove current state. Task 009 documents outstanding live acceptance and says Task 010 has not started. No implementation task was started by this audit.
 
 ## Inventory counts
@@ -28,13 +28,13 @@ Counts below are computed from the machine-readable files in `data/` and are int
 | Submodules | 34 | Enumerated audit inventory, not separately deployed services |
 | Capability records | 35 | `capabilities.csv`; row status counts below |
 | Concrete API endpoints | UNKNOWN | 283 source mapping declarations; concrete route expansion pending |
-| Database tables | UNKNOWN | Schema/table inventory is intentionally partial; auto-generated/auth conventions and snapshots need machine extraction |
+| Database table names identified | 71 explicit + 1 conditional | `database-tables.csv` has 75 records including 3 unknown-table-set placeholders; complete physical table total remains UNKNOWN |
 | Test source items | 323 | 203 backend xUnit `[Fact]`/`[Theory]` declaration lines + 112 frontend Vitest declarations + 8 E2E spec files. Not expanded cases or executed tests. |
 | Security findings | 5 | `security-findings.csv`; static review only |
 | Technical debt items | 12 | `technical-debt.csv` |
 | Proposed backlog items | 15 | `development-backlog.csv` |
 
-Capability implementation status distribution (35 rows): **IMPLEMENTED 12, PARTIAL 11, SIMULATED 5, NOT IMPLEMENTED 6, UNKNOWN 1, NOT APPLICABLE 0**. Verification status: **PASS 0, FAIL 0, BLOCKED 1, NOT TESTED 34**. Production readiness: **READY 0, NOT READY 28, BLOCKED 2, NOT ASSESSED 5**. PASS is zero because no acceptance criterion was verified by this audit; historical test evidence is cited but not promoted into current PASS status.
+Capability implementation status distribution (35 rows): **IMPLEMENTED 12, PARTIAL 8, SIMULATED 6, NOT IMPLEMENTED 8, UNKNOWN 1, NOT APPLICABLE 0**. Verification status: **PASS 0, FAIL 0, BLOCKED 1, NOT TESTED 34**. Production readiness: **READY 0, NOT READY 29, BLOCKED 2, NOT ASSESSED 4**. PASS is zero because no acceptance criterion was verified by this audit; historical test evidence is cited but not promoted into current PASS status.
 
 ## Highest-impact findings
 

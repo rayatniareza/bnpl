@@ -13,7 +13,7 @@ Keep these dimensions separate:
 | Execution status | The focused financial test command did not start because the required .NET 10.0.405 SDK is absent. Source test definitions are not passing execution evidence. |
 | Readiness | Not production-ready. No real/sandbox financial provider, bank transfer, authenticated provider callback, or production accounting approval is evidenced. |
 
-The inspected financial source/docs were tracked and unmodified in the dirty worktree. Uncommitted work was in Identity/SMS, host/configuration, frontend, and two test files; it is not evidence that financial tests passed or that financial integrations changed. The uncommitted `PostgresTests.cs` only changes the Identity migration count, and `WorkflowTests.cs` expands a test origin match.
+The inspected financial source/docs were tracked and unmodified at kickoff. Identity/SMS, host/configuration, frontend and two test file changes later appeared in `4f1b8fa`; this does not establish that financial tests passed or that financial integrations changed. `PostgresTests.cs` changes the Identity migration count, and `WorkflowTests.cs` expands a test origin match.
 
 ## System boundaries and transaction shape
 
@@ -111,4 +111,4 @@ The prescribed transaction boundary, sequential enlistment and prohibition on ex
 - `docker compose ps --format json` returned no running services. No services or migrations were started/applied during the audit.
 - Test definitions inspected are source evidence only. No green test result is claimed here.
 - No production/sandbox provider endpoint, callback, banking credentials, live statement, or intended production DB was available or used.
-- No additional authoritative PRD-01–09 source was identified in the inspected audit docs. The related candidate mapping is explicitly provisional in `11-CREDIT-PRODUCT-INVENTORY.md`.
+- No detailed product-specific acceptance criteria beyond the requester-supplied PRD-01..09 names were identified in repository docs. The capability mapping is explicitly provisional in `11-CREDIT-PRODUCT-INVENTORY.md`.

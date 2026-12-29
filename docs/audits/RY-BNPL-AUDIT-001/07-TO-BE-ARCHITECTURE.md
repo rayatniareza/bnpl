@@ -48,6 +48,164 @@ flowchart TB
   Worker[Hosted background workers] --> Modules
 ```
 
+## Component architecture
+
+```mermaid
+flowchart TB
+  subgraph Host[RY.Api Host]
+    Router[HTTP endpoints and authorization metadata]
+    Composition[DI and module composition]
+    Workers[Hosted workers]
+  end
+  subgraph Module[Example bounded module]
+    Presentation[Presentation: HTTP translation]
+    App[Application: use cases and ports]
+    Domain[Domain: entities and invariants]
+    Infra[Infrastructure: EF mappings and adapters]
+    Presentation --> App
+    App --> Domain
+    Infra --> App
+    Infra --> Domain
+  end
+  Router --> Presentation
+  Composition --> Module
+  Workers --> App
+  Infra --> Schema[(Module-owned schema)]
+  App --> Contracts[Other modules' published contracts]
+  Contracts --> Owners[Owning module application APIs]
+```
+
+## Domain dependency map
+
+```mermaid
+flowchart LR
+  Identity --> Customers
+  Identity --> Merchants
+  Customers --> Organizations
+  Products --> Credit
+  Risk --> Credit
+  Merchants --> Credit
+  Organizations --> Credit
+  Customers --> Credit
+  Credit --> Orders
+  Payments --> Orders
+  Lending --> Orders
+  Ledger --> Orders
+  Treasury --> Orders
+  Settlement --> Orders
+  Credit --> Lending
+  Payments --> Lending
+  Ledger --> Lending
+  Payments --> Settlement
+  Ledger --> Settlement
+  Payments --> Treasury
+  Ledger --> Treasury
+  Payments --> Reconciliation
+  Credit --> Reconciliation
+  Lending --> Reconciliation
+  Settlement --> Reconciliation
+  Treasury --> Reconciliation
+  Ledger --> Reconciliation
+  Lending --> Collections
+  Notifications --> Collections
+  Audit -.published audit contract.-> All[Modules]
+```
+
+This is the recommended public-contract interaction map, not a proposal for a project-reference graph with new edges. Repository project references and boundary tests remain in `21-DEPENDENCY-MAP.md`.
+
+## Application-to-module mapping
+
+```mermaid
+flowchart LR
+  Customer[Customer App] --> Identity
+  Customer --> Customers
+  Customer --> Credit
+  Customer --> Lending
+  Customer --> Orders
+  Customer --> Notifications
+  Gateway[Checkout Gateway] --> Identity
+  Gateway --> Orders
+  Gateway --> Credit
+  Merchant[Merchant Portal] --> Identity
+  Merchant --> Merchants
+  Merchant --> Orders
+  Merchant --> Settlement
+  Admin[Backoffice workspaces] --> Identity
+  Admin --> Customers
+  Admin --> Merchants
+  Admin --> Organizations
+  Admin --> Credit
+  Admin --> Risk
+  Admin --> Payments
+  Admin --> Lending
+  Admin --> Ledger
+  Admin --> Settlement
+  Admin --> Treasury
+  Admin --> Reconciliation
+  Admin --> Collections
+  Org[Future Organization] -.workspace first.-> Organizations
+  POS[Future POS] -.scope.-> Orders
+  Partner[Future Funding] -.workspace first.-> Treasury
+  BI[Future BI] -.governed projection.-> Reporting
+```
+
+The arrows represent API/capability usage, not direct schema access. `Reporting` remains a proposed module; future applications/workspaces have no implemented API until separately authorized.
+
+## Financial transaction lifecycle
+
+```mermaid
+sequenceDiagram
+  actor Buyer as Customer / cashier
+  participant Order as Orders
+  participant Credit
+  participant Pay as Payments adapter
+  participant Lend as Lending
+  participant Fund as Treasury
+  participant Settle as Settlement
+  participant Ledger
+  Buyer->>Order: Confirm server quote and consent
+  Order->>Credit: Reserve exact IRR with stable operation ID
+  Order->>Pay: Persist payment intent
+  Pay-->>Order: Verified / failed / pending / unknown evidence
+  alt Verified or zero-upfront allowed path
+    Order->>Credit: Capture reservation
+    Order->>Lend: Create immutable contract and schedule
+    Order->>Fund: Allocate approved capital
+    Order->>Settle: Accrue merchant payable
+    Order->>Ledger: Post balanced journal with source reference
+    Ledger-->>Order: Posting result in local transaction
+    Order->>Order: Commit and publish confirmed state
+  else Unknown result
+    Order->>Credit: Keep reservation protected
+    Order->>Pay: Inquire/reconcile; do not blind retry
+  else Definitive failure/cancel
+    Order->>Credit: Release only after owner state is terminal
+  end
+```
+
+Current provider interactions represented by this sequence are local/simulated. It is a target state-machine and transaction boundary, not a claim that external payments work.
+
+## Deployment architecture
+
+```mermaid
+flowchart TB
+  Internet[Browser clients] --> TLS[Managed TLS edge, WAF and exact host routing]
+  TLS --> Web[Immutable static frontend artifacts]
+  TLS --> Api[ASP.NET Core API instances]
+  Api --> Db[(PostgreSQL HA/managed service; owned schemas)]
+  Api --> Secret[Managed secret store and key management]
+  Api --> ProviderNet[Restricted outbound provider network]
+  Worker[Bounded background worker instances] --> Db
+  Worker --> ProviderNet
+  Api --> Telemetry[Protected logs, metrics, traces and alerts]
+  Worker --> Telemetry
+  Db --> Backup[Encrypted backups and tested restore path]
+  Deploy[Signed build and release pipeline] --> Web
+  Deploy --> Api
+```
+
+Topology and HA product choices remain open. Database roles for runtime and migration, RPO/RTO, provider allowlists, TLS termination and rollout/rollback must be selected and tested; the diagram is a target recommendation, not current deployment evidence.
+
 ## Component and domain rules
 
 Presentation translates HTTP to application use cases; application depends on domain and ports; infrastructure implements ports. The host composes modules. Cross-module dependencies use published contracts only; no shared EF entities or cross-schema SQL. Ledger alone owns journals, balances, holds and financial reports. Orders coordinates purchase lifecycle but does not own provider secrets. Payments owns attempts/evidence and must cryptographically authenticate provider callbacks. External I/O remains outside local financial transaction scope; durable intent/evidence, idempotent application and recovery are explicit. In-memory dispatch cannot guarantee delivery.

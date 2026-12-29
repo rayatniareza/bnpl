@@ -1,0 +1,35 @@
+submodule_id,module_id,module,submodule,scope,status,evidence
+SUB-001,MOD-01,Identity,Authentication,OTP/password and principal authentication,PARTIAL,Identity endpoints and docs; development provider limits
+SUB-002,MOD-01,Identity,Sessions and access,Session lifecycle roles permissions,IMPLEMENTED,Identity module source
+SUB-003,MOD-02,Customers,Customer profile,Self-service profile and admin lifecycle,IMPLEMENTED,Customers module source
+SUB-004,MOD-02,Customers,KYC workflow,Applications follow-ups and review,PARTIAL,Manual development workflow
+SUB-005,MOD-02,Customers,Document storage,Upload metadata and content storage,PARTIAL,Production protections not evidenced
+SUB-006,MOD-03,Audit,Security audit,Actor subject and outcome trail,IMPLEMENTED,Audit module source
+SUB-007,MOD-04,Merchants,Merchant onboarding,Merchant lifecycle and categories,IMPLEMENTED,Merchants module source
+SUB-008,MOD-04,Merchants,Branch and terminal,Branch terminal and membership scope,IMPLEMENTED,Merchants module source
+SUB-009,MOD-04,Merchants,Merchant agreements,Contracts bank accounts and documents,PARTIAL,Commercial verification not assessed
+SUB-010,MOD-05,Organizations,Organization agreements,Corporate accounts and agreements,PARTIAL,Organizations module source
+SUB-011,MOD-05,Organizations,Employee programs,Programs employment and import,PARTIAL,Credit guarantee/repayment incomplete
+SUB-012,MOD-06,Ledger,Chart and parties,Account and counterparty records,IMPLEMENTED,Ledger module source
+SUB-013,MOD-06,Ledger,Journal posting,Double-entry posting reversal and idempotency,IMPLEMENTED,Financial source and docs
+SUB-014,MOD-06,Ledger,Periods and reporting,Periods balances controls and export,PARTIAL,Production accounting approval absent
+SUB-015,MOD-07,Products,Product versioning,Terms eligibility parameters and lifecycle,IMPLEMENTED,Products module source
+SUB-016,MOD-08,Risk,Risk policy,Policy versions and assessment,PARTIAL,Production signals/model unverified
+SUB-017,MOD-08,Risk,Decision simulation,Admin simulation for policy inputs,SIMULATED,Development simulation path
+SUB-018,MOD-09,Credit,Applications,Customer application lifecycle and review,PARTIAL,Credit module source
+SUB-019,MOD-09,Credit,Facility and exposure,Limits utilization reservations and movements,IMPLEMENTED,Credit module source
+SUB-020,MOD-09,Credit,Capacity concurrency,Locks idempotency capture and restoration,IMPLEMENTED,Source and integration test definitions
+SUB-021,MOD-10,Payments,Payment intents,Intent and attempt lifecycle,IMPLEMENTED,Local provider does not mean real PSP
+SUB-022,MOD-10,Payments,Provider evidence,Verification consumption and resolution,SIMULATED,Local provider evidence
+SUB-023,MOD-11,Orders,Merchant orders,Scoped invoice and order history,IMPLEMENTED,Orders module source
+SUB-024,MOD-11,Orders,Checkout and purchase,Checkout session reservation capture confirmation,SIMULATED,Local payment path
+SUB-025,MOD-11,Orders,Refund and recovery,Correction cash attempts and late receipt,PARTIAL,Provider is simulated; acceptance incomplete
+SUB-026,MOD-12,Lending,Loan and schedule,Loan terms and installment generation,PARTIAL,Product variation/legal terms open
+SUB-027,MOD-12,Lending,Repayment allocation,Payment allocation and principal restoration,SIMULATED,Local evidence provider
+SUB-028,MOD-13,Settlement,Merchant payables,Payable accrual and statement,IMPLEMENTED,Development financial workflow
+SUB-029,MOD-13,Settlement,Payout batches,Claims approval cash holds payout attempts,SIMULATED,Local payment provider
+SUB-030,MOD-14,Treasury,Funding sources,Source commitments and cash availability,PARTIAL,Provider evidence synthetic
+SUB-031,MOD-14,Treasury,Transfers and allocation,Transfer approval and purchase allocation,SIMULATED,Local provider behavior
+SUB-032,MOD-15,Reconciliation,Statement intake,Bounded CSV/XLSX upload preview confirmation,PARTIAL,Operator supplied files
+SUB-033,MOD-15,Reconciliation,Controls and cases,Aggregate controls matching and discrepancy history,PARTIAL,Transaction-level map incomplete
+SUB-034,MOD-16,Notifications,Local inbox,Customer/merchant inbox and read state,IMPLEMENTED,External delivery not established

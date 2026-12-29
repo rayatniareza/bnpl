@@ -32,9 +32,23 @@ The list below reports route families/base paths and the source files that regis
 
 `backend/src/Host/RY.Api/Endpoints/SystemEndpoints.cs` registers `GET /api/v1/system/info`, `GET /api/v1/system/version`, a diagnostics-conditional `GET /api/v1/system/modules`, `GET /health/live`, and `GET /health/ready`. `backend/src/Host/RY.Api/Program.cs` declares an auth-scheme CSRF `GET` route. Host mappings are separate from the 283 **module** mapping declaration count above.
 
+## Application-to-API family map
+
+| Application | API families called in frontend source | Caveat |
+|---|---|---|
+| APP-01 Customer | `/api/v1/auth/customer/*`, `/api/v1/customers/me/*` including profile/KYC/documents/credit/loans/purchases/directory/notifications | Client source linkage only; see `02-APPLICATION-INVENTORY.md`. |
+| APP-02 Merchant | `/api/v1/auth/merchant/*`, `/api/v1/merchant/*` including merchant-scoped resources/orders/transactions/payables/statements/notifications/integration settings | `merchantId` query is context, not authorization. |
+| APP-03 Gateway | `/api/v1/auth/customer/*`, `/api/v1/customers/me/checkout` | Checkout API is linked, but PSP is explicitly simulated. |
+| APP-04 Backoffice | `/api/v1/auth/admin/*`, `/api/v1/admin/*`, `/health/*`, `/api/v1/system/*` | Permission-filtered pages do not prove endpoint policy/runtime behavior. |
+| APP-05..10 | No current complete API map | Proposed applications/workspaces; source contracts and permissions must be approved before wiring. |
+
+## Route-family CSV semantics
+
+`data/api-endpoints.csv` has 27 records: 21 module route families plus 6 host route declarations. These are **route-family records**, not concrete routes. The file preserves auth, scope, contract, idempotency, transaction, frontend and test evidence at family level where route-specific expansion was unavailable. It does not claim exhaustive endpoint detail. Exact route-by-route request/response, authorization and test mapping is BL-005.
+
 ## Authentication and environment qualifications
 
-Endpoint sources visibly apply authorization policies/roles to many route groups and operations, but this inventory does not audit every authorization expression or prove runtime enforcement. The module catalog labels relevant provider/workflow endpoints development-only or synthetic; route existence does not establish external provider integration. Identity OTP/SMS changes and related host configuration were present as **uncommitted worktree changes** at discovery time. They are not verified behavior.
+Endpoint sources visibly apply authorization policies/roles to many route groups and operations, but this inventory does not audit every authorization expression or prove runtime enforcement. The module catalog labels relevant provider/workflow endpoints development-only or synthetic; route existence does not establish external provider integration. Identity OTP/SMS changes and related host configuration were dirty at kickoff and later appeared in HEAD `4f1b8fa`; they are not verified behavior.
 
 ## Evidence / next verification
 

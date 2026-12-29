@@ -30,13 +30,39 @@ The host registers **17 modules**. `Reporting` appears only in the registry's pl
 
 `Reporting` is planned, schema name reserved as `reporting`, but has no registered source project or endpoint/context evidence. See `ModuleRegistry.cs` and the catalog.
 
+## Internal constructs, workers and test mapping
+
+This supplements the per-module responsibility/API/schema table. “Concepts” are source type names and do not assert aggregate-root status. No explicitly published domain/integration event inventory was established; `UNKNOWN` means event publication semantics were not explicit in the inspected code. Test names are source candidates only, not current test results.
+
+| Module | Representative domain concepts | Application/service use cases | Background worker/job identified | External adapter/provider | Test source mapping |
+|---|---|---|---|---|---|
+| Identity | Authentication, permissions, IDs | Auth/session/access flows; exact command/query inventory not enumerated | None identified | SMS provider port; SMS.ir code in `4f1b8fa`, delivery unverified | `IdentityTests.cs`; authorization tests |
+| Customers | Customer, KYC application, follow-up | Customer lifecycle, documents, KYC | None identified | Manual review; document storage/scanner port; no production provider | `CustomerLifecycleTests.cs`; `CustomerTests.cs`; KYC follow-up tests |
+| Audit | AuditEvent | Audit writer/query | None identified | Database persistence | `AuditTests.cs` |
+| Merchants | Merchant, commercial terms, reviews/memberships | Merchant service/query, resource lifecycle | None identified | No external provider verified | `MerchantDomainTests.cs`; `MerchantTests.cs` |
+| Organizations | Organization, program, employee membership | Organization operations, workbook import | None identified | Excel workbook input | `OrganizationTests.cs`; Excel import tests |
+| Ledger | JournalEntry, accounting rules | Posting, reversals, accounts/period/report/integrity operations | No hosted worker identified | PostgreSQL/Npgsql | `LedgerDomainTests.cs`; Ledger SQL/concurrency/recovery tests |
+| Products | Product rules, versions, purchase breakdown | Product catalog and eligibility/breakdown | None identified | PostgreSQL store; Risk contract | No dedicated product test mapping identified; indirect coverage UNKNOWN |
+| Risk | Risk engine, policy/version/evidence and assessment result | Risk assessment, catalog/policy queries | None identified | PostgreSQL store; no bureau provider | `RiskEngineTests.cs`; risk persistence tests |
+| Credit | Capacity, credit application | Capacity/application commands and queries | `CreditExpiryWorker` | Published contracts to Customer/Organization/Merchant/Product/Risk | Credit capacity/application tests; concurrency/recovery/scenario tests |
+| Payments | Intent, PSP deposit, payment resolution | Payment operations, manual resolution, deposit | `DepositWorker`, `PaymentResolutionWorker` | `IPaymentProvider`; implementation is LocalProvider | Payment proof tests; provider behavior simulated |
+| Orders | Purchase, refund, refund cash attempt | Checkout, merchant sales, cancellation/refund/recovery | `CheckoutWorker` | Local webhook/provider boundaries; no external URL delivery verified | `OrdersTests.cs`; `PurchaseCycleTests.cs` |
+| Lending | Loan, installment, repayment, principal correction | Loan book, schedule/register, repayment allocation | `RepaymentWorker` | Published Payments/Credit/Ledger contracts | `LoanScheduleTests.cs`; workflow/purchase/credit scenarios |
+| Settlement | Payable, payout batch | Payable/statement/batch operations | `PayoutWorker` | Local Payments provider; no bank rail | `PayoutCycleTests.cs` |
+| Treasury | Funding source, funding transfer, allocation | Treasury operations, funding control and purchase allocation | `FundingWorker` | Local Payments provider; no funding partner/bank adapter | `TreasuryCycleTests.cs` |
+| Reconciliation | Statement, statement case | Workbook intake, controls and case investigation | None identified | Operator CSV/XLSX; no automated feed | `StatementWorkbookTests.cs`; reconciliation scenarios also appear in workflow tests |
+| Notifications | Notice, inbox item | Inbox/publisher operations | None identified | Local persisted inbox; external delivery adapter UNKNOWN | Dedicated test mapping not established |
+| Collections | Collection case, contact | Collection desk and due-principal query | `CollectionWorker` | Local Notifications contract; no external agency | Dedicated collection test mapping not established |
+
+For all modules, **aggregate root, value-object, command/query and event classifications are not comprehensively enumerated**. A domain class name is not enough to assert DDD aggregate semantics; a worker is not an event bus; `AuditEvent` is not proof of integration-event publication. These are explicit follow-up inventory gaps, not claims that the code has no such constructs. Relevant source files are under each module's `Domain/`, `Application/`, `Contracts/`, `Infrastructure/` and `Presentation/` directories; worker registrations are in each `*Module.cs`.
+
 ## Host composition
 
 `backend/src/Host/RY.Api/RY.Api.csproj` uses a wildcard project reference to `backend/src/Modules/*/RY.*/*.csproj`. `backend/src/Host/RY.Api/ModuleRegistry.cs` explicitly lists and invokes registration and migration for the 17 registered modules. Its migration method throws unless the host environment is Development. Registry listing and migration composition show intended host wiring, not successful startup or migration application.
 
 ## Worktree caveat
 
-The discovery worktree was dirty. In particular, Identity, Host, Identity migrations/infrastructure and associated tests had local changes; new untracked SMS/OTP-related source and test files were present. Those observations are **uncommitted source state**, not baseline behavior or verified functionality. The uncommitted changes do not alter the distinction between registered modules and planned Reporting.
+At kickoff the discovery worktree was dirty. Identity, Host, Identity migrations/infrastructure and associated tests had local changes; new untracked SMS/OTP-related source and test files were present. These changes later appeared in HEAD `4f1b8fa` while the audit was underway. Their commit status does not establish successful compilation, migration application, or behavior. The module distinction remains 17 registered modules and planned Reporting.
 
 ## Evidence paths
 

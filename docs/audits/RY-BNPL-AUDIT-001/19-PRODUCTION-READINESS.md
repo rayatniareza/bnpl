@@ -1,13 +1,13 @@
 # Production Readiness
 
-**Audit:** RY-BNPL-AUDIT-001, production-readiness workstream 19  
+**Audit:** RY-BNPL-AUDIT-001, production-readiness workstream 19
 **Status: NOT READY FOR PRODUCTION.** This is a release-blocking assessment, not deployment approval.
 
 ## Release gates
 
 | Gate | Severity | Status | Evidence and exit condition |
 | --- | --- | --- | --- |
-| Production environment and development-route exclusion | Critical | **Blocked** | Uncommitted `compose.prod.yaml:9,27` defaults development auth on and ASP.NET Core environment to Development. `Program.cs:163-186` maps development private APIs in that condition. Require fail-closed production configuration and automated validation that dev OTP/KYC/auth routes cannot be enabled in the production profile. |
+| Production environment and development-route exclusion | Critical | **Blocked** | At audit kickoff, dirty `compose.prod.yaml:9,27` defaulted development auth on and ASP.NET Core environment to Development; the change later appeared in HEAD `4f1b8fa`. `Program.cs:163-186` maps development private APIs in that condition. Require fail-closed production configuration and automated validation that dev OTP/KYC/auth routes cannot be enabled in the production profile. |
 | HTTPS, trusted proxy and public edge | Critical | **Not evidenced; blocked** | `compose.prod.yaml:128-137` exposes nginx on port 80; it references absent `infrastructure/nginx/default.conf`. `Program.cs:136` requires HTTPS outside Development. Document and test the real TLS terminator, trusted proxy identities/headers, origin routing, HSTS and request limits end to end. |
 | Production frontend artifacts | High | **Blocked** | `compose.prod.yaml` uses `infrastructure/docker/web.Dockerfile`; `web.Dockerfile:9` starts Vite's development server. Replace this deployment path with production-built, static assets and verify immutable/reproducible image contents. |
 | Admin/customer authentication and account lifecycle | High | **Blocked** | `docs/development/admin-provisioning.md:3-5` lists MFA, recovery and operator provisioning as prerequisites; `docs/architecture/authentication.md:17` states production customer/admin providers are not configured. Approve and implement production identity, MFA, provisioning, recovery, suspension and incident procedures. |
@@ -44,6 +44,6 @@ Record determinations and accountable approvals before production data or real f
 
 ## Dirty worktree and decision
 
-At audit time the `main` worktree contained modified host, Identity, authentication, Compose, frontend, test and documentation files and untracked SMS.ir code/tests, a migration, an SMS Compose overlay and report. Several production/security findings depend on those uncommitted files, especially `compose.prod.yaml`; they describe this worktree and are not statements about clean `origin/main`. Preserve and review these user changes separately.
+At audit kickoff the `main` worktree contained modified host, Identity, authentication, Compose, frontend, test and documentation files and untracked SMS.ir code/tests, a migration, an SMS Compose overlay and report. Those changes later appeared in HEAD `4f1b8fa` during audit work. Production/security findings describe the resulting observed source and do not assert that it is an approved deployment; they are not statements about kickoff commit `4c70341`. Preserve the distinction and review the commit before release.
 
 **Decision: NOT READY.** Do not deploy or accept real customer/identity/financial data until every Critical and High gate above has concrete implementation and independently reviewable evidence, the current full test/release gate passes, operational recovery is demonstrated, and legal/finance/compliance owners approve their respective scope. This document does not authorize deployment.

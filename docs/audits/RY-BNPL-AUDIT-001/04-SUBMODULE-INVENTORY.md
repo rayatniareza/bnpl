@@ -10,7 +10,7 @@ Evidence paths below are relative to the repository root. Unless a path is expli
 
 | Module | Domain / application and published seam | Infrastructure / presentation submodules and observed focus |
 |---|---|---|
-| Identity | `Domain/` authentication/identity concepts; `Application/` ports/use cases; `Contracts/` published identity access/provisioning contracts. | `Infrastructure/` database, sessions and auth; `Presentation/Endpoints.cs` maps customer/admin/merchant auth and admin identity operations. Current dirty/untracked OTP/SMS-related files are uncommitted. |
+| Identity | `Domain/` authentication/identity concepts; `Application/` ports/use cases; `Contracts/` published identity access/provisioning contracts. | `Infrastructure/` database, sessions and auth; `Presentation/Endpoints.cs` maps customer/admin/merchant auth and admin identity operations. OTP/SMS changes were dirty at kickoff and later appeared in HEAD `4f1b8fa`; they are not runtime-verified. |
 | Customers | `Domain/` customer, KYC and document lifecycle; `Application/` store/use-case ports; `Contracts/` customer lookup/provisioning contracts. | `Infrastructure/` EF persistence, KYC follow-up and document storage; `Presentation/CustomerEndpoints.cs` maps self-service and admin review. |
 | Audit | `Domain/` audit event concepts; `Application/` writer/query ports; `Contracts/` audit writer. | `Infrastructure/AuditDbContext.cs` persists events; `Presentation/AuditEndpoints.cs` exposes admin search/detail. |
 | Merchants | `Domain/` merchant, branch, terminal, agreement, membership and account concepts; `Application/` service/port surface; `Contracts/` merchant query/sales contracts. | `Infrastructure/MerchantsDbContext.cs` plus document storage; `Presentation/MerchantEndpoints.cs` exposes admin, directory and portal operations. |
@@ -32,8 +32,8 @@ Evidence paths below are relative to the repository root. Unless a path is expli
 
 Tests are in three shared projects rather than separate module test projects:
 
-- `backend/tests/RY.UnitTests/`: domain/unit tests include `IdentityTests.cs`, `CustomerLifecycleTests.cs`, `MerchantDomainTests.cs`, `OrganizationTests.cs`, `RiskEngineTests.cs`, `CreditCapacityTests.cs`, `LedgerDomainTests.cs`, and others. Dirty/untracked OTP-related test additions were observed in the worktree and are uncommitted.
-- `backend/tests/RY.IntegrationTests/`: PostgreSQL/workflow tests include `PostgresTests.cs`, `WorkflowTests.cs`, `CustomerTests.cs`, `MerchantTests.cs`, `CreditTests.cs` and partial test files, `LedgerTests.cs` and its partials, `PurchaseCycleTests.cs`, `PayoutCycleTests.cs`, `TreasuryCycleTests.cs`, and `AuthorizationTests.cs`. OTP/SMS-related test files in the dirty worktree are uncommitted.
+- `backend/tests/RY.UnitTests/`: domain/unit tests include `IdentityTests.cs`, `CustomerLifecycleTests.cs`, `MerchantDomainTests.cs`, `OrganizationTests.cs`, `RiskEngineTests.cs`, `CreditCapacityTests.cs`, `LedgerDomainTests.cs`, and others. OTP-related test additions were dirty at kickoff and later appeared in HEAD `4f1b8fa`; they were not run in this audit.
+- `backend/tests/RY.IntegrationTests/`: PostgreSQL/workflow tests include `PostgresTests.cs`, `WorkflowTests.cs`, `CustomerTests.cs`, `MerchantTests.cs`, `CreditTests.cs` and partial test files, `LedgerTests.cs` and its partials, `PurchaseCycleTests.cs`, `PayoutCycleTests.cs`, `TreasuryCycleTests.cs`, and `AuthorizationTests.cs`. OTP/SMS-related tests were dirty at kickoff and later appeared in HEAD `4f1b8fa`.
 - `backend/tests/RY.ArchitectureTests/Boundaries.cs`: reflection/assembly boundary rules, project-reference allowlists and selected module invariants.
 
 The existence of a test source file is not evidence that it passed or that all paths are covered. No checks were run for this inventory.

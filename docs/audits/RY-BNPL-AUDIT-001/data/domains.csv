@@ -1,0 +1,31 @@
+domain_id,target_domain,repository_mapping,implementation_status,evidence_or_note
+DOM-01,Identity and Access Management,Identity,PARTIAL,Development authentication and authorization source exists
+DOM-02,Customer Management,Customers,IMPLEMENTED,Customer module registered
+DOM-03,KYC and KYB,Customers and Organizations,PARTIAL,Manual development review; no production provider
+DOM-04,Credit Management,Credit,IMPLEMENTED,Facilities reservations and movements source exists
+DOM-05,Risk Management,Risk,PARTIAL,Policy and assessment source; simulation remains
+DOM-06,Fraud Management,None,NOT IMPLEMENTED,No separate fraud capability found
+DOM-07,Credit Product Management,Products,IMPLEMENTED,Versioned product terms source exists
+DOM-08,Merchant Management,Merchants,IMPLEMENTED,Merchant branches terminals agreements
+DOM-09,Organization Management,Organizations,PARTIAL,Corporate entities/programs exist; credit and repayment incomplete
+DOM-10,Order Management,Orders,IMPLEMENTED,Order lifecycle source exists
+DOM-11,Checkout,Orders,PARTIAL,Checkout source uses simulated payment path
+DOM-12,Lending and Installments,Lending,PARTIAL,Loan and schedule source; commercial/legal terms unapproved
+DOM-13,Contract Management,Lending and Merchants,PARTIAL,Operational agreements exist; signed customer contracts not evidenced
+DOM-14,Payment Management,Payments,PARTIAL,Intent/evidence source with local provider
+DOM-15,Financial Ledger,Ledger,IMPLEMENTED,Double-entry module source exists; production mapping unapproved
+DOM-16,Accounting,Ledger,PARTIAL,Ledger reports/journals but full accounting close/tax not established
+DOM-17,Settlement,Settlement,PARTIAL,Payables and payout workflow; synthetic transfer
+DOM-18,Reconciliation,Reconciliation,PARTIAL,Manual files and aggregate controls
+DOM-19,Treasury,Treasury,PARTIAL,Sources/transfers/allocation with simulated provider behavior
+DOM-20,Funding Management,Treasury,PARTIAL,Internal/partner source records; production partner obligations incomplete
+DOM-21,Collection Management,Collections,PARTIAL,Cases and follow-up; restriction policy/external outreach absent
+DOM-22,Notification Management,Notifications,PARTIAL,Persisted local inbox; external delivery unverified
+DOM-23,CRM and Customer Support,None,NOT IMPLEMENTED,No dedicated support case domain found
+DOM-24,Marketing and Campaign Management,None,NOT IMPLEMENTED,No campaign management module found
+DOM-25,Loyalty Management,None,NOT IMPLEMENTED,No loyalty module found
+DOM-26,Marketplace and Merchant Discovery,Merchants and Customer UI,PARTIAL,Operational merchant directory only
+DOM-27,Reporting and Business Intelligence,Reporting planned,NOT IMPLEMENTED,Registry/catalog planned only
+DOM-28,Compliance and GRC,Audit plus cross-cutting controls,PARTIAL,Audit events exist; GRC workflows absent
+DOM-29,Integration Management,Orders and provider ports,PARTIAL,Local integration credential/webhook workflow
+DOM-30,AI and Intelligence,None,NOT IMPLEMENTED,No production intelligence capability found

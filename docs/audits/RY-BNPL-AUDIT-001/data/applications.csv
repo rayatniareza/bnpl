@@ -1,0 +1,11 @@
+application_id,name,status,primary_users,deployable_recommendation,source_or_rationale,implementation_status,verification_status,readiness
+APP-01,Customer App,EXISTING,Individual customers,Keep separate app,frontend/apps/customer,IMPLEMENTED,NOT TESTED,NOT READY
+APP-02,Merchant Portal,EXISTING,Merchant owners and staff,Keep separate app,frontend/apps/merchant,IMPLEMENTED,NOT TESTED,NOT READY
+APP-03,Payment Gateway,EXISTING,Customer at checkout,Keep isolated checkout app,frontend/apps/gateway,IMPLEMENTED_SIMULATED,NOT TESTED,NOT READY
+APP-04,Backoffice,EXISTING,Internal operators,Keep separate app with permissioned workspaces,frontend/apps/backoffice,IMPLEMENTED_PARTIAL,NOT TESTED,NOT READY
+APP-05,Organization Portal,PROPOSED,Organization admins HR and employees,Start as scoped workspace then assess separate app,Corporate workflows not complete,NOT IMPLEMENTED,NOT TESTED,NOT ASSESSED
+APP-06,Merchant POS,PROPOSED,Cashier and branch operators,Focused PWA/workspace before separate deployment,No dedicated POS workflow found,NOT IMPLEMENTED,NOT TESTED,NOT ASSESSED
+APP-07,Funding Partner Portal,PROPOSED,Funding partner users,Start as Backoffice workspace with explicit partner scope,Funding reporting absent,NOT IMPLEMENTED,NOT TESTED,NOT ASSESSED
+APP-08,Developer Portal,PROPOSED,Merchant developers and integrators,Start in Merchant workspace/documentation; separate only if needed,Integration credential surface is limited,PARTIAL,NOT TESTED,NOT ASSESSED
+APP-09,Management Dashboard,PROPOSED,Executives and business owners,Backoffice workspace with governed read models,Reporting module planned only,NOT IMPLEMENTED,NOT TESTED,NOT ASSESSED
+APP-10,Public Website,PROPOSED,Prospective customers and merchants,Separate static/public site if acquisition scope approved,No dedicated public marketing app identified,NOT IMPLEMENTED,NOT TESTED,NOT ASSESSED

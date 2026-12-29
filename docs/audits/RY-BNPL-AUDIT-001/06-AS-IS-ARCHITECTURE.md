@@ -6,6 +6,18 @@ This is a repository-source/documentation inventory, not a deployment inspection
 
 ## System shape
 
+```mermaid
+flowchart LR
+  Customer[Customer browser app] --> Host[RY.Api ASP.NET Core host]
+  Merchant[Merchant browser app] --> Host
+  Gateway[Checkout browser app] --> Host
+  Admin[Backoffice browser app] --> Host
+  Host --> PG[(PostgreSQL; module schemas)]
+  Migrate[Development migration process] --> PG
+```
+
+This summarizes the repository's documented local/single-host model. It is not a live runtime topology or a verified production deployment.
+
 ### Documented target/topology
 
 `docs/architecture/overview.md` describes one single-brand platform, four independently built/routed browser apps, one ASP.NET Core deployment, and one PostgreSQL database. Its runtime-boundary diagram connects Customer, Merchant, Gateway, and Backoffice browser clients to RY.Api and PostgreSQL; a development migration process also connects to PostgreSQL (`overview.md:1-21`). This is architecture documentation, not observed live topology.
@@ -19,7 +31,7 @@ The same document describes a modular-monolith dependency direction: host compos
 - **API transport:** `frontend/packages/api-client/index.ts` defines a fetch-based client with Zod response parsing, timeout/abort handling, correlation ID, no-store and redirect error behavior. Session clients use `credentials: include`, CSRF token flow on non-GET operations, auth-expiry event dispatch and customer/admin/merchant API root allowlists. The gateway uses the customer session client. These are client controls; backend enforcement remains separate.
 - **Localization/presentation:** App HTML entry files declare `lang="fa-IR"` and `dir="rtl"`; viewport metadata is present. The shared localization package implements Persian digit handling, mobile normalization, money formatting and Jalali/Tehran date formatting. App CSS files contain responsive layout rules, but CSS inspection does not establish actual device/browser behavior.
 - **Backend and persistence (documented, not re-audited here):** `overview.md` documents .NET modular monolith, ASP.NET Core host, EF Core contexts/migrations and PostgreSQL. This inventory intentionally does not repeat backend module or endpoint discovery; no claim is made here about current backend runtime state.
-- **Local orchestration (documented):** `overview.md:19-21` says Docker Compose runs four web apps, API, and persistent database locally; it also describes browser-resolvable API origin and separate migration process. Compose files exist (`compose.yaml`, `compose.prod.yaml`), but their current contents and live services were not examined in this frontend-focused audit. Do not infer the running topology from the docs alone.
+- **Local orchestration (documented):** `overview.md:19-21` says Docker Compose runs four web apps, API, and persistent database locally; it also describes browser-resolvable API origin and separate migration process. The live services were not examined. Security workstream 16 inspected the audit-time `compose.prod.yaml` source and recorded development defaults, Vite dev-server use, port 80, and a missing referenced nginx config; those findings are source-level and refer to code committed after the kickoff baseline. See `16-SECURITY-AUDIT.md` and `19-PRODUCTION-READINESS.md`.
 
 ## Application boundary summary
 
@@ -44,7 +56,7 @@ Repository scripts include root `pnpm test` (Vitest), `pnpm typecheck`, `pnpm li
 
 ## Worktree state and evidence risk
 
-At audit inspection, `git status --short --branch` reported `## main...origin/main` and the following pre-existing dirty paths. These were not modified by the audit; source diffs were not inspected.
+At audit kickoff, `git status --short --branch` reported `## main...origin/main` and the following pre-existing dirty paths. They were not modified by the audit; source diffs were not inspected in this frontend workstream. During the audit they appeared in commit `4f1b8fa`. The list records kickoff state, not final git status.
 
 ```text
 .env.example
