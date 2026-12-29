@@ -63,5 +63,6 @@ public sealed class CrmTicketApplicationTests
     private sealed class EmptyScope : ICustomerAccessScope
     {
         public Guid[] ForOperator(Guid actorId) => [];
+        public Guid[] OperatorsForCustomer(Guid customerId, int limit) => throw new NotSupportedException();
     }
 }

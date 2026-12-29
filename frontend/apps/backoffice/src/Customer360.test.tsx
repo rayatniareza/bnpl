@@ -202,7 +202,7 @@ it('loads recent ticket summaries only with the separate ticket grant', async ()
   const endpoint = `${profilePath}/sections/tickets`
   const get = vi.spyOn(api, 'get').mockImplementation(async (path) => {
     if (path === profilePath) return profile
-    if (path === endpoint) return { items: [{ reference: 'TKT-00000001', subject: 'درخواست نمونه',
+    if (path === endpoint) return { items: [{ id: otherId, reference: 'TKT-00000001', subject: 'درخواست نمونه',
       status: 'New', priority: 'Normal', categoryLabel: 'حساب کاربری', updatedAt: asOfUtc }] }
     throw new Error('Unexpected request')
   })
@@ -210,7 +210,9 @@ it('loads recent ticket summaries only with the separate ticket grant', async ()
   const table = await screen.findByRole('table', { name: 'درخواست‌های اخیر پشتیبانی مشتری' })
   expect(within(table).getByText('درخواست نمونه')).toBeVisible()
   expect(within(table).getByText('حساب کاربری')).toBeVisible()
-  expect(within(table).queryByRole('link')).not.toBeInTheDocument()
+  expect(within(table).getByRole('link', { name: 'TKT-00000001' })).toHaveAttribute('href', `/crm/tickets/${otherId}`)
+  expect(screen.getByRole('link', { name: 'همه درخواست‌های این مشتری' })).toHaveAttribute('href', `/crm/tickets?customerId=${id}`)
+  expect(screen.queryByRole('link', { name: 'ثبت درخواست برای مشتری' })).not.toBeInTheDocument()
   expect(get.mock.calls.map(([path]) => path)).toEqual([profilePath, endpoint])
 })
 

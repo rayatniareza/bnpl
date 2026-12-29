@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using RY.Crm.Domain;
 
 namespace RY.Crm.Application;
@@ -34,9 +35,12 @@ internal sealed class TicketError(string code, int status) : Exception(code)
 internal interface IEligibleTicketOperator
 {
     Task<bool> CanReceiveAsync(Guid actor, Guid customerId, CancellationToken ct);
+    Task<Guid[]> OptionsAsync(Guid customerId, CancellationToken ct);
 }
 
-internal sealed record CreateTicketRequest(Guid CustomerId, string? Subject, string? CategoryCode, string? Body, string? Reason = null);
+internal sealed record CreateTicketRequest(Guid CustomerId, string? Subject, string? CategoryCode, string? Body, string? Reason = null,
+    string? Priority = null);
+internal sealed record TicketCustomerLookupRequest(string? CustomerId);
 internal sealed record TicketBodyRequest(string? Body, int Version);
 internal sealed record AssignTicketRequest(string? Operation, Guid? AssigneeId, string? Reason, int Version);
 internal sealed record TransitionTicketRequest(string? Action, string? Reason, string? Body, string? ResolutionCode, int Version);
@@ -55,7 +59,14 @@ internal sealed record TicketItem(Guid Id, string Reference, Guid CustomerId, st
     string Source, DateTimeOffset? ResolvedAt, DateTimeOffset? ClosedAt, string? ResolutionCode);
 internal sealed record TicketMessageItem(Guid Id, string Body, Guid ActorId, DateTimeOffset CreatedAt, string AuthorKind);
 internal sealed record TicketHistoryItem(string Kind, Guid ActorId, DateTimeOffset CreatedAt, int Version,
-    string? FromStatus, string? ToStatus, Guid? FromAssigneeId, Guid? ToAssigneeId, string? Reason);
+    string? FromStatus, string? ToStatus, Guid? FromAssigneeId, Guid? ToAssigneeId, string? Reason,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? FromCategoryCode = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ToCategoryCode = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? FromPriority = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ToPriority = null);
+internal sealed record TicketDashboard(Dictionary<string, int> Counts, int Mine, int Unassigned, TicketItem[] Recent);
+internal sealed record TicketStatusCount(TicketStatus Status, int Count, int Mine, int Unassigned);
+internal sealed record TicketAssigneeOption(Guid Id, string Label);
 internal sealed record TicketCategoryItem(Guid Id, string Code, string Label, bool IsActive, int SortOrder, int Version);
 internal sealed record TicketSummaryItem(Guid Id, string Reference, string Subject, string Status, string Priority,
     string CategoryLabel, DateTimeOffset UpdatedAt);
@@ -95,6 +106,7 @@ internal interface ITicketStore
     Task<TicketOperationReceipt?> ReceiptAsync(Guid actor, Guid key, CancellationToken ct);
     Task<Ticket?> FindAsync(TicketVisibility visibility, Guid id, bool track, CancellationToken ct);
     Task<Ticket[]> ListAsync(TicketVisibility visibility, TicketFilter filter, TicketPaging page, CancellationToken ct);
+    Task<TicketStatusCount[]> StatusCountsAsync(TicketVisibility visibility, CancellationToken ct);
     Task<RecentTicket[]> RecentAsync(TicketVisibility visibility, Guid customerId, CancellationToken ct);
     Task<TicketMessage[]> MessagesAsync(TicketVisibility visibility, Guid id, bool internalNote, TicketPaging page, CancellationToken ct);
     Task<TicketHistory[]> HistoryAsync(TicketVisibility visibility, Guid id, TicketHistoryKind? kind, TicketPaging page, CancellationToken ct);

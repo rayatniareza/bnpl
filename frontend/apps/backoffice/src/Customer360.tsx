@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
+import { ticketsPath } from './support/shared'
 import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 import { ApiError } from '@ry/api-client'
@@ -31,6 +32,7 @@ const lookupPage = z.object({
 const profile = candidate.extend({ createdAt: timestamp })
 const kyc = z.object({ status: z.string(), asOfUtc: timestamp })
 const recentTickets = z.object({ items: z.array(z.object({
+  id: z.uuid().optional(),
   reference: z.string(), subject: z.string(), status: z.string(), priority: z.string(),
   categoryLabel: z.string(), updatedAt: timestamp,
 })).max(5) })
@@ -250,10 +252,14 @@ function Profile({ id }: { id: string }) {
           <Lending path={`${path}/sections/lending`} />
         </Section>
         <Section title="درخواست‌های اخیر پشتیبانی" allowed={can('crm.tickets.read')}>
+          <div className="actions">
+            <Link to={`${ticketsPath}?customerId=${id}`}>همه درخواست‌های این مشتری</Link>
+            {can('crm.tickets.create') && <Link to={`${ticketsPath}/new?customerId=${id}`}>ثبت درخواست برای مشتری</Link>}
+          </div>
           <CrmResource path={`${path}/sections/tickets`} schema={recentTickets}>
             {({ items }) => items.length ? (
               <Table caption="درخواست‌های اخیر پشتیبانی مشتری" headers={['شماره پیگیری', 'موضوع', 'وضعیت', 'اولویت', 'دسته', 'آخرین فعالیت']}
-                rows={items.map((item) => [<bdi dir="ltr">{item.reference}</bdi>, <bdi>{item.subject}</bdi>,
+                rows={items.map((item) => [item.id ? <Link to={`${ticketsPath}/${item.id}`}><bdi dir="ltr">{item.reference}</bdi></Link> : <bdi dir="ltr">{item.reference}</bdi>, <bdi>{item.subject}</bdi>,
                   ticketStates[item.status] ?? item.status, ticketPriorities[item.priority] ?? item.priority,
                   item.categoryLabel, <AsOf value={item.updatedAt} />])} />
             ) : <EmptyState title="درخواست پشتیبانی پیدا نشد">در محدوده دسترسی شما درخواستی برای این مشتری ثبت نشده است.</EmptyState>}

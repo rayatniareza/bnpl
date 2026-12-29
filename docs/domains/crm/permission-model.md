@@ -2,6 +2,8 @@
 
 ## Implemented ticket access
 
+RY-CRM-004 uses ticket read for the dashboard and ticket inbox routes, ticket read plus create for exact verified-customer lookup, and ticket read plus assign for eligible destinations. Neither helper uses the owner-module directory or a financial grant. Customer 360 routes and links remain separately gated. Creating with an explicit priority requires `crm.tickets.priority`; omitting it keeps the engine default.
+
 The operator must be a ready Admin and hold `crm.tickets.read` plus the applicable action grant. CRM's explicit customer allowlist is necessary even for root and supervisors. For a scoped customer, ordinary operators see unassigned or self-assigned tickets; `crm.tickets.supervise` permits scoped oversight of tickets assigned to others. Assignment neither changes that scope nor grants a customer relationship. The destination must be explicitly scoped for that customer and an active ready operator with `crm.tickets.read`, rechecked through Identity. No owner Customer, Lending or other grants are required for ticket-only operations; Customer 360 still independently requires `customers.read` plus `crm.customers.read`.
 
 | Operation | Additional grant(s) |

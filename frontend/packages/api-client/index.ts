@@ -171,7 +171,7 @@ export function createSessionClient(
   ): Promise<T> {
     endpoint(path)
     try {
-      const csrf = method === 'GET' ? undefined : await token()
+      const csrf = method === 'GET' ? undefined : await token(signal)
       return (await client.request(path, z.unknown(), {
         method,
         signal,
@@ -188,9 +188,10 @@ export function createSessionClient(
   }
   return {
     get: <T>(path: string, signal?: AbortSignal) => send<T>('GET', path, undefined, signal),
-    post: <T>(path: string, body?: unknown, idempotencyKey?: string) =>
-      send<T>('POST', path, body, undefined, idempotencyKey),
-    put: <T>(path: string, body: unknown) => send<T>('PUT', path, body),
+    post: <T>(path: string, body?: unknown, idempotencyKey?: string, signal?: AbortSignal) =>
+      send<T>('POST', path, body, signal, idempotencyKey),
+    put: <T>(path: string, body: unknown, idempotencyKey?: string, signal?: AbortSignal) =>
+      send<T>('PUT', path, body, signal, idempotencyKey),
     delete: <T = void>(path: string) => send<T>('DELETE', path),
     async blob(path: string, signal?: AbortSignal) {
       const response = await fetch(endpoint(path), {

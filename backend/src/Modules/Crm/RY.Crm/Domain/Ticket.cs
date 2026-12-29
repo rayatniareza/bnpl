@@ -46,7 +46,7 @@ internal sealed class Ticket
     }
 
     public static Ticket Create(Guid customerId, TicketCategory category, string? subject, string? body, Guid actorId,
-        DateTimeOffset now, string? reason = null)
+        DateTimeOffset now, string? reason = null, TicketPriority priority = TicketPriority.Normal)
     {
         if (customerId == Guid.Empty)
             throw new TicketRuleException("invalid_customer");
@@ -56,7 +56,7 @@ internal sealed class Ticket
         var ticket = new Ticket
         {
             Id = Guid.NewGuid(), CustomerId = customerId, CategoryCode = category.Code,
-            Subject = TicketText.Subject(subject), Status = TicketStatus.New, Priority = TicketPriority.Normal, Source = TicketSource.Backoffice,
+            Subject = TicketText.Subject(subject), Status = TicketStatus.New, Priority = priority, Source = TicketSource.Backoffice,
             CreatedAt = now.ToUniversalTime()
         };
         ticket.BeginMutation(actorId, now);

@@ -10,6 +10,7 @@ namespace RY.Crm.Application;
 internal interface ICustomerAccessScope
 {
     Guid[] ForOperator(Guid actorId);
+    Guid[] OperatorsForCustomer(Guid customerId, int limit);
 }
 
 internal sealed record CustomerLookupRequest(string? Kind, string? Term, string? Purpose, int? Page, int? PageSize);

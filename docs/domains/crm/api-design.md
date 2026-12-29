@@ -2,6 +2,16 @@
 
 ## Implemented ticket API
 
+RY-CRM-004 adds three workspace reads below. It does not replace the ticket command API or require a new migration.
+
+| Workspace route relative to Admin CRM | Contract |
+|---|---|
+| `GET /dashboard` | `crm.tickets.read`; returns `counts` keyed by canonical status (including zero counts), `mine`, `unassigned`, and up to ten `recent` tickets. Counts and activity use the same scope and custody predicate as the inbox. |
+| `POST /tickets/customer-lookup` | `crm.tickets.read` + `crm.tickets.create`; exact `{customerId}` UUID in the body, returning only `{id,customerNumber,maskedMobile}`. Valid but missing, unverified or out-of-scope targets share 404. Uses Admin CSRF; this read does not require `Idempotency-Key`. No owner grant is added. |
+| `GET /tickets/{id}/assignee-options` | `crm.tickets.read` + `crm.tickets.assign`; ticket custody and scope, and destination checks through Identity and CRM. Returns bounded `{id,label}` options with UUID labels. Assignment still revalidates the destination on write. |
+
+Intake optionally accepts `priority` with `crm.tickets.priority`; omission retains `Normal`. `GET /tickets/{id}/history?kind=classification` exposes already persisted before/after category and priority under the existing history grant. The category write and classification routes remain PUT. Both POST and PUT command calls carry the stable operation key.
+
 CRM-003 uses `/api/v1/admin/crm` with the existing Admin origin, session and CSRF controls. There are no Customer routes. Application errors return sanitized Problem Details. Scope and custody are required; inaccessible ticket objects and missing IDs are indistinguishable as 404. See [ticket grants](permission-model.md#implemented-ticket-access).
 
 | Route (relative) | Contract |

@@ -116,6 +116,8 @@ public class CrmCustomer360Tests
         public List<(string Action, Guid Target, string Outcome)> Events { get; } = [];
         public Customer360Queries Queries => new(this, this, this, this, TimeProvider.System);
         public Guid[] ForOperator(Guid actorId) => [Id];
+        public Guid[] OperatorsForCustomer(Guid customerId, int limit) => throw new NotSupportedException();
+        public Task<VerifiedCustomerSupportItem?> FindVerifiedAsync(Guid authorizedCustomerId, CancellationToken ct) => throw new NotSupportedException();
         public Task<CustomerSupportProfile?> FindAsync(Guid authorizedCustomerId, CancellationToken ct)
         {
             CustomerReads++;

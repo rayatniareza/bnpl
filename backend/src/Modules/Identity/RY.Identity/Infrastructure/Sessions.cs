@@ -36,14 +36,20 @@ internal sealed class Sessions(IdentityDbContext db, TimeProvider clock, IOption
     internal IQueryable<Role> Roles(Guid id) => from role in db.Roles.AsNoTracking()
         join member in db.UserRoles on role.Id equals member.RoleId where member.UserId == id select role;
 
-    public async Task<bool> HasGrantAsync(Guid staffId, string permission, CancellationToken ct)
-    {
-        if (staffId == Guid.Empty || !Permissions.All.Contains(permission)) return false;
-        var roles = await (from role in Roles(staffId)
-            where db.Users.Any(u => u.Id == staffId && u.Admin && !u.Merchant && !u.Suspended && !u.MustChangePassword)
-            select role).ToArrayAsync(ct);
-        return roles.Any(role => role.Grants.Contains(permission));
-    }
+    public async Task<bool> HasGrantAsync(Guid staffId, string permission, CancellationToken ct) =>
+        staffId != Guid.Empty && Permissions.All.Contains(permission) && await StaffWithGrant([staffId], permission).AnyAsync(ct);
+
+    public Task<Guid[]> FilterByGrantAsync(Guid[] candidateIds, string permission, CancellationToken ct) =>
+        candidateIds.Length is < 1 or > IStaffEligibility.MaximumCandidates || !Permissions.All.Contains(permission)
+            ? Task.FromResult(Array.Empty<Guid>()) : StaffWithGrant(candidateIds, permission).OrderBy(id => id).ToArrayAsync(ct);
+
+    internal IQueryable<Guid> StaffWithGrant(Guid[] candidateIds, string permission) =>
+        (from user in db.Users.AsNoTracking()
+         join member in db.UserRoles on user.Id equals member.UserId
+         join role in db.Roles on member.RoleId equals role.Id
+         where user.Id != Guid.Empty && candidateIds.Contains(user.Id) && user.Admin && !user.Merchant &&
+             !user.Suspended && !user.MustChangePassword && (role.System && role.Name == Permissions.Root || role.Permissions.Contains(permission))
+         select user.Id).Distinct();
 
     private async Task<Me> DescribeAsync(Account user, Session session, CancellationToken ct)
     {

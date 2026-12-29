@@ -1,6 +1,6 @@
 # RY-QA-CRM-003: Ticket Engine Workstation QA
 
-Candidate: a reviewed Git commit containing the complete RY-CRM-003 change on top of `b0230ad3fdf493f68080e66bbf74b6ddfb44e22e`. No CRM-003 commit is assigned in this handoff. Record the exact candidate SHA from `git rev-parse HEAD`, clean worktree, SDK and PostgreSQL versions and effective fixture configuration before proceeding. Test CRM-002 independently at its checkpoint. Do not treat either result as verification of the preserved MVP baseline.
+**Exact checkpoint:** `7b434ac93036b00cf2c3db8bc75ba49f571b2c7b`. This checkpoint identifies the CRM-003 candidate under test; record `git rev-parse HEAD` and `git status --short --branch` before each run and verify the candidate contents match the checkpoint. Do not silently substitute another or uncommitted candidate. Record SDK and PostgreSQL versions and effective fixture configuration. Test CRM-002 independently at its own checkpoint. Do not treat either result as verification of the preserved MVP baseline.
 
 Use the company QA workstation, pinned .NET 10 SDK and pnpm, Docker/Testcontainers with repository PostgreSQL fixtures, and synthetic accounts, principals and providers only. Verify both fresh migration and upgrade from the CRM-002 checkpoint's isolated database. Review generated SQL before applying it, confirm only `crm` is affected, capture before/after migration history and scope, and check running migration twice does not duplicate catalogs. Never run against production or shared environments.
 

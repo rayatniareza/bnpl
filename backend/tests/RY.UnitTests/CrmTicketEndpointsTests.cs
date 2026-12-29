@@ -24,5 +24,16 @@ public class CrmTicketEndpointsTests
             Assert.Contains(policies, policy => policy.Policy == "crm.tickets.read");
         });
         Assert.All(routes, route => Assert.StartsWith("/api/v1/admin/crm/", route.RoutePattern.RawText));
+
+        AssertEndpoint("dashboard", "GET", "Admin", "crm.tickets.read");
+        AssertEndpoint("tickets/customer-lookup", "POST", "Admin", "crm.tickets.read", "crm.tickets.create");
+        AssertEndpoint("tickets/{id:guid}/assignee-options", "GET", "Admin", "crm.tickets.read", "crm.tickets.assign");
+
+        void AssertEndpoint(string path, string method, params string[] policies)
+        {
+            var endpoint = Assert.Single(routes, route => route.RoutePattern.RawText == $"/api/v1/admin/crm/{path}");
+            Assert.Equal(new[] { method }, endpoint.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods);
+            Assert.Equal(policies.Order(), endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>().Select(x => x.Policy).Order());
+        }
     }
 }

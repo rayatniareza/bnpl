@@ -51,6 +51,13 @@ internal sealed class EfTicketStore(CrmDbContext db) : ITicketStore
                 select new RecentTicket(row, category.Label)).ToArrayAsync(ct);
     }
 
+    public Task<TicketStatusCount[]> StatusCountsAsync(TicketVisibility visibility, CancellationToken ct) =>
+        StatusCounts(visibility).ToArrayAsync(ct);
+
+    internal IQueryable<TicketStatusCount> StatusCounts(TicketVisibility visibility) =>
+        Visible(visibility).GroupBy(row => row.Status).Select(group => new TicketStatusCount(group.Key, group.Count(),
+            group.Count(row => row.AssigneeId == visibility.Actor), group.Count(row => row.AssigneeId == null)));
+
     public Task<TicketMessage[]> MessagesAsync(TicketVisibility visibility, Guid id, bool internalNote, TicketPaging page,
         CancellationToken ct) => ReadMessagesAsync(Visible(visibility), id,
             internalNote ? TicketMessageAudience.Internal : TicketMessageAudience.Public, page, ct);
@@ -64,6 +71,7 @@ internal sealed class EfTicketStore(CrmDbContext db) : ITicketStore
         {
             TicketHistoryKind.Status => rows.Where(row => row.Kind == TicketHistoryKind.Status || row.Kind == TicketHistoryKind.Created),
             TicketHistoryKind.Assignment => rows.Where(row => row.Kind == TicketHistoryKind.Assignment),
+            TicketHistoryKind.Classification => rows.Where(row => row.Kind == TicketHistoryKind.Classification),
             _ => rows.Where(row => row.Kind == TicketHistoryKind.Status || row.Kind == TicketHistoryKind.Created || row.Kind == TicketHistoryKind.Assignment)
         };
         return rows.OrderByDescending(row => row.Version).Skip(page.Skip).Take(page.Size + 1).ToArrayAsync(ct);

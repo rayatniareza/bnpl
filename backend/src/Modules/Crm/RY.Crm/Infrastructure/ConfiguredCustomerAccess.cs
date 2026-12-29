@@ -5,6 +5,11 @@ namespace RY.Crm.Infrastructure;
 
 internal sealed class ConfiguredCustomerAccess(IConfiguration configuration) : ICustomerAccessScope
 {
+    public Guid[] OperatorsForCustomer(Guid customerId, int limit) => customerId == Guid.Empty ? [] :
+        configuration.GetSection("Crm:CustomerAccess").GetChildren()
+            .Select(section => Guid.TryParseExact(section.Key, "D", out var id) ? id : Guid.Empty)
+            .Distinct().Where(id => id != Guid.Empty && ForOperator(id).Contains(customerId)).Take(limit).ToArray();
+
     public Guid[] ForOperator(Guid actorId)
     {
         if (actorId == Guid.Empty) return [];

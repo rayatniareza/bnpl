@@ -1,8 +1,8 @@
 # CRM Backoffice UI
 
-RY-CRM-002 implements only Customer Search and the limited Customer 360 profile; see [live scope and permissions](customer-360.md). Ticket actions and additional CRM pages below are design proposals, not functional navigation.
+RY-CRM-002 implements Customer Search and the limited Customer 360 profile; see [live scope and permissions](customer-360.md). RY-CRM-004 defines the ticket support workspace; its routes are live only when its reviewed candidate is integrated and verified. Other CRM pages below remain future design.
 
-This is a proposed R1–R3 CRM UI contract, not a claim that CRM pages or routes are implemented. The current backoffice registers page routes from a permission registry, groups authorized links in the admin portal, and uses shared `Resource`/`Listing`/confirmation patterns. CRM routes must follow those patterns and keep server-side object and field authorization authoritative. Use `fa-IR` RTL, isolate identifiers with `<bdi>`, preserve keyboard focus, and make list controls usable on narrow screens.
+This document distinguishes live UI from future design. The current backoffice registers page routes from a permission registry, groups authorized links in the admin portal, and uses shared `Resource`/`Listing`/confirmation patterns. CRM routes must follow those patterns and keep server-side object and field authorization authoritative. Use `fa-IR` RTL, isolate identifiers with `<bdi>`, preserve keyboard focus, and make list controls usable on narrow screens.
 
 Source seams: `frontend/apps/backoffice/src/main.tsx` (page registry, permission-filtered navigation and detail guards), `common.tsx` (session client, Resource, Listing and confirmation), and `Customers.tsx` (current customer/KYC views). Reuse public `@ry/ui`, `@ry/shell`, localization and design tokens, with React Hook Form/Zod for forms. Add a CRM group only for completed routes and preserve existing customer/KYC navigation. Desktop proposes list plus detail layout, narrow screens use separate full-width detail routes; check visible keyboard focus and status conveyed by text, not color alone.
 
@@ -13,15 +13,23 @@ Source seams: `frontend/apps/backoffice/src/main.tsx` (page registry, permission
 - Show a shared spinner while loading; show a purpose-specific empty state (not an error) when no authorized results exist; on errors use sanitized Problem Details mapping, retry for safe reads, and preserve form input on mutation errors. Do not blindly retry mutations. Private data is no-store and cache is session-scoped/cleared on logout.
 - Use only the proposed routes in `api-design.md` below. Those endpoints are not implemented. Treat 400/401/403/404/409/413/415/429/503 and sanitized `code`/`traceId` as defined there; no UI may invent a successful state. Mutations use expected version where applicable and scoped idempotency as specified by the API owner.
 
-## R1 pages
+## Live pages
+
+### Customer 360
+
+The live Customer Search and limited Customer 360 scope is defined by [Customer 360](customer-360.md). Ticket summary there is a read-only section and does not imply access to ticket workspace routes.
+
+## RY-CRM-004 ticket workspace
+
+The following are the RY-CRM-004 contract, not evidence that an uncommitted candidate is deployed or accepted. Every route has its own independent UI grant; all ticket operations additionally require `crm.tickets.read` and server-side effective customer scope/custody. No ticket-only route requires or grants an owner Customer permission. Dashboard counts use exactly the same ticket visibility predicate as ticket reads; do not aggregate hidden tickets or show them as zero.
 
 ### Dashboard (`/crm`)
-- **Persona/permission:** Support Supervisor, or another explicitly granted operator; `crm.dashboard.read`. Counts remain limited to the caller's effective support scope.
-- **Data/modules:** CRM dashboard projection only; ticket totals by permitted status, age and priority. Do not read other module schemas directly; any customer/reference label must come from an approved projection.
+- **Persona/permission:** Operator with independent `crm.dashboard.read` and `crm.tickets.read`; each route grant is checked independently. Counts are limited to the exact tickets the caller can read.
+- **Data/modules:** CRM ticket projection only; dashboard counts must use the same effective visibility predicate as ticket list/detail reads. No counts of inaccessible tickets and no owner-module reads.
 - **Filters/search:** Date window and permitted status/priority/category/assignment filters; no free-text search. Tiles and counts reflect the same effective filters and scope.
 - **Actions:** Open the corresponding filtered ticket list; no inline state changes.
 - **States:** Shared loading/error states; empty state explains that no tickets match the selected scope/period; partial or unauthorized metrics are omitted rather than shown as zero.
-- **API:** Admin `GET /api/v1/admin/crm/dashboard`; links carry only allowlisted effective filters.
+- **API:** Admin `GET /api/v1/admin/crm/dashboard`; links carry only allowlisted filters. Dashboard permission does not imply ticket route permission.
 
 ### Customer 360 (`/crm/customers`, `/crm/customers/:id`)
 - **Persona/permission:** Customer Support Agent or approved investigator; `crm.customers.read` plus `crm.customers.lookup` for lookup. Each section additionally requires its own grant (`crm.customers.financial_read`, `.kyc_read`, `.documents_read`, `.risk_read`, `.audit_read`) and relevant owner authorization. PII unmasking separately requires `crm.customers.pii_read`.
@@ -31,16 +39,16 @@ Source seams: `frontend/apps/backoffice/src/main.tsx` (page registry, permission
 - **States:** Loading/error per resource; missing/out-of-scope customer indistinguishable; sections with no records show section-specific empty state. A section failure must not imply the profile failed.
 - **API:** `POST /api/v1/admin/crm/customer-lookup`, `GET /api/v1/admin/crm/customers/{id}`, `GET /api/v1/admin/crm/customers/{id}/sections/{section}`. Document access uses separately approved owner route/contract.
 
-### Tickets (`/crm/tickets` and `/crm/tickets/:id`)
-- **Persona/permission:** Support Agent/Supervisor; list/detail `crm.tickets.read`; creation `crm.tickets.create`; public reply `crm.tickets.reply`; classification/priority `crm.tickets.manage`; resolution `crm.tickets.resolve`; internal notes/read separately `crm.tickets.internal_write` / `crm.tickets.internal_read`; attachment operations `crm.attachments.read` / `.upload`; history `crm.history.read`. Ticket and related customer scope are always checked server-side.
+### Tickets (`/crm/tickets`, `/crm/tickets/mine`, `/crm/tickets/unassigned`, `/crm/tickets/new`, `/crm/tickets/:id`)
+- **Persona/permission:** Each route is independently granted: inbox, mine, unassigned, intake and detail each require their own route permission in addition to `crm.tickets.read`. Action grants are separate: create `crm.tickets.create`; public reply `crm.tickets.reply`; internal notes/read `crm.tickets.internal_write` / `crm.tickets.internal_read`; claim/assign/unassign `crm.tickets.assign_self` / `.assign`; supervise overrides require `crm.tickets.supervise` with reason; classification and priority require their respective grants; transitions use applicable manage/resolve/close/supervise grants; history requires `crm.tickets.history`. Ticket and related customer scope are checked server-side.
 - **Data/modules:** Ticket state, category, priority, assignee, public conversation, separately authorized internal notes, attachments and safe related-entity labels. CRM owns ticket data; linked owner resources are shown only through validated support projections.
 - **Filters/search:** State, assigned-to-me/unassigned, category, priority, date and authorized customer/reference. Search only permitted ticket/customer/reference fields; no unrestricted message full-text. Detail timeline orders by timestamp and stable ID.
-- **Actions:** Create, public reply, separately gated internal note, upload/download authorized attachment, transition, set allowed priority/classification, claim/assign/unassign, link/unlink approved related entity. Confirm consequential operations; collect required reason. Never show internal notes or metadata in customer-visible conversation.
+- **Actions:** Ticket-only intake performs an approved, verified exact-customer lookup through `POST /api/v1/admin/crm/tickets/customer-lookup`; it does not depend on or grant customer lookup/read permission. Assignee options are limited to eligible operators in ticket custody and do not grant owner access. Create, public reply, separately gated internal note, transition, classification, claim/assign/unassign and history are independently authorized. Do not imply attachment or related-entity support unless separately implemented.
 - **States:** List loading/empty/error; detail resource loading/error and scope-safe missing; distinct empty conversation/notes/attachments. Mutation pending disables duplicate submit; 409 prompts refresh and preserves unsent text; 202 upload remains pending scan, not attached/available.
-- **API:** Admin and customer-safe ticket families in `api-design.md`: `GET/POST /tickets`, `GET /tickets/{id}`, `POST /tickets/{id}/transitions`, `PATCH /tickets/{id}`, messages, internal-notes, history, assignment, assignee-options, related-entities and attachment routes. Admin paths are under `/api/v1/admin/crm`; customer routes are not used by backoffice.
+- **API:** Admin ticket routes are under `/api/v1/admin/crm`; UI routes listed above map to ticket reads and actions. Intake lookup is `POST /api/v1/admin/crm/tickets/customer-lookup`. Customer-safe routes are not used by backoffice. See the owner-maintained API documentation for exact contracts.
 
 ### My Tickets (`/crm/tickets/mine`)
-- **Persona/permission:** Support Agent; `crm.tickets.read`. Results are still scoped to the current authenticated operator and eligible support pool.
+- **Persona/permission:** Support Agent; independent mine route grant plus `crm.tickets.read`. Results are scoped to current authenticated operator and eligible ticket custody.
 - **Data/modules:** Ticket list projection owned by CRM, with safe customer/reference labels.
 - **Filters/search:** Permitted state, category, priority, date and bounded customer/reference search; assigned-to-me is fixed by server scope. No arbitrary assignee filter.
 - **Actions:** Open an assigned ticket and continue permitted work. Claiming is available from the Unassigned view, not from already assigned rows.
@@ -48,7 +56,7 @@ Source seams: `frontend/apps/backoffice/src/main.tsx` (page registry, permission
 - **API:** Admin `GET /api/v1/admin/crm/tickets` with server-derived assigned-to-me scope and ticket detail/actions as above.
 
 ### Unassigned (`/crm/tickets/unassigned`)
-- **Persona/permission:** Eligible Support Agent/Supervisor; `crm.tickets.read`; claim requires `crm.tickets.assign_self`; supervisor override requires `crm.tickets.supervise` with reason.
+- **Persona/permission:** Eligible Support Agent/Supervisor; independent unassigned route grant plus `crm.tickets.read`; claim requires `crm.tickets.assign_self`; supervisor override requires `crm.tickets.supervise` with reason.
 - **Data/modules:** Unassigned ticket queue in the explicitly provisioned R1 support pool; preview summaries are masked. Detail access is separately authorized.
 - **Filters/search:** Category, priority, date and permitted bounded customer/reference search. No global or cross-pool query.
 - **Actions:** Open authorized detail; self-claim eligible ticket; supervised assignment only with explicit permission/reason.
@@ -63,9 +71,9 @@ Source seams: `frontend/apps/backoffice/src/main.tsx` (page registry, permission
 - **States:** Loading/error, empty configuration state, mutation pending/success/error; 409 explains concurrent change and offers reload, not automatic overwrite.
 - **API:** Admin `GET /api/v1/admin/crm/category-config`, `POST .../category-config`, `PATCH .../category-config/{id}`; intake options `GET /api/v1/admin/crm/categories`.
 
-## R2 / R3 pages (not R1 routes)
+## Future pages (not live routes)
 
-Each page below is a later release proposal; do not register or link it before its API, permission codes and behavior are implemented.
+Each page below is a future release proposal; do not register or link it before its API, permission codes and behavior are implemented.
 
 | Page and persona/permission | Data/module; filters/search | Actions | States | API |
 |---|---|---|---|---|

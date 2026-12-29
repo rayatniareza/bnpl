@@ -5,8 +5,43 @@ using RY.Customers.Contracts;
 
 namespace RY.Crm.Application;
 
-internal sealed class TicketQueries(ITicketStore store, ICustomerAccessScope scope, ICustomerSupportLookup customers, IAuditWriter audit)
+internal sealed class TicketQueries(ITicketStore store, ICustomerAccessScope scope, ICustomerSupportLookup customers,
+    IAuditWriter audit, IEligibleTicketOperator eligibility)
 {
+    internal async Task<TicketDashboard> DashboardAsync(TicketActor actor, CancellationToken ct)
+    {
+        actor.Require(TicketPermissions.Read);
+        var visibility = TicketVisibility.For(actor, scope);
+        var counts = Enum.GetNames<TicketStatus>().ToDictionary(status => status, _ => 0, StringComparer.Ordinal);
+        if (visibility.Customers.Length == 0) return new(counts, 0, 0, []);
+
+        var rows = await store.StatusCountsAsync(visibility, ct);
+        foreach (var row in rows) counts[row.Status.ToString()] = row.Count;
+        var (filter, page) = TicketQueryInput.Normalize(new(PageSize: 10));
+        var recent = page.Project(await store.ListAsync(visibility, filter, page, ct), Project).Items;
+        return new(counts, rows.Sum(row => row.Mine), rows.Sum(row => row.Unassigned), recent);
+    }
+
+    internal async Task<VerifiedCustomerSupportItem> CustomerLookupAsync(TicketActor actor, TicketCustomerLookupRequest input, CancellationToken ct)
+    {
+        actor.Require(TicketPermissions.Read);
+        actor.Require(TicketPermissions.Create);
+        if (input.CustomerId?.Length != 36 || !Guid.TryParseExact(input.CustomerId, "D", out var id) || id == Guid.Empty)
+            throw TicketError.Invalid();
+        var customer = scope.ForOperator(actor.Id).Contains(id) ? await customers.FindVerifiedAsync(id, ct) : null;
+        if (customer?.Id != id) throw new TicketError("crm.customer_not_found", 404);
+        await audit.WriteAsync("Crm", "TicketCustomerLookup", "Customer", id, "Succeeded", null, actor.Id, ct);
+        return customer;
+    }
+
+    internal async Task<TicketAssigneeOption[]> AssigneeOptionsAsync(TicketActor actor, Guid id, CancellationToken ct)
+    {
+        actor.Require(TicketPermissions.Read);
+        actor.Require(TicketPermissions.Assign);
+        var ticket = await FindAsync(TicketVisibility.For(actor, scope), id, ct);
+        return (await eligibility.OptionsAsync(ticket.CustomerId, ct)).Select(id => new TicketAssigneeOption(id, id.ToString("D"))).ToArray();
+    }
+
     internal async Task<TicketPage<TicketItem>> ListAsync(TicketActor actor, TicketSearch input, CancellationToken ct)
     {
         actor.Require(TicketPermissions.Read);
@@ -45,6 +80,7 @@ internal sealed class TicketQueries(ITicketStore store, ICustomerAccessScope sco
             null => (TicketHistoryKind?)null,
             "status" => TicketHistoryKind.Status,
             "assignment" => TicketHistoryKind.Assignment,
+            "classification" => TicketHistoryKind.Classification,
             _ => throw TicketError.Invalid()
         };
         var paging = TicketPaging.From(page, pageSize);
@@ -52,9 +88,12 @@ internal sealed class TicketQueries(ITicketStore store, ICustomerAccessScope sco
         await FindAsync(visibility, id, ct);
         var rows = await store.HistoryAsync(visibility, id, selected, paging, ct);
         await audit.WriteAsync("Crm", "TicketHistoryRead", "Ticket", id, "Succeeded", null, actor.Id, ct);
-        return paging.Project(rows, row => new TicketHistoryItem(row.Kind == TicketHistoryKind.Assignment ? "assignment" : "status",
-            row.ActorId, row.CreatedAt, row.Version, row.FromStatus?.ToString(), row.ToStatus?.ToString(),
-            row.FromAssigneeId, row.ToAssigneeId, row.Reason));
+        return paging.Project(rows, row => row.Kind == TicketHistoryKind.Classification
+            ? new TicketHistoryItem("classification", row.ActorId, row.CreatedAt, row.Version, null, null, null, null, null,
+                row.FromCategoryCode, row.ToCategoryCode, row.FromPriority?.ToString(), row.ToPriority?.ToString())
+            : new TicketHistoryItem(row.Kind == TicketHistoryKind.Assignment ? "assignment" : "status",
+                row.ActorId, row.CreatedAt, row.Version, row.FromStatus?.ToString(), row.ToStatus?.ToString(),
+                row.FromAssigneeId, row.ToAssigneeId, row.Reason));
     }
 
     internal async Task<TicketCategoryItem[]> CategoriesAsync(TicketActor actor, bool includeInactive, CancellationToken ct)

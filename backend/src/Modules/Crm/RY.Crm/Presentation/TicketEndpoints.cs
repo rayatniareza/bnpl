@@ -12,6 +12,12 @@ internal static class TicketEndpoints
     {
         var admin = endpoints.MapGroup("/api/v1/admin/crm").WithTags("CRM Tickets").RequireAuthorization("Admin");
         var tickets = admin.MapGroup("/tickets").RequireAuthorization("crm.tickets.read");
+        admin.MapGet("/dashboard", (TicketQueries queries, ClaimsPrincipal user, CancellationToken ct) =>
+            Read(() => queries.DashboardAsync(Actor(user), ct))).RequireAuthorization("crm.tickets.read");
+        tickets.MapPost("/customer-lookup", (TicketQueries queries, ClaimsPrincipal user, TicketCustomerLookupRequest request, CancellationToken ct) =>
+            Read(() => queries.CustomerLookupAsync(Actor(user), request, ct))).RequireAuthorization("crm.tickets.create");
+        tickets.MapGet("/{id:guid}/assignee-options", (Guid id, TicketQueries queries, ClaimsPrincipal user, CancellationToken ct) =>
+            Read(() => queries.AssigneeOptionsAsync(Actor(user), id, ct))).RequireAuthorization("crm.tickets.assign");
         tickets.MapGet("", (TicketQueries queries, ClaimsPrincipal user, [AsParameters] TicketSearch query, CancellationToken ct) =>
             Read(() => queries.ListAsync(Actor(user), query, ct)));
         tickets.MapPost("", (TicketCommands commands, HttpContext http, CreateTicketRequest request, CancellationToken ct) =>

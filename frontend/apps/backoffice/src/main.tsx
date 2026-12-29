@@ -24,6 +24,9 @@ import { Auth } from './Auth'
 import { useStaff } from './common'
 import { CustomerDetail, Customers, Metrics } from './Customers'
 import { Customer360Lookup, Customer360Profile, customer360Path } from './Customer360'
+import { CreateTicket, SupportDashboard, TicketInbox } from './support/SupportPages'
+import { TicketDetail } from './support/TicketDetail'
+import { ticketsPath } from './support/shared'
 import { Queue, Review } from './Reviews'
 import { Roles, Users as AdminUsers } from './Management'
 import { Audit } from './Audit'
@@ -153,7 +156,7 @@ const navigationGroups = ['مدیریت', 'مشتریان و اعتبار', 'م�
 function navigationGroup(item: Item) {
   if (item.group === 'مالی' || item.group === 'عملیات') return item.group
   if (item.group === 'پذیرندگان' || item.group === 'سازمان‌ها') return 'پذیرندگان و سازمان‌ها'
-  if (item.path === customer360Path) return 'مدیریت ارتباط با مشتری'
+  if (item.path === '/crm' || item.path.startsWith('/crm/')) return 'مدیریت ارتباط با مشتری'
   if (item.group === 'اعتبار' || ['/customers', '/kyc'].includes(item.path)) return 'مشتریان و اعتبار'
   if (['/settings', '/password', '/modules', '/design-system'].includes(item.path)) return 'پیکربندی'
   return 'مدیریت'
@@ -372,13 +375,20 @@ const pages = [
     element: <Audit />,
   },
 ]
+const supportPages = [
+  { path: '/crm', title: 'داشبورد پشتیبانی', icon: ClipboardCheck, permission: 'crm.tickets.read', element: <SupportDashboard /> },
+  { path: ticketsPath, title: 'همه درخواست‌ها', icon: ScrollText, permission: 'crm.tickets.read', element: <TicketInbox view="all" /> },
+  { path: `${ticketsPath}/mine`, title: 'درخواست‌های من', icon: ScrollText, permission: 'crm.tickets.read', element: <TicketInbox view="mine" /> },
+  { path: `${ticketsPath}/unassigned`, title: 'درخواست‌های بدون مسئول', icon: ScrollText, permission: 'crm.tickets.read', element: <TicketInbox view="unassigned" /> },
+  { path: `${ticketsPath}/new`, title: 'ثبت درخواست', icon: ClipboardCheck, permission: 'crm.tickets.create', requires: 'crm.tickets.read', element: <CreateTicket /> },
+]
 const crmDetails = [{
   path: `${customer360Path}/:id`,
   title: 'پرونده ۳۶۰ مشتری',
   permission: 'crm.customers.read',
   requires: 'customers.read',
   element: <Customer360Profile />,
-}]
+}, { path: `${ticketsPath}/:id`, title: 'جزئیات درخواست', permission: 'crm.tickets.read', element: <TicketDetail /> }]
 const denied = <Alert tone="danger">اجازه دسترسی به این بخش را ندارید.</Alert>
 const diagnostics = import.meta.env.DEV
   ? (() => {
@@ -443,10 +453,11 @@ function ScopedIndex({
 }
 function Backoffice({ actions }: { actions: ReactNode }) {
   const { can, username } = useStaff()
+  const workspacePages = [...pages, ...supportPages]
   const { pathname } = useLocation()
   const canAccess = (page: { permission: string; requires?: string }) =>
     can(page.permission) && (!page.requires || can(page.requires))
-  const allowed = pages.filter(canAccess)
+  const allowed = workspacePages.filter(canAccess)
   const links = [...allowed, ...tools.filter((p) => can(p.permission))]
   const grouped = [
     { path: '/', title: 'داشبورد', icon: LayoutDashboard },
@@ -458,7 +469,7 @@ function Backoffice({ actions }: { actions: ReactNode }) {
     }),
   ].map((item) => ({ ...item, group: navigationGroup(item) }))
   const items = navigationGroups.flatMap(group => grouped.filter(item => item.group === group))
-  const detailTitle = pages.some((page) => matchPath(page.path, pathname))
+  const detailTitle = workspacePages.some((page) => matchPath(page.path, pathname))
     ? undefined
     : [...creditDetails, ...crmDetails].find((page) => matchPath(page.path, pathname))?.title
   const title =
@@ -496,7 +507,7 @@ function Backoffice({ actions }: { actions: ReactNode }) {
           />
           <Route path="/health" element={can('system.health.read') ? <Health /> : denied} />
           {can('system.modules.read') && diagnostics}
-          {[...pages, ...creditDetails, ...crmDetails].map((page) => (
+          {[...workspacePages, ...creditDetails, ...crmDetails].map((page) => (
             <Route
               key={page.path}
               path={page.path}

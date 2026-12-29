@@ -13,6 +13,8 @@ internal sealed class TicketCommands(ITicketStore store, ICustomerAccessScope sc
     internal async Task<TicketWriteReceipt> CreateAsync(TicketActor actor, Guid key, CreateTicketRequest input, CancellationToken ct)
     {
         Require(actor, TicketPermissions.Create);
+        if (input.Priority is not null) actor.Require(TicketPermissions.Priority);
+        var priority = TicketQueryInput.ParseEnum<TicketPriority>(input.Priority);
         if (input.CustomerId == Guid.Empty) throw TicketError.Invalid();
         var visibility = TicketVisibility.For(actor, scope);
         if (!visibility.Customers.Contains(input.CustomerId)) throw CustomerMissing();
@@ -20,7 +22,10 @@ internal sealed class TicketCommands(ITicketStore store, ICustomerAccessScope sc
         var subject = Domain(() => TicketText.Subject(input.Subject));
         var body = Domain(() => TicketText.Body(input.Body));
         var reason = Reason(input.Reason);
-        var digest = Fingerprint(new { input.CustomerId, Subject = subject, CategoryCode = code, Body = body, Reason = reason });
+        // Keep the original receipt fingerprint for clients that omit priority.
+        var digest = priority is null
+            ? Fingerprint(new { input.CustomerId, Subject = subject, CategoryCode = code, Body = body, Reason = reason })
+            : Fingerprint(new { input.CustomerId, Subject = subject, CategoryCode = code, Body = body, Reason = reason, Priority = priority.Value });
         const string command = "TicketCreate";
         await BeginAsync(actor, key, ct);
         var receipt = await store.ReceiptAsync(actor.Id, key, ct);
@@ -37,7 +42,8 @@ internal sealed class TicketCommands(ITicketStore store, ICustomerAccessScope sc
         if (!customer.HasApprovedVerification) throw new TicketError("crm.customer_not_verified", 409);
         var category = await ActiveCategoryAsync(code, ct);
         var now = clock.GetUtcNow();
-        var ticket = Domain(() => Ticket.Create(input.CustomerId, category, subject, body, actor.Id, now, reason));
+        var ticket = Domain(() => Ticket.Create(input.CustomerId, category, subject, body, actor.Id, now, reason,
+            priority ?? TicketPriority.Normal));
         store.Add(ticket);
         await SaveAsync(actor, key, command, digest, ticket.Id, ticket.Version, now, null, null, ct);
         return new(ticket.Id, ticket.Reference, ticket.Version);
