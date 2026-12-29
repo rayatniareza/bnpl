@@ -11,16 +11,16 @@ internal static class BrowserSecurity
         new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted, Timeout = TimeSpan.FromSeconds(60) },
         TransactionScopeAsyncFlowOption.Enabled);
 
-    public static async Task ExecuteAsync(HttpContext http, RequestDelegate next)
+    public static async Task ExecuteAsync(HttpContext http, RequestDelegate next, FoundationSettings settings)
     {
         var path = http.Request.Path;
-        var (scheme, defaultOrigin) = path switch
+        var scheme = path switch
         {
-            var p when p.StartsWithSegments("/api/v1/integration") => ("MerchantClient", ""),
-            var p when p.StartsWithSegments("/api/v1/admin") || p.StartsWithSegments("/api/v1/auth/admin") => ("Admin", "http://localhost:5176"),
-            var p when p.StartsWithSegments("/api/v1/merchant") || p.StartsWithSegments("/api/v1/auth/merchant") => ("Merchant", "http://localhost:5174"),
-            var p when p.StartsWithSegments("/api/v1/customers") || p.StartsWithSegments("/api/v1/auth/customer") => ("Customer", "http://localhost:5173"),
-            _ => (null, null)
+            var p when p.StartsWithSegments("/api/v1/integration") => "MerchantClient",
+            var p when p.StartsWithSegments("/api/v1/admin") || p.StartsWithSegments("/api/v1/auth/admin") => "Admin",
+            var p when p.StartsWithSegments("/api/v1/merchant") || p.StartsWithSegments("/api/v1/auth/merchant") => "Merchant",
+            var p when p.StartsWithSegments("/api/v1/customers") || p.StartsWithSegments("/api/v1/auth/customer") => "Customer",
+            _ => null
         };
         if (scheme is null)
         {
@@ -34,14 +34,13 @@ internal static class BrowserSecurity
             await ApiErrors.Problem(404).ExecuteAsync(http);
             return;
         }
-        var config = http.RequestServices.GetRequiredService<IConfiguration>();
-        var allowed = config[$"Browser:{scheme}Origin"] ?? defaultOrigin;
+        var origin = http.Request.Headers.Origin.ToString();
         var gateway = scheme == "Customer" &&
             (path.StartsWithSegments("/api/v1/customers/me/checkout") || path.StartsWithSegments("/api/v1/auth/customer/otp") ||
              path == "/api/v1/auth/customer/csrf" || path == "/api/v1/auth/customer/status") &&
-            http.Request.Headers.Origin.ToString() == (config["Browser:GatewayOrigin"] ?? "http://localhost:5175");
+            origin == settings.BrowserOrigins["Gateway"];
         var integration = scheme == "MerchantClient";
-        if (integration ? http.Request.Headers.ContainsKey("Origin") : !gateway && !string.Equals(http.Request.Headers.Origin.ToString(), allowed, StringComparison.Ordinal))
+        if (integration ? http.Request.Headers.ContainsKey("Origin") : !gateway && origin != settings.BrowserOrigins[scheme])
         {
             await ApiErrors.Problem(403, "ORIGIN_DENIED").ExecuteAsync(http);
             return;

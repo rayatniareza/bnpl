@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { secureUuid } from '@ry/api-client'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useMutation } from '@tanstack/react-query'
 import { Button, Card, EmptyState, Input, PageHeader } from '@ry/ui'
@@ -343,13 +344,13 @@ export function SettlementBatchDetail() {
 export function SettlementOperations() {
   const { permissions, id } = useStaff()
   const [revision, revise] = useState(0)
-  const [key, setKey] = useState(() => crypto.randomUUID())
+  const [key, setKey] = useState(secureUuid)
   const update = () => revise((n) => n + 1)
   const prepare = useMutation({
     mutationFn: (body: { merchantId: string; simulation: string }) =>
       api.post(batchesPath, body, key),
     onSuccess: () => {
-      setKey(crypto.randomUUID())
+      setKey(secureUuid())
       update()
     },
     retry: false,
@@ -679,13 +680,13 @@ type Source = {
 export function TreasuryOperations() {
   const { permissions, id } = useStaff()
   const [revision, revise] = useState(0)
-  const [key, setKey] = useState(() => crypto.randomUUID())
+  const [key, setKey] = useState(secureUuid)
   const transfers = `${admin}/treasury/transfers`
   const request = useMutation({
     mutationFn: (input: { sourceId: string; amountRial: string; repayment: boolean }) =>
       api.post(transfers, input, key),
     onSuccess: () => {
-      setKey(crypto.randomUUID())
+      setKey(secureUuid())
       revise((n) => n + 1)
     },
     retry: false,

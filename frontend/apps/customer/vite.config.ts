@@ -1,2 +1,2 @@
 import { config } from '../../vite.ts'
-export default config(5173)
+export default config('customer', 5173)

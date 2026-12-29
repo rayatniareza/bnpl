@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { secureUuid } from './secureUuid'
+export { secureUuid } from './secureUuid'
 const health = z.object({ status: z.string() })
 const system = health.extend({
   product: z.string(),
@@ -35,26 +37,59 @@ type Options = {
   csrf?: string
   idempotencyKey?: string
 }
-export function createClient(
-  baseUrl = 'http://localhost:8080',
-  credentials: RequestCredentials = 'omit',
-) {
-  const origin = new URL(baseUrl)
+type ApiTarget = string | { sameOriginBase: string }
+export function appApiTarget(env: {
+  RY_HTTP_DEMO?: string
+  BASE_URL: string
+  VITE_API_URL?: string
+}): ApiTarget | undefined {
+  return env.RY_HTTP_DEMO === '1' ? { sameOriginBase: env.BASE_URL } : env.VITE_API_URL
+}
+
+const demoApiPath = /^\/(?:api\/v1|health)\//
+function transport(target: ApiTarget) {
+  const demo = typeof target !== 'string'
+  const origin = new URL(demo ? location.origin : target)
+  const prefix = demo ? target.sameOriginBase.slice(0, -1) : ''
   if (!['http:', 'https:'].includes(origin.protocol) || origin.href !== origin.origin + '/')
     throw new Error('VITE_API_URL must be an HTTP(S) origin')
+  if (demo && !/^\/[a-z]+\/$/.test(target.sameOriginBase))
+    throw new Error('Invalid demo API base')
+  return {
+    endpoint(path: string, allowed?: (pathname: string) => boolean) {
+      const url = new URL(path, origin)
+      if (
+        url.origin !== origin.origin ||
+        (demo && (!demoApiPath.test(path) || !demoApiPath.test(url.pathname) || /%2f|%5c/i.test(url.pathname))) ||
+        (allowed && !allowed(url.pathname))
+      )
+        throw new Error(allowed ? 'Invalid session API path' : 'Invalid API path')
+      url.pathname = prefix + url.pathname
+      return url
+    },
+    headers() {
+      const headers: Record<string, string> = { 'X-Correlation-ID': secureUuid() }
+      if (demo) headers['X-RY-Demo-Browser'] = '1'
+      return headers
+    },
+  }
+}
+
+export function createClient(
+  target: ApiTarget = 'http://localhost:8080',
+  credentials: RequestCredentials = 'omit',
+) {
+  const http = transport(target)
   async function request<T>(
     path: string,
     schema: z.ZodType<T>,
     { signal, timeout = 8000, method = 'GET', body, csrf, idempotencyKey }: Options = {},
   ) {
-    const url = new URL(path, origin)
-    if (url.origin !== origin.origin) throw new Error('Invalid API path')
+    const url = http.endpoint(path)
     const deadline = AbortSignal.timeout(timeout)
     const combined = signal ? AbortSignal.any([signal, deadline]) : deadline
-    const headers = new Headers({
-      Accept: 'application/json, application/problem+json',
-      'X-Correlation-ID': crypto.randomUUID(),
-    })
+    const headers = new Headers(http.headers())
+    headers.set('Accept', 'application/json, application/problem+json')
     if (body !== undefined) headers.set('Content-Type', 'application/json')
     if (csrf) headers.set('X-CSRF-TOKEN', csrf)
     if (idempotencyKey) headers.set('Idempotency-Key', idempotencyKey)
@@ -102,10 +137,10 @@ export function createClient(
 
 export function createSessionClient(
   context: 'customer' | 'admin' | 'merchant',
-  baseUrl = 'http://localhost:8080',
+  target: ApiTarget = 'http://localhost:8080',
 ) {
-  const client = createClient(baseUrl, 'include')
-  const origin = new URL(baseUrl).origin
+  const client = createClient(target, 'include')
+  const http = transport(target)
   const auth = `/api/v1/auth/${context}`
   const root = {
     admin: '/api/v1/admin/',
@@ -113,13 +148,7 @@ export function createSessionClient(
     merchant: '/api/v1/merchant/',
   }[context]
   function endpoint(path: string) {
-    const url = new URL(path, origin)
-    if (
-      url.origin !== origin ||
-      (!url.pathname.startsWith(root) && !url.pathname.startsWith(`${auth}/`))
-    )
-      throw new Error('Invalid session API path')
-    return url
+    return http.endpoint(path, pathname => pathname.startsWith(root) || pathname.startsWith(`${auth}/`))
   }
   async function token(signal?: AbortSignal) {
     const result = await client.request(`${auth}/csrf`, z.object({ token: z.string().min(1) }), { signal })
@@ -168,7 +197,7 @@ export function createSessionClient(
         credentials: 'include',
         cache: 'no-store',
         redirect: 'error',
-        headers: { 'X-Correlation-ID': crypto.randomUUID() },
+        headers: http.headers(),
         signal: AbortSignal.any([AbortSignal.timeout(30000), ...(signal ? [signal] : [])]),
       })
       if (!response.ok) {
@@ -188,6 +217,7 @@ export function createSessionClient(
         if (signal?.aborted) throw new ApiError('cancelled')
         const csrf = await token(signal)
         if (signal?.aborted) throw new ApiError('cancelled')
+        const headers = http.headers()
         const xhr = new XMLHttpRequest()
         const abort = () => xhr.abort()
         return await new Promise<T>((resolve, reject) => {
@@ -196,7 +226,7 @@ export function createSessionClient(
           xhr.withCredentials = true
           xhr.responseType = 'json'
           xhr.setRequestHeader('X-CSRF-TOKEN', csrf)
-          xhr.setRequestHeader('X-Correlation-ID', crypto.randomUUID())
+          for (const [name, value] of Object.entries(headers)) xhr.setRequestHeader(name, value)
           xhr.upload.onprogress = (e) => {
             if (!signal?.aborted && e.lengthComputable && e.total > 0) {
               progress?.(Math.min(100, Math.floor((100 * e.loaded) / e.total)))

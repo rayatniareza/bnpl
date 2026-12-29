@@ -1,12 +1,33 @@
 import { expect, test as base, type Locator, type Page } from '@playwright/test'
 import { spawnSync } from 'node:child_process'
 import { randomBytes, randomInt } from 'node:crypto'
+import { isIP } from 'node:net'
+import { isAbsolute } from 'node:path'
 
 export const apps = { customer: 5173, merchant: 5174, gateway: 5175, backoffice: 5176 }
 export type App = keyof typeof apps
+const httpOrigin = process.env.RY_E2E_HTTP_ORIGIN
+if (httpOrigin) {
+  const parsed = new URL(httpOrigin)
+  const octets = parsed.hostname.split('.').map(Number)
+  if (parsed.protocol !== 'http:' || isIP(parsed.hostname) !== 4 || octets[0] === 127 || octets[0] === 0 || !/^http:\/\/\d+\.\d+\.\d+\.\d+:\d+\/?$/.test(httpOrigin) || parsed.pathname !== '/' || parsed.search || parsed.hash)
+    throw new Error('RY_E2E_HTTP_ORIGIN must be an HTTP non-loopback IPv4 origin with an explicit port')
+  if (!/^ry-demo-http-verify(?:-[a-z0-9]+)*$/.test(process.env.RY_E2E_COMPOSE_PROJECT ?? '') || !process.env.RY_E2E_COMPOSE_ENV_FILE || !process.env.RY_E2E_COMPOSE_FILE || !isAbsolute(process.env.RY_E2E_COMPOSE_ENV_FILE) || !isAbsolute(process.env.RY_E2E_COMPOSE_FILE))
+    throw new Error('HTTP E2E requires an isolated compose project and absolute compose/env file paths')
+}
+export const httpDemo = Boolean(httpOrigin)
+const composeArgs = () => ['compose', '-p', process.env.RY_E2E_COMPOSE_PROJECT!, '--env-file', process.env.RY_E2E_COMPOSE_ENV_FILE!, '-f', process.env.RY_E2E_COMPOSE_FILE!]
+export function restartHttpDemo() {
+  if (!httpDemo) throw new Error('Restart is limited to the isolated HTTP demo')
+  for (const args of [['restart', 'db', 'api', 'web'], ['up', '-d', '--wait', '--no-build', '--pull', 'never']]) {
+    const result = spawnSync('docker', [...composeArgs(), ...args], { timeout: 90000, stdio: 'ignore' })
+    if (result.status !== 0) throw new Error(`HTTP demo ${args[0]} failed (${result.status ?? result.signal ?? 'unavailable'})`)
+  }
+}
 export const url = (app: App) =>
-  `http://localhost:${process.env[app.toUpperCase() + '_PORT'] || apps[app]}`
+  httpOrigin ? `${new URL(httpOrigin).origin}/${app}` : `http://localhost:${process.env[app.toUpperCase() + '_PORT'] || apps[app]}`
 export const api = process.env.VITE_API_URL || 'http://localhost:8080'
+export const appPath = (app: App, path: string) => httpDemo ? `/${app}${path}` : path
 
 export const test = base.extend({
   context: async ({ context }, run) => {
@@ -33,7 +54,7 @@ export async function capture(page: Page, name: string, sizes = widths, phase = 
     await page.setViewportSize(viewport(width))
     await page.evaluate(() => document.fonts.ready.then(() => true))
     await expect.poll(() => html.evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(width)
-    await page.screenshot({
+    if (!httpDemo) await page.screenshot({
       path: `artifacts/screenshots/${name in apps ? '' : `RY-BNPL-${phase}/`}${name}-${width}.png`,
       fullPage: true,
       animations: 'disabled',
@@ -49,7 +70,11 @@ export async function capture(page: Page, name: string, sizes = widths, phase = 
 
 function cli(script: string, argument: string, input?: string) {
   const shell = process.platform === 'win32' ? process.env.RY_BASH ?? 'C:/Program Files/Git/bin/bash.exe' : 'bash'
-  const result = spawnSync(shell, [`./scripts/${script}.sh`, argument], {
+  const command = httpDemo ? 'docker' : shell
+  const args = httpDemo
+    ? [...composeArgs(), 'exec', '-T', '-e', 'Logging__LogLevel__Default=Critical', 'api', 'dotnet', 'RY.Api.dll', `--${script}`, argument]
+    : [`./scripts/${script}.sh`, argument]
+  const result = spawnSync(command, args, {
     input,
     encoding: 'utf8',
     timeout: 90000,

@@ -41,6 +41,28 @@ describe('first-party session transport', () => {
     expect(fetch.mock.calls[1]?.[1].headers.get('X-CSRF-TOKEN')).toBe('merchant-token')
   })
 
+  it('prefixes session commands, antiforgery and downloads while preserving scope checks', async () => {
+    vi.stubGlobal('location', { origin: 'http://192.0.2.10:8090' })
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(Response.json({ token: 'csrf' }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(new Response('document'))
+    vi.stubGlobal('fetch', fetch)
+    const api = createSessionClient('customer', { sameOriginBase: '/gateway/' })
+    await expect(api.get('/api/v1/admin/users')).rejects.toThrow('Invalid session API path')
+    await api.post('/api/v1/auth/customer/logout')
+    await expect(api.blob('/api/v1/customers/me/documents/file')).resolves.toBeInstanceOf(Blob)
+    expect(fetch.mock.calls.map(([url]) => url.pathname)).toEqual([
+      '/gateway/api/v1/auth/customer/csrf',
+      '/gateway/api/v1/auth/customer/logout',
+      '/gateway/api/v1/customers/me/documents/file',
+    ])
+    for (const [, options] of fetch.mock.calls) {
+      expect(options.credentials).toBe('include')
+      expect(new Headers(options.headers).get('X-RY-Demo-Browser')).toBe('1')
+    }
+  })
+
   it('refreshes antiforgery on each write, sends credentials and never retries a 429', async () => {
     const fetch = vi
       .fn()

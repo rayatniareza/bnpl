@@ -77,6 +77,21 @@ it('does not open a stale upload if cancelled while fetching antiforgery', async
   expect(UploadRequest.requests).toHaveLength(0)
 })
 
+it('prefixes demo uploads and sends the browser marker', async () => {
+  const { fetch } = setup()
+  vi.stubGlobal('location', { origin: 'http://192.0.2.10:8090' })
+  const api = createSessionClient('customer', { sameOriginBase: '/customer/' })
+  const upload = api.upload(path, new FormData())
+  const failure = expect(upload).rejects.toMatchObject({ kind: 'network' })
+  await vi.waitFor(() => expect(UploadRequest.requests).toHaveLength(1))
+  const request = UploadRequest.requests[0]!
+  expect(fetch.mock.calls[0]?.[0].pathname).toBe('/customer/api/v1/auth/customer/csrf')
+  expect(request.open).toHaveBeenCalledWith('POST', new URL(`/customer${path}`, 'http://192.0.2.10:8090'))
+  expect(request.setRequestHeader).toHaveBeenCalledWith('X-RY-Demo-Browser', '1')
+  request.onerror?.()
+  await failure
+})
+
 it('aborts in-flight XHR and suppresses progress after cancellation', async () => {
   const { api } = setup()
   const controller = new AbortController()

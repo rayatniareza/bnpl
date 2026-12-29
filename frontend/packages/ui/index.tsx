@@ -350,7 +350,7 @@ export function PageHeader({ title, children }: { title: string; children?: Reac
 export function Breadcrumb({ children }: Children) {
   return (
     <nav className="crumb" aria-label="مسیر صفحه">
-      <a href="/">خانه</a>
+      <a href={import.meta.env.RY_HTTP_DEMO === '1' ? import.meta.env.BASE_URL : '/'}>خانه</a>
       <ChevronLeft size={16} />
       <span aria-current="page">{children}</span>
     </nav>

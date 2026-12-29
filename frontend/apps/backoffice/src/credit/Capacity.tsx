@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { secureUuid } from '@ry/api-client'
 import { Link, useParams } from 'react-router'
 import { Alert, Button, Card, Input, PageHeader, Select, Spinner } from '@ry/ui'
 import { useMutation } from '@tanstack/react-query'
@@ -140,7 +141,7 @@ function Movements({ facilityId }: { facilityId: string }) {
     />
   )
 }
-const key = () => crypto.randomUUID()
+const key = secureUuid
 function CapacityActions({ item }: { item: Facility }) {
   const { can } = useStaff()
   const change = (form: FormData, action: string) =>

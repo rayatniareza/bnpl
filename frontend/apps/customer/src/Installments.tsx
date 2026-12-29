@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { secureUuid } from '@ry/api-client'
 import { Link, useSearchParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { formatToman, jalali, latinDigits } from '@ry/localization'
@@ -16,7 +17,7 @@ const labels: Record<string, string> = { Paid: 'پرداخت‌شده', Cancelle
 function Contract({ loan }: { loan: Loan }) {
   const cache = useQueryClient()
   const [amount, setAmount] = useState('')
-  const [key, setKey] = useState(() => crypto.randomUUID())
+  const [key, setKey] = useState(secureUuid)
   const [review, setReview] = useState<Payment | null>(null)
   const [count, setCount] = useState('2')
   const receiptsPath = `${path}/${loan.id}/repayments`
@@ -27,7 +28,7 @@ function Contract({ loan }: { loan: Loan }) {
     onSuccess: async () => {
       await receipts.refetch()
       await cache.invalidateQueries({ queryKey: ['credit-loans'] })
-      setKey(crypto.randomUUID()); setAmount(''); setReview(null)
+      setKey(secureUuid()); setAmount(''); setReview(null)
     } })
   const enabled = receipts.isSuccess && !pending && !pay.isPending
   const open = loan.installments.filter(p => !p.checkout && BigInt(p.remainingRial) > 0n)

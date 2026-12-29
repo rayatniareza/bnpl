@@ -72,7 +72,7 @@ export async function mutation<T>(
 export async function adminPost<T>(page: Page, path: string, data?: unknown): Promise<T> {
   const { token } = await (await get(page, '/auth/admin/csrf')).json()
   const response = await page.request.post(endpoint(path), {
-    headers: { Origin: url('backoffice'), 'X-CSRF-TOKEN': token },
+    headers: { Origin: new URL(url('backoffice')).origin, 'X-CSRF-TOKEN': token },
     data,
   })
   expect(response.ok(), `POST ${path}: ${response.status()}`).toBe(true)

@@ -107,10 +107,18 @@ app.Use(async (context, next) =>
         await ApiErrors.Problem(400, "HTTPS_REQUIRED").ExecuteAsync(context);
         return;
     }
+    // Leave internal health probes alone. Validate the public API authority before CORS,
+    // including preflights. The edge owns app-prefix routing and cross-app destination rules.
+    if (settings.SyntheticHttpAuthority is { } authority && context.Request.Path.StartsWithSegments("/api") &&
+        (context.Request.Scheme != "http" || context.Request.Host.Value != authority))
+    {
+        await ApiErrors.Problem(400, "SYNTHETIC_HTTP_AUTHORITY_REQUIRED").ExecuteAsync(context);
+        return;
+    }
     await next();
 });
 app.UseCors();
-app.Use(BrowserSecurity.ExecuteAsync);
+app.Use((HttpContext context, RequestDelegate next) => BrowserSecurity.ExecuteAsync(context, next, settings));
 app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();

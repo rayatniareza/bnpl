@@ -306,7 +306,7 @@ export async function merchantContactChange(
 ) {
   const { token } = await (await get(page, '/auth/merchant/csrf')).json()
   const response = await page.request.put(endpoint(`/merchant/me?merchantId=${merchantId}`), {
-    headers: { Origin: merchant, 'X-CSRF-TOKEN': token },
+    headers: { Origin: new URL(merchant).origin, 'X-CSRF-TOKEN': token },
     data,
   })
   expect(response.status(), 'Merchant profile contact update status').toBe(status)

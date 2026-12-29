@@ -1,8 +1,8 @@
-import { ApiError, createSessionClient } from '@ry/api-client'
+import { ApiError, appApiTarget, createSessionClient } from '@ry/api-client'
 import { createContext, useContext } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
-export const api = createSessionClient('merchant', import.meta.env.VITE_API_URL)
+export const api = createSessionClient('merchant', appApiTarget(import.meta.env))
 export const auth = '/api/v1/auth/merchant'
 export const root = '/api/v1/merchant'
 

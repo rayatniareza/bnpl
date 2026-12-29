@@ -1,11 +1,29 @@
 import { expect } from '@playwright/test'
-import { test, url, capture, developmentOtp, secret } from './browser'
+import { test, url, appPath, capture, developmentOtp, httpDemo, restartHttpDemo, secret } from './browser'
 import { readCredit } from './credit-fixture'
 import { facilities } from './credit-applications'
 import { merchantLogin, stamp } from './phase-three'
 import { endpoint, get } from './onboarding'
 
 import { prepareOperations } from './operations-fixture'
+
+test('HTTP demo serves app roots and deep links in an insecure context', async ({ page }) => {
+  test.skip(!httpDemo, 'Only applicable to the opt-in HTTP demo topology')
+  for (const [app, deep] of [
+    ['customer', '/login'], ['merchant', '/login'], ['gateway', '/checkout/test'], ['backoffice', '/login'],
+  ] as const) {
+    const root = await page.goto(`${url(app)}/`)
+    expect(root?.ok(), `${app} landing`).toBe(true)
+    await expect(page.locator('#root > *').first()).toBeVisible()
+    expect(await page.evaluate(() => window.isSecureContext)).toBe(false)
+    const response = await page.goto(`${url(app)}${deep}`)
+    expect(response?.ok(), `${app} deep link`).toBe(true)
+    const refreshed = await page.reload()
+    expect(refreshed?.ok(), `${app} deep refresh`).toBe(true)
+    await expect(page.locator('#root > *').first()).toBeVisible()
+    expect(new URL(page.url()).pathname.startsWith(`/${app}/`)).toBe(true)
+  }
+})
 
 test('006–008 synthetic purchase, settlement and repayment across four apps', async ({
   browser,
@@ -19,6 +37,13 @@ test('006–008 synthetic purchase, settlement and repayment across four apps', 
   try {
     const approver = await approverContext.newPage()
     const { sale, mobile } = await prepareOperations(buyer, office, approver, true)
+    if (httpDemo) {
+      const rejected = await office.request.post(endpoint('/admin/treasury/transfers'), {
+        headers: { Origin: new URL(url('backoffice')).origin }, data: {},
+      })
+      expect(rejected.status(), 'Authenticated mutation without CSRF token').toBe(400)
+      expect(JSON.stringify(await rejected.json())).toContain('CSRF_INVALID')
+    }
     await buyer.goto(url('customer'))
     const directory = await readCredit<{ items: { displayName: string }[] }>(buyer, '/customers/me/merchant-directory?page=1')
     expect(directory.items.length).toBeGreaterThan(0)
@@ -47,6 +72,11 @@ test('006–008 synthetic purchase, settlement and repayment across four apps', 
     await merchant.getByRole('button', { name: 'ایجاد سفارش و لینک پرداخت' }).click()
     const checkoutLink = merchant.locator('a[href*="/checkout/"]')
     await expect(checkoutLink).toBeVisible()
+    if (httpDemo) {
+      const target = new URL((await checkoutLink.getAttribute('href'))!, merchant.url())
+      expect(target.origin).toBe(new URL(url('gateway')).origin)
+      expect(target.pathname).toMatch(/^\/gateway\/checkout\//)
+    }
     const checkout = await checkoutContext.newPage()
     await checkout.goto(new URL((await checkoutLink.getAttribute('href'))!).href)
     await checkout.getByLabel('شماره موبایل').fill(mobile)
@@ -85,14 +115,14 @@ test('006–008 synthetic purchase, settlement and repayment across four apps', 
     const [loan] = await loans()
     expect(loan?.outstandingRial).toBe('90000000')
     await merchant.getByRole('link', { name: 'تراکنش‌ها', exact: true }).click()
-    const transaction = merchant.locator(`a[href="/orders/${loan!.orderId}"]`)
+    const transaction = merchant.locator(`a[href="${appPath('merchant', `/orders/${loan!.orderId}`)}"]`)
     await expect(transaction).toBeVisible()
     await transaction.click()
     await expect(merchant.getByRole('heading', { name: 'جزئیات سفارش' })).toBeVisible()
     await buyer.getByRole('navigation', { name: 'منوی اصلی' }).getByRole('link', { name: 'خانه' }).click()
     await buyer.getByRole('link', { name: 'همه اعلان‌ها', exact: true }).click()
     const purchaseNotice = buyer.getByRole('listitem').filter({ has: buyer.getByRole('heading', { name: 'خرید اعتباری تأیید شد' }) })
-    await expect(purchaseNotice.getByRole('link', { name: 'مشاهده خرید' })).toHaveAttribute('href', `/purchases/${loan!.orderId}`)
+    await expect(purchaseNotice.getByRole('link', { name: 'مشاهده خرید' })).toHaveAttribute('href', appPath('customer', `/purchases/${loan!.orderId}`))
     await purchaseNotice.getByRole('button', { name: 'علامت‌گذاری به‌عنوان خوانده شده' }).click()
     await expect(purchaseNotice.getByText('خوانده شده', { exact: true })).toBeVisible()
     await buyer.reload()
@@ -137,11 +167,11 @@ test('006–008 synthetic purchase, settlement and repayment across four apps', 
     const operationsGroup = office.getByRole('navigation', { name: 'منوی اصلی' }).getByRole('button', { name: 'عملیات', exact: true })
     if (await operationsGroup.getAttribute('aria-expanded') === 'false') await operationsGroup.click()
     await office.getByRole('link', { name: 'سفارش‌ها', exact: true }).click()
-    await office.locator(`a[href="/orders/${loan!.orderId}"]`).click()
+    await office.locator(`a[href="${appPath('backoffice', `/orders/${loan!.orderId}`)}"]`).click()
     await expect(office.getByRole('heading', { name: 'جزئیات سفارش' })).toBeVisible()
-    await expect(office.getByRole('link', { name: 'قرارداد و اقساط', exact: true })).toHaveAttribute('href', `/contracts/${loan!.id}`)
-    await expect(office.getByRole('link', { name: 'پرداخت اولیه و مدرک ارائه‌دهنده' })).toHaveAttribute('href', `/transactions/${initial!.id}`)
-    await expect(office.getByRole('link', { name: 'سند حسابداری خرید' })).toHaveAttribute('href', /^\/finance\/journals\/[\da-f-]{36}$/i)
+    await expect(office.getByRole('link', { name: 'قرارداد و اقساط', exact: true })).toHaveAttribute('href', appPath('backoffice', `/contracts/${loan!.id}`))
+    await expect(office.getByRole('link', { name: 'پرداخت اولیه و مدرک ارائه‌دهنده' })).toHaveAttribute('href', appPath('backoffice', `/transactions/${initial!.id}`))
+    await expect(office.getByRole('link', { name: 'سند حسابداری خرید' })).toHaveAttribute('href', new RegExp(`^${appPath('backoffice', '/finance/journals/')}[\\da-f-]{36}$`, 'i'))
     await capture(office, 'backoffice-linked-order', [1440], '006-008-R01')
     await office.getByRole('link', { name: 'جزئیات رزرو و برداشت اعتبار' }).click()
     await expect(office.getByRole('heading', { name: 'جزئیات رزرو اعتبار' })).toBeVisible()
@@ -192,10 +222,10 @@ test('006–008 synthetic purchase, settlement and repayment across four apps', 
     await merchant.goto(`${url('merchant')}/settlement`)
     await expect(merchant.getByText('دسته تسویه:', { exact: false })).toContainText(batch.id)
     await capture(merchant, 'merchant-settlement', [390, 1440], '006-008')
-    await merchant.locator(`a[href="/settlement/statements/${batch.id}"]`).click()
+    await merchant.locator(`a[href="${appPath('merchant', `/settlement/statements/${batch.id}`)}"]`).click()
     await expect(merchant.getByRole('heading', { name: 'صورت‌حساب تسویه', exact: true })).toBeVisible()
     await expect(merchant.getByText('تسویه‌شده', { exact: true })).toBeVisible()
-    await expect(merchant.locator(`a[href="/orders/${loan!.orderId}"]`)).toBeVisible()
+    await expect(merchant.locator(`a[href="${appPath('merchant', `/orders/${loan!.orderId}`)}"]`)).toBeVisible()
     const statement = await readCredit<{ batch: { status: string; amountRial: string }; items: { orderId: string; amountRial: string }[] }>(
       merchant, `/merchant/settlement-statements/${batch.id}?merchantId=${sale.profile.id}`,
     )
@@ -263,6 +293,16 @@ test('006–008 synthetic purchase, settlement and repayment across four apps', 
     await office.goto(`${url('backoffice')}/reconciliation`)
     await expect(office.getByRole('heading', { name: 'کنترل مانده‌ها' })).toBeVisible()
     await capture(office, 'backoffice-reconciliation', [1440], '006-008')
+    if (httpDemo) {
+      // Stop active polling during planned downtime without clearing session cookies.
+      await Promise.all([buyer, merchant, office, approver, checkout].map(page => page.goto('about:blank')))
+      restartHttpDemo()
+      await buyer.goto(`${url('customer')}/installments`)
+      await expect(schedule.getByRole('listitem')).toHaveCount(4)
+      expect((await loans()).find(item => item.id === loan!.id)).toMatchObject({ status: 'Settled', outstandingRial: '0' })
+      await office.goto(`${url('backoffice')}/reconciliation`)
+      await expect(office.getByRole('heading', { name: 'کنترل مانده‌ها' })).toBeVisible()
+    }
   } finally {
     await checkoutContext.close()
     await approverContext.close()

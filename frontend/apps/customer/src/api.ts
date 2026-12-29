@@ -1,7 +1,7 @@
-import { ApiError, createSessionClient } from '@ry/api-client'
+import { ApiError, appApiTarget, createSessionClient } from '@ry/api-client'
 import { useQuery } from '@tanstack/react-query'
 
-export const api = createSessionClient('customer', import.meta.env.VITE_API_URL)
+export const api = createSessionClient('customer', appApiTarget(import.meta.env))
 export const auth = '/api/v1/auth/customer'
 export const me = '/api/v1/customers/me'
 export type Identity = { id: string; sessionId: string; expiresAt: string }

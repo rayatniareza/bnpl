@@ -1,11 +1,15 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import { randomInt } from 'node:crypto'
-import { api, button, capture, customerLogin, field, mobileNumber, url } from './browser'
+import { api, appPath, button, capture, customerLogin, field, httpDemo, mobileNumber, url } from './browser'
 
 export const customer = url('customer')
 export const admin = url('backoffice')
 export const me = '/customers/me'
-export const endpoint = (path: string) => new URL(`/api/v1${path}`, api).href
+export const endpoint = (path: string) => {
+  if (!httpDemo) return new URL(`/api/v1${path}`, api).href
+  const app = /^\/(?:auth\/)?admin(?:\/|\?|$)/.test(path) ? 'backoffice' : /^\/(?:auth\/)?merchant(?:\/|\?|$)/.test(path) ? 'merchant' : 'customer'
+  return `${url(app)}/api/v1${path}`
+}
 
 export async function get(page: Page, path: string, status = 200) {
   const response = await page.request.get(endpoint(path), {
@@ -146,12 +150,12 @@ export async function find(page: Page, user: Customer, kycId?: string, screensho
     if (kycId)
       return (
         request.method() === 'GET' &&
-        pathname === '/api/v1/admin/kyc/applications' &&
+        pathname === appPath('backoffice', '/api/v1/admin/kyc/applications') &&
         searchParams.get('search') === String(user.customerNumber)
       )
     return (
       request.method() === 'POST' &&
-      pathname === '/api/v1/admin/customers/search' &&
+      pathname === appPath('backoffice', '/api/v1/admin/customers/search') &&
       request.postDataJSON().search === String(user.customerNumber)
     )
   })
@@ -159,7 +163,7 @@ export async function find(page: Page, user: Customer, kycId?: string, screensho
   const result = await query
   expect(result.ok()).toBe(true)
   expect((await result.json()).total).toBe(1)
-  const details = page.locator(`a[href="${path}"]`)
+  const details = page.locator(`a[href="${appPath('backoffice', path)}"]`)
   await expect(details).toBeVisible()
   if (screenshots) await capture(page, `backoffice-${list}`)
   await details.click()

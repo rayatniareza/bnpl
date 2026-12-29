@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
+import { secureUuid } from '@ry/api-client'
 import { QRCodeSVG } from 'qrcode.react'
 import { Link, useParams } from 'react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -27,7 +28,9 @@ type Order = {
   checkoutToken: string | null
 }
 const amount = (amountRial: string) => formatToman({ amountRial, currency: 'IRR' })
-const gateway = new URL(import.meta.env.VITE_GATEWAY_URL || 'http://localhost:5175').origin
+const gatewayBase = () => import.meta.env.RY_HTTP_DEMO === '1'
+  ? `${window.location.origin}/gateway`
+  : new URL(import.meta.env.VITE_GATEWAY_URL || 'http://localhost:5175').origin
 const states: Record<string, string> = {
   AwaitingCustomer: 'در انتظار مشتری',
   CheckoutStarted: 'آغاز خرید',
@@ -64,7 +67,7 @@ function Returns({ order, refresh }: { order: Order; refresh: () => void }) {
   const resource = `orders/${order.id}/refunds`
   const rows = useMerchantQuery<Refund[]>(resource)
   const options = useMerchantQuery<RefundOptions>(`orders/${order.id}/refund-options`)
-  const [key, setKey] = useState(() => crypto.randomUUID())
+  const [key, setKey] = useState(secureUuid)
   const [mode, setMode] = useState('partial')
   const [draft, setDraft] = useState<RefundDraft | null>(null)
   const [validation, setValidation] = useState('')
@@ -75,7 +78,7 @@ function Returns({ order, refresh }: { order: Order; refresh: () => void }) {
     onSuccess: async () => {
       await rows.refetch()
       await options.refetch()
-      setKey(crypto.randomUUID())
+      setKey(secureUuid())
       setDraft(null)
       setMode('partial')
       setRevision(value => value + 1)
@@ -178,8 +181,12 @@ function Returns({ order, refresh }: { order: Order; refresh: () => void }) {
 
 function Sale({ order, refresh }: { order: Order; refresh: () => void }) {
   const { merchantId } = useMerchant()
-  const [copy, setCopy] = useState('')
-  const url = order.checkoutToken ? `${gateway}/checkout/${order.checkoutToken}` : null
+  const [copy, setCopy] = useState<'copied' | 'manual' | null>(null)
+  const url = order.checkoutToken ? `${gatewayBase()}/checkout/${encodeURIComponent(order.checkoutToken)}` : null
+  const selectManualLink = useCallback((input: HTMLInputElement | null) => {
+    input?.focus()
+    input?.select()
+  }, [])
   const cancel = useMutation({
     mutationFn: () => api.post(merchantPath(merchantId, `orders/${order.id}/cancel`)),
     onSuccess: refresh,
@@ -221,10 +228,14 @@ function Sale({ order, refresh }: { order: Order; refresh: () => void }) {
             <Button
               onClick={async () => {
                 try {
+                  if (typeof navigator.clipboard?.writeText !== 'function') {
+                    setCopy('manual')
+                    return
+                  }
                   await navigator.clipboard.writeText(url)
-                  setCopy('لینک کپی شد')
+                  setCopy('copied')
                 } catch {
-                  setCopy('لینک را به‌صورت دستی کپی کنید')
+                  setCopy('manual')
                 }
               }}
             >
@@ -240,7 +251,14 @@ function Sale({ order, refresh }: { order: Order; refresh: () => void }) {
               لغو سفارش
             </Button>
           </div>
-          <small role="status">{copy}</small>
+          <small role="status">{copy === 'copied' ? 'لینک کپی شد' : copy === 'manual' ? 'لینک را به‌صورت دستی کپی کنید' : ''}</small>
+          {copy === 'manual' && <Input
+            label="لینک پرداخت"
+            value={url}
+            readOnly
+            dir="ltr"
+            ref={selectManualLink}
+          />}
           {cancel.isError && <p role="alert">{message(cancel.error)}</p>}
         </>
       )}
@@ -329,7 +347,7 @@ export function CreateOrder() {
   const branches = useMerchantQuery<Branch[]>('branches')
   const terminals = useMerchantQuery<Terminal[]>('terminals')
   const [branch, setBranch] = useState(merchant.branchId ?? '')
-  const [key, setKey] = useState(() => crypto.randomUUID())
+  const [key, setKey] = useState(secureUuid)
   const [lines, setLines] = useState<string[]>([])
   const [draft, setDraft] = useState<InvoiceDraft | null>(null)
   const [validation, setValidation] = useState('')
@@ -341,7 +359,7 @@ export function CreateOrder() {
       cache.invalidateQueries({ queryKey: [merchantPath(merchant.merchantId, 'orders')] }),
   })
   const reset = () => {
-    setKey(crypto.randomUUID())
+    setKey(secureUuid())
     setDraft(null)
     setLines([])
     setValidation('')
@@ -421,7 +439,7 @@ export function CreateOrder() {
           <Input name={`${id}-discount`} label="تخفیف کل ردیف (ریال)" dir="ltr" inputMode="numeric" defaultValue="0" required />
           <Button type="button" variant="outline" onClick={() => setLines(previous => previous.filter(line => line !== id))}>حذف ردیف {persianDigits(String(index + 1))}</Button>
         </fieldset>)}
-        <Button type="button" variant="outline" disabled={lines.length >= 200} onClick={() => setLines(previous => [...previous, crypto.randomUUID()])}>افزودن ردیف فاکتور</Button>
+        <Button type="button" variant="outline" disabled={lines.length >= 200} onClick={() => setLines(previous => [...previous, secureUuid()])}>افزودن ردیف فاکتور</Button>
         <div>
           <label htmlFor="order-branch">شعبه</label>
           <select

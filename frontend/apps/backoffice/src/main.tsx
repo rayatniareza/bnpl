@@ -573,4 +573,4 @@ function Backoffice({ actions }: { actions: ReactNode }) {
     </Portal>
   )
 }
-mount(<Auth>{(actions) => <Backoffice actions={actions} />}</Auth>, import.meta.env.VITE_API_URL)
+mount(<Auth>{(actions) => <Backoffice actions={actions} />}</Auth>)

@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { account, adminLogin, api, button, capture, field, secret } from './browser'
+import { account, adminLogin, api, button, capture, field, httpDemo, secret } from './browser'
 import { admin, confirm, customer, endpoint, get, me } from './onboarding'
 import {
   addEmployee,
@@ -47,7 +47,7 @@ export async function offerFor(page: Page, type: Segment, organizationId?: strin
 
 export async function creditOwner(page: Page) {
   // These scenarios create real persisted records and must stay on the local dev stack.
-  expect(new URL(api).hostname).toMatch(/^(localhost|127\.0\.0\.1)$/)
+  if (!httpDemo) expect(new URL(api).hostname).toMatch(/^(localhost|127\.0\.0\.1)$/)
   await adminLogin(page)
 }
 
@@ -106,7 +106,7 @@ export async function creditCommand<T>(
   const response = await page.request.fetch(endpoint(path), {
     method,
     headers: {
-      Origin: context === 'admin' ? admin : customer,
+      Origin: new URL(context === 'admin' ? admin : customer).origin,
       'X-CSRF-TOKEN': token,
       'Idempotency-Key': randomUUID(),
     },

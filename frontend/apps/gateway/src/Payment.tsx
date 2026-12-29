@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ApiError, createSessionClient } from '@ry/api-client'
+import { ApiError, appApiTarget, createSessionClient } from '@ry/api-client'
 import { formatToman, jalali, latinDigits, normalizeMobile, persianDigits } from '@ry/localization'
 import { Alert, Button, Checkbox, Input, Select, Spinner } from '@ry/ui'
 
-const client = createSessionClient('customer', import.meta.env.VITE_API_URL)
+const client = createSessionClient('customer', appApiTarget(import.meta.env))
 const auth = '/api/v1/auth/customer'
 const path = '/api/v1/customers/me/checkout'
 const money = (amountRial: string) => formatToman({ amountRial, currency: 'IRR' })

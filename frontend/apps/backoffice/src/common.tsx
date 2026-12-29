@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ApiError, createSessionClient } from '@ry/api-client'
+import { ApiError, appApiTarget, createSessionClient } from '@ry/api-client'
 import { jalali, latinDigits } from '@ry/localization'
 import {
   Alert,
@@ -15,7 +15,7 @@ import {
   Textarea,
 } from '@ry/ui'
 
-export const api = createSessionClient('admin', import.meta.env.VITE_API_URL)
+export const api = createSessionClient('admin', appApiTarget(import.meta.env))
 export const admin = '/api/v1/admin'
 export const auth = '/api/v1/auth/admin'
 export type Session = {

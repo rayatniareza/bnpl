@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { ApiError } from '@ry/api-client'
+import { ApiError, secureUuid } from '@ry/api-client'
 import { Alert, Button, Card, Input, Select, Table } from '@ry/ui'
 import { api, Confirm, date, errorText, Facts, Resource, useStaff } from '../common'
 import { Amount, amountText, labels, parseAmount, Totals, Units, type Unit } from './amount'
@@ -60,7 +60,7 @@ type DraftLine = {
 }
 function draftLine(line?: Line): DraftLine {
   return {
-    key: line?.id ?? crypto.randomUUID(),
+    key: line?.id ?? secureUuid(),
     accountId: line?.accountId ?? '',
     partyId: line?.partyId,
     description: line?.description ?? '',
@@ -74,7 +74,7 @@ function useRequestKey() {
   const last = useRef<{ body: string; key: string } | null>(null)
   return (payload: unknown) => {
     const body = JSON.stringify(payload)
-    if (last.current?.body !== body) last.current = { body, key: crypto.randomUUID() }
+    if (last.current?.body !== body) last.current = { body, key: secureUuid() }
     return last.current.key
   }
 }

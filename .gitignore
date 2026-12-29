@@ -18,4 +18,6 @@ coverage/
 *.log
 *.pfx
 *.pem
-/RY-Demo-Release/ry-demo-images.tar.gz
+RY-Demo-Release/
+*.tar.gz
+RY-Demo-Release-HTTP/

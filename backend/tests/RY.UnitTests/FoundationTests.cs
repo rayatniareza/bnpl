@@ -7,6 +7,8 @@ namespace RY.UnitTests;
 
 public class FoundationTests
 {
+    private const string SyntheticOrigin = "http://192.168.1.190:8081";
+
     [Fact]
     public void Money_is_a_signed_value_in_rials()
     {
@@ -99,5 +101,85 @@ public class FoundationTests
         var config = Configuration();
         config[key] = value;
         Assert.Throws<InvalidOperationException>(() => FoundationSettings.Load(config, false));
+    }
+
+    [Fact]
+    public void Synthetic_http_requires_an_explicit_opt_in_and_keeps_normal_origins()
+    {
+        var config = Configuration();
+        config["DevelopmentAuth:Enabled"] = "true";
+        config["Cors:Origins"] = "http://localhost:5173,https://admin.example.test";
+        config["Browser:AdminOrigin"] = "https://admin.example.test";
+        var settings = FoundationSettings.Load(config, true);
+        Assert.Null(settings.SyntheticHttpAuthority);
+        Assert.Equal("http://localhost:5173", settings.BrowserOrigins["Customer"]);
+        Assert.Equal("https://admin.example.test", settings.BrowserOrigins["Admin"]);
+
+        config["Browser:GatewayOrigin"] = SyntheticOrigin;
+        Assert.Throws<InvalidOperationException>(() => FoundationSettings.Load(config, true));
+        config["Browser:GatewayOrigin"] = null;
+        config["Cors:Origins"] = SyntheticOrigin;
+        Assert.Throws<InvalidOperationException>(() => FoundationSettings.Load(config, true));
+    }
+
+    [Theory]
+    [InlineData("http://192.168.1.190", "192.168.1.190")]
+    [InlineData(SyntheticOrigin, "192.168.1.190:8081")]
+    public void Synthetic_http_accepts_only_the_configured_origin(string origin, string authority)
+    {
+        var settings = FoundationSettings.Load(SyntheticConfiguration(origin), true);
+        Assert.Equal(authority, settings.SyntheticHttpAuthority);
+        Assert.Equal(origin, Assert.Single(settings.Origins));
+        Assert.Equal(4, settings.BrowserOrigins.Count);
+        Assert.All(settings.BrowserOrigins.Values, value => Assert.Equal(origin, value));
+    }
+
+    [Theory]
+    [InlineData("DevelopmentAuth:SyntheticHttpEnabled", "false", true)]
+    [InlineData("DevelopmentAuth:SyntheticHttpEnabled", null, true)]
+    [InlineData("DevelopmentAuth:SyntheticHttpOrigin", null, true)]
+    [InlineData("DevelopmentAuth:Enabled", "false", true)]
+    [InlineData("DevelopmentAuth:Enabled", null, true)]
+    [InlineData("DevelopmentAuth:Enabled", "true", false)]
+    [InlineData("Browser:CustomerOrigin", null, true)]
+    [InlineData("Browser:MerchantOrigin", "http://192.168.1.190", true)]
+    [InlineData("Browser:GatewayOrigin", "http://192.168.1.190:8081/", true)]
+    [InlineData("Browser:AdminOrigin", "https://192.168.1.190:8081", true)]
+    [InlineData("Cors:Origins", "", true)]
+    [InlineData("Cors:Origins", SyntheticOrigin + ",https://example.test", true)]
+    public void Synthetic_http_rejects_incomplete_or_conflicting_configuration(string key, string? value, bool development)
+    {
+        var config = SyntheticConfiguration(SyntheticOrigin);
+        config[key] = value;
+        Assert.Throws<InvalidOperationException>(() => FoundationSettings.Load(config, development));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("https://192.168.1.190")]
+    [InlineData("http://127.0.0.2")]
+    [InlineData("http://0.0.0.0")]
+    [InlineData("http://localhost")]
+    [InlineData("http://[::ffff:192.168.1.190]")]
+    [InlineData("http://3232235966")]
+    [InlineData("http://192.168.1.190:80")]
+    [InlineData("http://192.168.1.190:0")]
+    [InlineData("http://192.168.1.190/")]
+    [InlineData("http://192.168.1.190?query")]
+    [InlineData("http://192.168.1.190#fragment")]
+    [InlineData("http://user@192.168.1.190")]
+    public void Synthetic_http_rejects_noncanonical_origins(string origin) =>
+        Assert.Throws<InvalidOperationException>(() => FoundationSettings.Load(SyntheticConfiguration(origin), true));
+
+    private static IConfiguration SyntheticConfiguration(string origin)
+    {
+        var config = Configuration();
+        config["DevelopmentAuth:Enabled"] = "true";
+        config["DevelopmentAuth:SyntheticHttpEnabled"] = "true";
+        config["DevelopmentAuth:SyntheticHttpOrigin"] = origin;
+        config["Cors:Origins"] = origin;
+        foreach (var app in new[] { "Customer", "Merchant", "Gateway", "Admin" })
+            config[$"Browser:{app}Origin"] = origin;
+        return config;
     }
 }

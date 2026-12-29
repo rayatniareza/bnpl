@@ -30,6 +30,36 @@ function show(path = '/') {
 
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
+it.each(['0', '1'])('offers a selected manual checkout URL without Clipboard API (HTTP demo = %s)', async (mode) => {
+  vi.stubEnv('RY_HTTP_DEMO', mode)
+  vi.stubEnv('VITE_GATEWAY_URL', 'https://checkout.example/path-is-ignored-in-legacy')
+  try {
+    expect(navigator.clipboard).toBeUndefined()
+    vi.spyOn(api, 'get').mockResolvedValue({
+      id: 'order', number: 'RY-ORD-1', reference: 'INV-1', status: 'AwaitingCustomer',
+      grossRial: '100', commissionRial: '5', merchantNetRial: '95',
+      checkoutToken: 'synthetic', expiresAtUtc: '2099-12-01T10:00:00Z',
+    })
+    const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    await act(async () => { render(<MemoryRouter initialEntries={['/orders/order']}><QueryClientProvider client={cache}>
+      <MerchantContext.Provider value={membership('first')}><Routes>
+        <Route path="/orders/:id" element={<OrderDetail />} />
+      </Routes></MerchantContext.Provider>
+    </QueryClientProvider></MemoryRouter>) })
+    const expected = `${mode === '1' ? `${location.origin}/gateway` : 'https://checkout.example'}/checkout/synthetic`
+    expect(await screen.findByRole('link', { name: expected }, { timeout: 5000 })).toHaveAttribute('href', expected)
+    fireEvent.click(screen.getByRole('button', { name: 'کپی لینک پرداخت' }))
+    const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'لینک پرداخت' })
+    expect(input).toHaveValue(expected)
+    expect(input).toHaveFocus()
+    expect(input).toHaveAttribute('readonly')
+    expect(input.selectionStart).toBe(0)
+    expect(input.selectionEnd).toBe(expected.length)
+  } finally {
+    vi.unstubAllEnvs()
+  }
+})
+
 it('reviews the next item refund using cumulative discount rounding before submission', async () => {
   vi.spyOn(api, 'get').mockImplementation(async path => {
     if (path === merchantPath('first', 'orders/order')) return { id: 'order', number: 'RY-ORD-1', reference: 'INV-1', status: 'PartiallyRefunded', grossRial: '100', commissionRial: '5', merchantNetRial: '95' }

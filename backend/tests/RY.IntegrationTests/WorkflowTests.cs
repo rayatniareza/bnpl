@@ -155,9 +155,14 @@ public sealed partial class WorkflowTests(PostgresFixture database) : IAsyncLife
     private async Task<(Guid Id, string Code)> Challenge(HttpClient browser, string mobile = Mobile)
     {
         var result = await Write(browser, $"{Auth}/otp/request", new { mobile });
+        return await ReadChallenge(api, result);
+    }
+
+    private static async Task<(Guid Id, string Code)> ReadChallenge(WebApplicationFactory<Program> host, JsonElement result)
+    {
         var id = result.GetProperty("challengeId").GetGuid();
         Assert.False(result.TryGetProperty("code", out _));
-        await using var scope = api.Services.CreateAsyncScope();
+        await using var scope = host.Services.CreateAsyncScope();
         using var transaction = BrowserSecurity.Begin();
         var code = await IdentityModule.ReadDevOtpAsync(scope.ServiceProvider, id);
         transaction.Complete();

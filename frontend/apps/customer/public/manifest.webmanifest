@@ -1,11 +1,12 @@
 {
   "name": "خانه اعتبار | خرید اعتباری",
   "short_name": "خانه اعتبار",
-  "start_url": "/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "lang": "fa-IR",
   "dir": "rtl",
   "theme_color": "#fff7f0",
   "background_color": "#fff7f0",
-  "icons": [{ "src": "/ry.svg", "type": "image/svg+xml", "sizes": "any" }]
+  "icons": [{ "src": "./ry.svg", "type": "image/svg+xml", "sizes": "any" }]
 }

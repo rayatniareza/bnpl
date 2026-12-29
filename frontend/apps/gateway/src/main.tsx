@@ -103,4 +103,4 @@ function Gateway() {
     </div>
   )
 }
-mount(<Gateway />, import.meta.env.VITE_API_URL)
+mount(<Gateway />)

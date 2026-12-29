@@ -2,7 +2,7 @@ import { createContext, useContext, useSyncExternalStore, type ReactNode } from 
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link } from 'react-router'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
-import { createClient } from '@ry/api-client'
+import { appApiTarget, createClient } from '@ry/api-client'
 import { Button, Card, DateDisplay, EmptyState, ErrorState, Spinner, StatusIndicator } from '@ry/ui'
 import type { LucideIcon } from 'lucide-react'
 import wordmark from './wordmark-draft.svg?no-inline'
@@ -11,14 +11,15 @@ import './style.css'
 
 const Api = createContext<ReturnType<typeof createClient> | null>(null)
 export const useApi = () => useContext(Api)!
-export function mount(app: ReactNode, url?: string) {
+export function mount(app: ReactNode) {
+  const basename = import.meta.env.RY_HTTP_DEMO === '1' ? import.meta.env.BASE_URL : '/'
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: 15000 }, mutations: { retry: false } },
   })
   createRoot(document.getElementById('root')!).render(
-    <Api.Provider value={createClient(url)}>
+    <Api.Provider value={createClient(appApiTarget(import.meta.env))}>
       <QueryClientProvider client={client}>
-        <BrowserRouter>{app}</BrowserRouter>
+        <BrowserRouter basename={basename}>{app}</BrowserRouter>
       </QueryClientProvider>
     </Api.Provider>,
   )

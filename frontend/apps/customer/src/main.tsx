@@ -50,4 +50,4 @@ function Customer() {
     </div>
   )
 }
-mount(<Customer />, import.meta.env.VITE_API_URL)
+mount(<Customer />)

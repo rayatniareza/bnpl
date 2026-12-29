@@ -5,8 +5,16 @@ namespace RY.Api;
 
 internal sealed class FoundationSettings
 {
+    private static readonly (string App, string DefaultOrigin)[] BrowserDefaults =
+    [
+        ("Customer", "http://localhost:5173"), ("Merchant", "http://localhost:5174"),
+        ("Gateway", "http://localhost:5175"), ("Admin", "http://localhost:5176")
+    ];
+
     public required string Postgres { get; init; }
     public required string[] Origins { get; init; }
+    public required IReadOnlyDictionary<string, string> BrowserOrigins { get; init; }
+    public required string? SyntheticHttpAuthority { get; init; }
     public required TimeZoneInfo BusinessZone { get; init; }
     public required bool Diagnostics { get; init; }
     public required LogLevel Level { get; init; }
@@ -27,11 +35,43 @@ internal sealed class FoundationSettings
             throw new InvalidOperationException("Invalid ConnectionStrings:Postgres. Specify host, database and username; disable sensitive diagnostics.");
         }
 
+        var syntheticHttp = config.GetValue<bool>("DevelopmentAuth:SyntheticHttpEnabled");
+        var configuredOrigin = config["DevelopmentAuth:SyntheticHttpOrigin"];
+        if (!syntheticHttp && !string.IsNullOrEmpty(configuredOrigin))
+            throw new InvalidOperationException("DevelopmentAuth:SyntheticHttpOrigin requires DevelopmentAuth:SyntheticHttpEnabled.");
+        var syntheticOrigin = syntheticHttp ? configuredOrigin ?? "" : null;
+        string? syntheticAuthority = null;
+        if (syntheticOrigin is not null)
+        {
+            if (!development || !config.GetValue<bool>("DevelopmentAuth:Enabled"))
+                throw new InvalidOperationException("DevelopmentAuth:SyntheticHttpOrigin requires Development and DevelopmentAuth:Enabled.");
+            var uri = ExactOrigin(syntheticOrigin);
+            if (uri is null || uri.Scheme != "http" || uri.HostNameType != UriHostNameType.IPv4 ||
+                uri.IsLoopback || uri.Host == "0.0.0.0" || uri.Port == 0)
+                throw new InvalidOperationException("Invalid DevelopmentAuth:SyntheticHttpOrigin. Specify a canonical non-loopback HTTP IPv4 origin.");
+            syntheticAuthority = uri.Authority;
+        }
+
         var origins = (config["Cors:Origins"] ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (origins.Any(origin => !Uri.TryCreate(origin, UriKind.Absolute, out var uri) ||
-            (uri.Scheme != "https" && !(development && uri.Scheme == "http" && uri.IsLoopback)) ||
-            uri.GetLeftPart(UriPartial.Authority) != origin || uri.UserInfo.Length != 0 || origin.Contains('*')))
+        if (syntheticOrigin is not null)
+        {
+            if (origins.Length != 1 || origins[0] != syntheticOrigin)
+                throw new InvalidOperationException("Cors:Origins must contain only DevelopmentAuth:SyntheticHttpOrigin in synthetic HTTP mode.");
+        }
+        else if (origins.Any(origin => !StandardOrigin(origin, development)))
             throw new InvalidOperationException("Invalid Cors:Origins. Specify exact HTTPS origins or local development HTTP origins.");
+
+        var browserOrigins = new Dictionary<string, string>();
+        foreach (var (app, defaultOrigin) in BrowserDefaults)
+        {
+            var key = $"Browser:{app}Origin";
+            var origin = config[key];
+            if (syntheticOrigin is not null ? origin != syntheticOrigin : origin is not null && !StandardOrigin(origin, development))
+                throw new InvalidOperationException(syntheticOrigin is not null
+                    ? $"{key} must exactly match DevelopmentAuth:SyntheticHttpOrigin in synthetic HTTP mode."
+                    : $"Invalid {key}. Specify an exact HTTPS origin or a local development HTTP origin.");
+            browserOrigins.Add(app, origin ?? defaultOrigin);
+        }
 
         if (!TimeZoneInfo.TryFindSystemTimeZoneById(config["BusinessTimeZone"] ?? "Asia/Tehran", out var zone))
             throw new InvalidOperationException("Invalid BusinessTimeZone.");
@@ -39,10 +79,18 @@ internal sealed class FoundationSettings
             throw new InvalidOperationException("Invalid Logging:LogLevel:Default.");
         return new()
         {
-            Postgres = postgres, Origins = origins, BusinessZone = zone, Level = level,
+            Postgres = postgres, Origins = origins, BrowserOrigins = browserOrigins, SyntheticHttpAuthority = syntheticAuthority,
+            BusinessZone = zone, Level = level,
             Diagnostics = development && config.GetValue("Diagnostics:Enabled", true)
         };
     }
+
+    private static Uri? ExactOrigin(string origin) =>
+        Uri.TryCreate(origin, UriKind.Absolute, out var uri) && uri.GetLeftPart(UriPartial.Authority) == origin &&
+        uri.UserInfo.Length == 0 && !origin.Contains('*') ? uri : null;
+
+    private static bool StandardOrigin(string origin, bool development) => ExactOrigin(origin) is { } uri &&
+        (uri.Scheme == "https" || (development && uri.Scheme == "http" && uri.IsLoopback));
 }
 
 internal sealed class BusinessClock(TimeProvider time, TimeZoneInfo zone)

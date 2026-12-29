@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { secureUuid } from '@ry/api-client'
 import { useMutation } from '@tanstack/react-query'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { Button, Card, EmptyState, Input, Select } from '@ry/ui'
@@ -53,7 +54,7 @@ function CashRetry({ id, refresh }: { id: string; refresh: () => void }) {
       event.preventDefault()
       const data = new FormData(event.currentTarget)
       const reason = String(data.get('reason') ?? '').trim()
-      if (reason) setDraft({ reason, simulation: String(data.get('simulation')), key: crypto.randomUUID() })
+      if (reason) setDraft({ reason, simulation: String(data.get('simulation')), key: secureUuid() })
     }}>
       <Input name="reason" label="دلیل تلاش مجدد" maxLength={500} required />
       <Select name="simulation" label="نتیجه شبیه‌ساز"><option value="success">موفق</option><option value="failure">ناموفق</option><option value="unknown">نامشخص</option><option value="delayed">تأیید با تأخیر</option></Select>

@@ -1,2 +1,2 @@
 import { config } from '../../vite.ts'
-export default config(5176)
+export default config('backoffice', 5176)

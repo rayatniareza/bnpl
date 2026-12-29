@@ -1,0 +1,26 @@
+# RY Demo LAN security verification
+
+**Decision: blocked.** Do not ship the authenticated path-based LAN profile for `192.168.1.190`. This decision applies to both HTTP and HTTPS. Independent security and deployment architecture reviews inspected the existing release and source. No deployment configuration, container image, volume, or application code was changed.
+
+## Browser isolation
+
+All four requested paths on `http://192.168.1.190` share one origin. The four paths on `https://192.168.1.190` also share one origin, separate from the HTTP origin. Routing and authentication schemes can restrict the *destination* of a request and the account that can authorize it. They do not identify which application path initiated the request.
+
+- [BrowserSecurity.cs, lines 16-48](../../backend/src/Host/RY.Api/BrowserSecurity.cs#L16) selects the authentication scheme from the destination path and checks the configured application origin. Giving every scheme the same origin removes this distinction, including the narrower allowance for Gateway checkout. Adding path prefixes to CORS cannot restore it: paths are not part of an origin, and CORS does not gate same-origin requests.
+- [IdentityModule.cs, lines 49-74](../../backend/src/Modules/Identity/RY.Identity/IdentityModule.cs#L49) uses separate Customer, Merchant and Admin cookies and policies. A Customer session does not become an Admin session. The risk is to an operator who already has a valid Backoffice session: cookies are selected by the request destination, not the page initiating it. Even narrowly scoped cookie paths would not isolate the applications. Logout and session revocation remain useful, but they do not create an origin boundary.
+- [Program.cs, lines 124-129](../../backend/src/Host/RY.Api/Program.cs#L124) issues antiforgery request tokens to the browser. [BrowserSecurity.cs, lines 64-69](../../backend/src/Host/RY.Api/BrowserSecurity.cs#L64) validates them for mutations. This matters for cross-origin forgery; it does not isolate a token response from other scripts on the same origin. Retain the existing authentication, antiforgery, and resource authorization controls.
+- The [Backoffice IP allowlist](../../RY-Demo-Release/nginx/ry-demo.conf#L53) denies access from guest-only addresses. It cannot separate a guest application from Backoffice in a browser on an operator-allowed client. Application-specific [proxy endpoint restrictions](../../infrastructure/nginx/demo-web.conf#L21) should remain in place, but are not browser isolation either.
+
+## Plain LAN HTTP
+
+An allowlist does not provide transport confidentiality or integrity for credentials, OTPs, cookies, or application responses. Authorization for synthetic use does not change those properties. The release's [configuration validator](../../backend/src/Host/RY.Api/FoundationSettings.cs#L30) accepts HTTP origins only for loopback in Development. The [proxy](../../infrastructure/nginx/demo-web.conf#L14) assumes HTTPS, and the [browser API client](../../frontend/packages/api-client/index.ts#L54) uses `crypto.randomUUID()` before sending requests. An ordinary LAN IP over HTTP is not a secure context; the localhost exception does not apply. `crypto.randomUUID()`, Clipboard API writes, and service worker registration require a secure context. Static HTML or assets loading over HTTP would not demonstrate that authenticated workflows work safely.
+
+## Compatible LAN topology
+
+Use the existing four distinct HTTPS names and resolve them to `192.168.1.190` using LAN or split-horizon DNS. Use certificates trusted by every demo client and keep the existing hostname-based API routing and a separate Backoffice allowlist. Reuse the same names as the existing deployment if it also serves clients off the LAN; adding new aliases to CORS alone does not change the exact origin configured for each application. If a raw-IP entry page is needed, consider an unauthenticated launcher or fixed redirects only, and only after checking that the IP virtual host does not serve Insurance. Do not serve session-bearing pages or APIs from a shared launcher origin.
+
+For containerized Nginx on a bridge network, the release's `127.0.0.1:18080` upstream refers to the proxy container itself, not the Docker host. A compatible integration would use a dedicated persistent external Docker network declared in both Compose projects, join only the front proxy and RY web, and proxy to a unique RY web alias on port `8080`. It would not publish RY web, API, or PostgreSQL ports. Keep the existing `ry-demo` project and `data` and `keys` volumes, and add separate RY name-based virtual hosts without changing Insurance's routes or default server. This topology is a recommendation, not an applied change; Insurance's actual configuration was not inspected on the target.
+
+## Verification status
+
+This report records static review evidence, not browser or target verification. No path-based profile, new images, or `RY-Demo-Release-LAN.tar.gz` were produced. The existing domain release was not modified or retested. No browser E2E or LAN smoke tests were run. For an approved distinct-origin deployment, acceptance still requires the real browser flows, wrong-origin and CSRF rejection, separate logout, guest denial of Backoffice, an Insurance regression check, and database and key-ring persistence after restart.
