@@ -15,7 +15,7 @@ export default function Modules() {
         rows={query.data.map((m) => [
           m.name,
           m.schema,
-          m.status === 'Foundation' ? 'زیرساخت' : 'برنامه‌ریزی شده',
+          m.status === 'ReadOnly' ? 'فقط خواندنی' : m.status === 'Foundation' ? 'زیرساخت' : 'برنامه‌ریزی شده',
         ])}
       />
     </Card>

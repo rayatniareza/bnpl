@@ -69,7 +69,7 @@ export function Status({ value }: { value: string }) {
     </Badge>
   )
 }
-export const name = (person: Identity) =>
+export const name = (person: Pick<Identity, 'firstName' | 'lastName'>) =>
   [person.firstName, person.lastName].filter(Boolean).join(' ') || '—'
 export function Personal({ person }: { person: Identity }) {
   return (

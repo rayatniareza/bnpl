@@ -118,7 +118,11 @@ internal static class Permissions
         new("reconciliation.review", "بررسی مغایرت", "بررسی و ثبت نتیجه تطبیق صورت‌حساب آزمایشی"),
         new("reconciliation.resolve", "رسیدگی به مغایرت", "آغاز تحقیق یا ثبت نتیجه مجاز برای مغایرت"),
         new("collections.read", "مشاهده پرونده‌های وصول", "مرور اقساط معوق و تاریخچه پیگیری"),
-        new("collections.manage", "پیگیری وصول", "ثبت پیگیری و وعده پرداخت آزمایشی")
+        new("collections.manage", "پیگیری وصول", "ثبت پیگیری و وعده پرداخت آزمایشی"),
+        new("crm.customers.lookup", "جست‌وجوی مشتری در پشتیبانی", "جست‌وجوی دقیق مشتری در محدوده مجاز اپراتور"),
+        new("crm.customers.read", "مشاهده نمای یکپارچه مشتری", "مشاهده خلاصه مشتری در محدوده مجاز اپراتور"),
+        new("crm.customers.kyc_read", "مشاهده وضعیت احراز هویت در پشتیبانی", "مشاهده وضعیت احراز هویت بدون مدارک یا دلایل تصمیم"),
+        new("crm.customers.financial_read", "مشاهده اطلاعات مالی در پشتیبانی", "مشاهده مانده اصل قرارداد و اقساط در محدوده مجاز")
     ];
 
     internal static readonly string[] All = Catalog.Select(p => p.Code).ToArray();
@@ -135,7 +139,8 @@ internal static class Permissions
              !p.StartsWith("credit.", StringComparison.Ordinal) && !p.StartsWith("reconciliation.", StringComparison.Ordinal) &&
              !p.StartsWith("collections.", StringComparison.Ordinal) && !p.StartsWith("treasury.", StringComparison.Ordinal) &&
              !p.StartsWith("settlement.", StringComparison.Ordinal) && !p.StartsWith("payments.", StringComparison.Ordinal) &&
-             !p.StartsWith("lending.", StringComparison.Ordinal) && !p.StartsWith("orders.", StringComparison.Ordinal))
+              !p.StartsWith("lending.", StringComparison.Ordinal) && !p.StartsWith("orders.", StringComparison.Ordinal) &&
+              !p.StartsWith("crm.", StringComparison.Ordinal))
             .Except([RolesCreate, RolesUpdate, "audit.read_sensitive"]).ToArray(),
         ["CustomerSupport"] = ["customers.read", "customers.kyc.read"],
         ["KycReviewer"] = All.Where(p => p.StartsWith("customers.") &&

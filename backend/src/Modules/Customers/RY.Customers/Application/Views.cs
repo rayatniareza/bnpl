@@ -37,13 +37,15 @@ internal sealed record CustomerView(Guid Id, string CustomerNumber, string Mobil
     public static CustomerView For(Customer c, bool self = false, bool sensitive = false, bool documents = false, bool history = false)
     {
         bool details = self || sensitive;
-        return new(c.Id, c.CustomerNumber, details ? c.Mobile : c.Mobile[..5] + "*****" + c.Mobile[^3..],
+        return new(c.Id, c.CustomerNumber, details ? c.Mobile : MaskMobile(c.Mobile),
             c.Person.FirstName, c.Person.LastName, National(c.Person, sensitive), details ? c.Person.BirthDate : null,
             details ? c.Email : null, details ? c.PostalCode : null, details ? c.Province : null,
             details ? c.City : null, details ? c.Address : null, c.Status.ToString(), c.KycStatus.ToString(),
             c.CreatedAt, c.UpdatedAt, c.VerifiedAt, c.Version, Onboarding.For(c),
             documents ? DocumentView.Latest(c.Current) : [], history ? KycView.HistoryFor(c, documents, sensitive) : []);
     }
+
+    internal static string MaskMobile(string mobile) => mobile[..5] + "*****" + mobile[^3..];
 
     internal static string? National(PersonalInfo p, bool sensitive) => sensitive || p.NationalId == null
         ? p.NationalId : "*******" + p.NationalId[^3..];

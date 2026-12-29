@@ -119,6 +119,6 @@ public sealed class RiskPersistenceTests(PostgresFixture database)
     private sealed class AuditStub : IAuditWriter
     {
         public Task WriteAsync(string module, string action, string targetType, Guid targetId, string outcome = "Success",
-            string? reasonCode = null, Guid? actorId = null) => Task.CompletedTask;
+            string? reasonCode = null, Guid? actorId = null, CancellationToken ct = default) => Task.CompletedTask;
     }
 }

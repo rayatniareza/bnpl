@@ -1,0 +1,25 @@
+# Support business processes
+
+```mermaid
+flowchart TD
+  A[Customer or scoped agent intake] --> B[Validate subject, category and references]
+  B --> C[Persist ticket and initial public message]
+  C --> D[Triage and claim or assign]
+  D --> E[Investigate with authorized Customer 360 reads]
+  E --> F{Specialist or formal handling required?}
+  F -->|No| G[Public resolution and close]
+  F -->|R2| H[Restricted linked case]
+  H --> I[Collect evidence and record decision]
+  I --> J{Owner action needed?}
+  J -->|Yes| K[Refer to owner and track authoritative outcome]
+  K --> L[Approved customer-safe update]
+  J -->|No| L
+  L --> G
+```
+
+1. Agent creates a ticket with explicit customer, channel, reason and first customer-visible text. Never impersonate the customer. Server validates optional links with source owners. Triager selects configured classification and priority, assigns/claims and acknowledges via public reply; notes remain separate. R1 supports ordinary inquiries and categorical flags for possible complaints/disputes, not formal complaint registration or statutory reporting. Until R2, refer formal intake through the existing approved operational process; do not imply complaint case creation.
+2. Formal complaint requires explicit registration (received date/channel, reason, category, accountable officer, due-policy version if approved); not every frustrated inquiry or merchant category becomes a formal complaint. Record investigation steps, evidence checklist per type, decision/rationale, reviewer if needed and customer notification evidence. Use structured outcome codes and report counts by registration date/category/outcome/time to decision, without PII in aggregates.
+3. R2 creates an independently restricted typed case, linking a ticket after validating same customer; standalone case intake is out of scope (create initial ticket first). Case lifecycle: `Registered` → `Investigating` → optional `WaitingForEvidence`/`Referred` (may return to `Investigating`) → `DecisionRecorded` → `Closed`. Custodian starts/investigates; authorized specialist registers evidence/reasons and referrals; scoped reviewer returns decision to investigation with reason or approves closure. Supervisor can cancel active cases with reason and replacement reference when appropriate. Closed case cannot be edited or reopened in place; create linked follow-up case. Require owner, structured outcome, rationale and fulfilled evidence or recorded waiver; formal complaint closure requires evidence of customer-safe communication, not guaranteed provider delivery. For disputes requiring action, do not advance to decision claiming execution while owner outcome is unresolved; an approved handoff-only outcome may close with status explicitly pending and owner case ID. Case closure does not automatically close tickets.
+4. Dispute validates customer and typed links (customer, merchant, organization, order/purchase, payment, contract, installment, refund, credit facility, settlement) via owning contracts. Resolve merchant/organization/settlement through the specific purchase/customer relationship; no unilateral access to all related party resources. Maintain structured references, not copied balances or raw bank evidence. Initially refer to existing authorized owner workflow with correlation/reference. A future additive referral contract must authenticate the operator, enforce owner permissions and maker-checker, accept a stable CRM operation ID for deduplication, and return receipt/status only. If absent or unavailable, record referral pending/manual owner task; never retry an ambiguous financial write. Record reconciliation/owner verification before communicating financial completion.
+5. R2 Teams/Queues assign by active eligible agent, category and workload; unassigned after routing failure goes to a monitored queue. Capacity and queue backlog inform supervisor review, not automatic financial decisions. R2 SLA snapshots policy/calendar/version when a cycle starts. Measure in agreed Tehran business minutes, subtract authorized resolution pauses only, never pause on internal waiting. Reopen starts a separate resolution cycle. Scheduler rechecks current version/deadline, emits one event per threshold/cycle via unique key, alerts assigned agent/supervisor, and audits recalculation or override. Outage recovery catches up due jobs without duplicate escalation. Staffing, calendar and rule precedence need approval (proposed most-specific active category/priority/queue policy, global fallback).
+6. R2 record in-app, SMS, telephone and email interactions as authorized metadata, redacted summary and optional related ticket; no recordings or unrestricted transcript. R3 adapters add provider IDs/delivery outcomes only after approval and privacy review; disabled adapter cannot report delivery. Knowledge publication requires reviewer approval, separate public/internal audiences, lineage and archive, with no case PII. AI-assisted support remains optional, human-reviewed and outside foundational workflows.

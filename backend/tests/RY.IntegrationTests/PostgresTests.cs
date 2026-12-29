@@ -118,11 +118,12 @@ public sealed class PostgresTests(PostgresFixture database)
         Assert.Equal(version.GetProperty("version").GetString(), info.GetProperty("version").GetString());
         var modules = await client.GetFromJsonAsync<ModuleInfo[]>("/api/v1/system/modules");
         Assert.NotNull(modules);
-        Assert.Equal(18, modules.Length);
+        Assert.Equal(19, modules.Length);
         Assert.Equal(modules.Length, modules.Select(m => m.Schema).Distinct().Count());
         foreach (var (module, _) in Histories)
             Assert.Contains(new ModuleInfo(module, module.ToLowerInvariant(), "Foundation"), modules);
-        Assert.All(modules.Where(m => Histories.All(h => h.Module != m.Name)), m => Assert.Equal("Planned", m.Status));
+        Assert.Contains(new ModuleInfo("Crm", "crm", "ReadOnly"), modules);
+        Assert.All(modules.Where(m => m.Name != "Crm" && Histories.All(h => h.Module != m.Name)), m => Assert.Equal("Planned", m.Status));
         var swagger = await client.GetFromJsonAsync<JsonElement>("/swagger/v1/swagger.json");
         Assert.True(swagger.GetProperty("paths").TryGetProperty("/health/ready", out _));
         Assert.Contains("Swagger UI", await client.GetStringAsync("/swagger"));

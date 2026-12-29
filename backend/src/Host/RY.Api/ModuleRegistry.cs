@@ -15,6 +15,7 @@ using RY.Treasury;
 using RY.Reconciliation;
 using RY.Notifications;
 using RY.Collections;
+using RY.Crm;
 
 namespace RY.Api;
 
@@ -46,6 +47,7 @@ internal static class ModuleRegistry
         new("Reconciliation", ReconciliationModule.Schema, "Foundation"),
         new("Notifications", NotificationsModule.Schema, "Foundation"),
         new("Collections", CollectionsModule.Schema, "Foundation"),
+        new("Crm", "crm", "ReadOnly"),
         .. Planned.Select(name => new ModuleInfo(name, name.ToLowerInvariant(), "Planned"))
     ];
 
@@ -68,6 +70,7 @@ internal static class ModuleRegistry
         ReconciliationModule.Register(services, postgres);
         NotificationsModule.Register(services, postgres);
         CollectionsModule.Register(services, postgres);
+        CrmModule.Register(services);
     }
 
     public static async Task MigrateAsync(IServiceProvider provider, IHostEnvironment environment, CancellationToken token)

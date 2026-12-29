@@ -69,6 +69,8 @@ internal static class ApiErrors
                 DbUpdateConcurrencyException => Problem(409, "CONCURRENCY_CONFLICT"),
                 DbUpdateException { InnerException: PostgresException { SqlState: "23505" } } => Problem(409, "DUPLICATE_RECORD"),
                 PostgresException { SqlState: "40001" or "40P01" } => Problem(409, "CONCURRENCY_CONFLICT"),
+                DbUpdateException { InnerException: DbException { IsTransient: true } }
+                    when context.Request.Path.StartsWithSegments("/api/v1/admin/crm") => Problem(503, "DEPENDENCY_UNAVAILABLE"),
                 DbException or TimeoutException => Problem(503, "DEPENDENCY_UNAVAILABLE"),
                 _ => Problem(500, "INTERNAL_ERROR")
             };

@@ -26,6 +26,7 @@ public static class CustomersModule
         services.AddScoped<ICustomerProvisioner, Provisioner>();
         services.AddScoped<IVerifiedCustomerLookup, VerifiedCustomerLookup>();
         services.AddScoped<ICustomerCreditLookup, VerifiedCustomerLookup>();
+        services.AddScoped<ICustomerSupportLookup, SupportLookup>();
         services.AddScoped<CustomerService>();
         services.AddScoped(sp =>
         {

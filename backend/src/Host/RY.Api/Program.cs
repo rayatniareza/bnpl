@@ -183,6 +183,7 @@ if (development && app.Configuration.GetValue<bool>("DevelopmentAuth:Enabled"))
     RY.Reconciliation.ReconciliationModule.MapEndpoints(app);
     RY.Notifications.NotificationsModule.MapEndpoints(app);
     RY.Collections.CollectionsModule.MapEndpoints(app);
+    RY.Crm.CrmModule.MapEndpoints(app);
 }
 await app.RunAsync();
 

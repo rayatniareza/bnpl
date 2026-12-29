@@ -13,7 +13,7 @@ public class Boundaries
         .Where(path => !Path.GetFileName(path).Contains("Tests"))
         .Select(Assembly.LoadFrom).Except([Host, Kernel, Images]).ToArray();
     private static readonly string[] ImplementedModules =
-        ["RY.Identity", "RY.Customers", "RY.Audit", "RY.Merchants", "RY.Organizations", "RY.Ledger", "RY.Products", "RY.Risk", "RY.Credit", "RY.Payments", "RY.Orders", "RY.Lending", "RY.Settlement", "RY.Treasury", "RY.Reconciliation", "RY.Notifications", "RY.Collections"];
+        ["RY.Identity", "RY.Customers", "RY.Audit", "RY.Merchants", "RY.Organizations", "RY.Ledger", "RY.Products", "RY.Risk", "RY.Credit", "RY.Payments", "RY.Orders", "RY.Lending", "RY.Settlement", "RY.Treasury", "RY.Reconciliation", "RY.Notifications", "RY.Collections", "RY.Crm"];
 
     private static void Forbid(Assembly assembly, string source, params string[] forbidden)
     {
@@ -67,6 +67,7 @@ public class Boundaries
                 "RY.Collections" => ["RY.Audit", "RY.Lending", "RY.Notifications"],
                 "RY.Settlement" => ["RY.Audit", "RY.Merchants", "RY.Payments", "RY.Ledger", "RY.Notifications"],
                 "RY.Lending" => ["RY.Audit", "RY.Customers", "RY.Credit", "RY.Products", "RY.Payments", "RY.Ledger", "RY.Notifications"],
+                "RY.Crm" => ["RY.Audit", "RY.Customers", "RY.Lending"],
                 _ => []
             };
             foreach (var dependency in module.GetReferencedAssemblies())

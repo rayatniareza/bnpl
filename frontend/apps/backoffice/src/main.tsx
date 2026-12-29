@@ -23,6 +23,7 @@ import Health from './Health'
 import { Auth } from './Auth'
 import { useStaff } from './common'
 import { CustomerDetail, Customers, Metrics } from './Customers'
+import { Customer360Lookup, Customer360Profile, customer360Path } from './Customer360'
 import { Queue, Review } from './Reviews'
 import { Roles, Users as AdminUsers } from './Management'
 import { Audit } from './Audit'
@@ -147,11 +148,12 @@ const operationPermissions: Record<string, string> = {
   '/installments': 'lending.read', '/collections': 'collections.read', '/refunds': 'payments.read',
   '/settlement': 'settlement.read', '/treasury': 'treasury.read', '/reconciliation': 'reconciliation.review',
 }
-const navigationGroups = ['مدیریت', 'مشتریان و اعتبار', 'پذیرندگان و سازمان‌ها', 'عملیات', 'مالی', 'پیکربندی']
+const navigationGroups = ['مدیریت', 'مشتریان و اعتبار', 'مدیریت ارتباط با مشتری', 'پذیرندگان و سازمان‌ها', 'عملیات', 'مالی', 'پیکربندی']
 
 function navigationGroup(item: Item) {
   if (item.group === 'مالی' || item.group === 'عملیات') return item.group
   if (item.group === 'پذیرندگان' || item.group === 'سازمان‌ها') return 'پذیرندگان و سازمان‌ها'
+  if (item.path === customer360Path) return 'مدیریت ارتباط با مشتری'
   if (item.group === 'اعتبار' || ['/customers', '/kyc'].includes(item.path)) return 'مشتریان و اعتبار'
   if (['/settings', '/password', '/modules', '/design-system'].includes(item.path)) return 'پیکربندی'
   return 'مدیریت'
@@ -334,6 +336,14 @@ const pages = [
     element: <Customers />,
   },
   {
+    path: customer360Path,
+    title: 'نمای ۳۶۰ مشتری',
+    icon: Users,
+    permission: 'crm.customers.lookup',
+    requires: 'customers.read',
+    element: <Customer360Lookup />,
+  },
+  {
     path: '/kyc',
     title: 'صف احراز هویت',
     icon: ClipboardCheck,
@@ -362,6 +372,13 @@ const pages = [
     element: <Audit />,
   },
 ]
+const crmDetails = [{
+  path: `${customer360Path}/:id`,
+  title: 'پرونده ۳۶۰ مشتری',
+  permission: 'crm.customers.read',
+  requires: 'customers.read',
+  element: <Customer360Profile />,
+}]
 const denied = <Alert tone="danger">اجازه دسترسی به این بخش را ندارید.</Alert>
 const diagnostics = import.meta.env.DEV
   ? (() => {
@@ -427,7 +444,9 @@ function ScopedIndex({
 function Backoffice({ actions }: { actions: ReactNode }) {
   const { can, username } = useStaff()
   const { pathname } = useLocation()
-  const allowed = pages.filter((p) => can(p.permission))
+  const canAccess = (page: { permission: string; requires?: string }) =>
+    can(page.permission) && (!page.requires || can(page.requires))
+  const allowed = pages.filter(canAccess)
   const links = [...allowed, ...tools.filter((p) => can(p.permission))]
   const grouped = [
     { path: '/', title: 'داشبورد', icon: LayoutDashboard },
@@ -439,11 +458,12 @@ function Backoffice({ actions }: { actions: ReactNode }) {
     }),
   ].map((item) => ({ ...item, group: navigationGroup(item) }))
   const items = navigationGroups.flatMap(group => grouped.filter(item => item.group === group))
-  const creditTitle = pages.some((page) => matchPath(page.path, pathname))
+  const detailTitle = pages.some((page) => matchPath(page.path, pathname))
     ? undefined
-    : creditDetails.find((page) => matchPath(page.path, pathname))?.title
+    : [...creditDetails, ...crmDetails].find((page) => matchPath(page.path, pathname))?.title
   const title =
-    creditTitle ??
+    detailTitle ??
+    (matchPath(customer360Path, pathname) ? 'نمای ۳۶۰ مشتری' : undefined) ??
     (/^\/finance\/journals\/(?!new$)/.test(pathname)
       ? 'بررسی سند حسابداری'
       : pathname.startsWith('/customers/')
@@ -476,11 +496,11 @@ function Backoffice({ actions }: { actions: ReactNode }) {
           />
           <Route path="/health" element={can('system.health.read') ? <Health /> : denied} />
           {can('system.modules.read') && diagnostics}
-          {[...pages, ...creditDetails].map((page) => (
+          {[...pages, ...creditDetails, ...crmDetails].map((page) => (
             <Route
               key={page.path}
               path={page.path}
-              element={can(page.permission) ? page.element : denied}
+              element={canAccess(page) ? page.element : denied}
             />
           ))}
           <Route

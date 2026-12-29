@@ -178,7 +178,7 @@ public sealed class OrganizationsExcelTests
         public byte[] Protect(ExcelImportBatch batch, ExcelRawRow[] rows) => System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(rows);
         public ExcelRawRow[] Unprotect(ExcelImportBatch batch) => System.Text.Json.JsonSerializer.Deserialize<ExcelRawRow[]>(batch.Payload!)!;
         public Task WriteAsync(string module, string action, string targetType, Guid targetId, string outcome = "Success",
-            string? reasonCode = null, Guid? actorId = null)
+            string? reasonCode = null, Guid? actorId = null, CancellationToken ct = default)
         {
             Audits++;
             return Task.CompletedTask;

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../../Audit/RY.Audit/RY.Audit.csproj" />
+    <ProjectReference Include="../../Customers/RY.Customers/RY.Customers.csproj" />
+    <ProjectReference Include="../../Lending/RY.Lending/RY.Lending.csproj" />
+    <PackageReference Include="FluentValidation" />
+    <InternalsVisibleTo Include="RY.UnitTests" />
+  </ItemGroup>
+</Project>
