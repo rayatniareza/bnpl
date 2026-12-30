@@ -82,7 +82,8 @@ internal static class BrowserSecurity
                          path.StartsWithSegments("/api/v1/admin/collections") ||
                          (!HttpMethods.IsGet(http.Request.Method) &&
                           (path.StartsWithSegments("/api/v1/admin/crm/tickets") || path.StartsWithSegments("/api/v1/admin/crm/categories"))) ||
-                        path.StartsWithSegments("/api/v1/customers/me/loans") ||
+                         path.StartsWithSegments("/api/v1/customers/me/loans") ||
+                         (HttpMethods.IsPost(http.Request.Method) && path.StartsWithSegments("/api/v1/customers/me/support")) ||
                         path.StartsWithSegments("/api/v1/customers/me/checkout") || path.StartsWithSegments("/api/v1/merchant/orders") ||
                         path.StartsWithSegments("/api/v1/admin/payments") ||
                         path.StartsWithSegments("/api/v1/admin/orders") ||

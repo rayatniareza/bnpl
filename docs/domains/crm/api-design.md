@@ -30,9 +30,24 @@ CRM-003 uses `/api/v1/admin/crm` with the existing Admin origin, session and CSR
 
 Every write requires one canonical UUID `Idempotency-Key` header. The saved receipt carries `id`, `reference` (category code for categories), and resulting `version`. Page results use `items`, `page`, `pageSize`, `hasMore` for tickets and histories rather than scanning all visible rows for counts. Content is plain text; clients must escape it and must not render it as HTML. No JSON sender ID, general status update, notification, deletion, related finance ID or attachment command is accepted as authority.
 
+## RY-CRM-005 Customer support
+
+Customer routes below are a scoped RY-CRM-005 candidate contract, not an assertion of deployment or accepted implementation. Root: `/api/v1/customers/me/support`. The authenticated Customer principal and profile are resolved server-side; caller-supplied customer or author identity, visibility, staff metadata, internal notes, or assignment fields are never accepted. Scope checks apply to every request; inaccessible IDs are indistinguishable from missing IDs. Private responses are no-store.
+
+| Route | Implemented contract |
+|---|---|
+| `GET /categories` | Active customer-appropriate CRM topics as `{code,label}`. |
+| `GET /conversations` | Own summaries by descending public activity, using `page` (1–1,000) and `pageSize` (1–50). |
+| `POST /conversations` | `{body,categoryCode?}`; missing topic uses active `other`. Returns the saved conversation summary. |
+| `GET /conversations/{id}` | Own summary: `id`, `reference`, `title`, `status`, `canReply`, `updatedAt`. |
+| `GET /conversations/{id}/messages` | Public messages only, newest page first and chronological within that page. `before` accepts the previous page's `nextCursor`, an opaque public message UUID. Response: `{items,hasMore,nextCursor}`. |
+| `POST /conversations/{id}/messages` | `{body}`; returns the persisted `{id,sender,body,createdAt}`. No customer status command. |
+
+POST requires the existing Admin-independent Customer CSRF flow and a canonical UUID `Idempotency-Key`. No version crosses the wire: the server locks the ticket, reads current eligibility and lifecycle, and rejects new writes to resolved or terminal conversations with 409. Same-key reply replay returns the original public message; same-key creation replay returns the same conversation's current safe projection. Changed payload conflicts. Only public messages and customer-visible status changes advance customer activity. Active account and approved Customers verification are required. No file, notification, read-state or reopen route is enabled.
+
 ## Design proposals
 
-See [Customer 360](customer-360.md#api) and the [live ticket API](#implemented-ticket-api) above for current wire contracts. The remaining matrix is historical design intent: it does not activate `/api/v1/customers/me/support` (`C`) or override live Admin (`A`) paths. Require explicit authorization, separated DTOs, server-resolved actor/scope, CSRF, size/rate limits and no-store for private data. Never take customer or actor ID from a customer mutation.
+See [Customer 360](customer-360.md#api), the [live ticket API](#implemented-ticket-api), and the [RY-CRM-005 customer API](#ry-crm-005-customer-support) above. The remaining matrix is historical design intent and does not expand the implementation.
 
 | Family | Proposed routes (relative to group) | Rules and release |
 |---|---|---|

@@ -21,6 +21,14 @@ No reopening grant is enabled. No note permissions or operations apply to custom
 
 ## Broader design
 
+## RY-CRM-005 customer support boundary
+
+Customer access uses the authenticated Customer policy and server-resolved current profile at `/api/v1/customers/me/support`; there are no CRM Admin permission codes or caller-selected customer scope. Every list, create, detail and public-message operation is restricted to that profile's own ticket. Creation is allowed only when the approved server-side Customers verification/eligibility predicate succeeds; this is not a user-provided claim, a new KYC decision, or permission to expose the verification record. Ticket ownership does not grant access to unrelated owner resources.
+
+Only public conversation is readable/writable. Internal notes, staff identity, assignment, internal timestamps/revisions/counters and staff-only fields are excluded. Customer creation/reply uses persisted idempotent commands; a receipt or success response is not emitted before the transaction commits. No unread/read-receipt capability, reopen grant, customer transition command, attachments or notification grant is enabled by RY-CRM-005. Customer API paths and grants are distinct from Admin `crm.tickets.*` grants.
+
+## Broader design
+
 For live RY-CRM-002 routes, apply the [Customer 360 contract](customer-360.md#api): existing owner grants plus explicit CRM grants and per-operator configured customer IDs, no root or support-pool bypass. The broader role and queue proposals below are not provisioned by RY-CRM-002.
 
 Reuse Identity Admin policies (`Admin`, `ready=Admin`, current permission claims) and Customer policy with server-resolved profile. Register only permissions implemented by a release in Identity's `Domain/Permissions.cs`; default deny, no implicit grants via admin login, assignment, role title or selecting customer/queue ID. Below, aliases are spec shorthand; register stable lower-case dotted codes. Role bundles are proposals, not grants; object and field checks apply to every API incl. downloads, counts, search, history and deep links.

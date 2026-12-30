@@ -18,10 +18,12 @@ public static class CrmModule
             db => db.MigrationsHistoryTable("migration_history", Schema)));
         services.AddScoped<ICustomerAccessScope, ConfiguredCustomerAccess>();
         services.AddScoped<IEligibleTicketOperator, EligibleTicketOperator>();
-        services.AddScoped<ITicketStore, EfTicketStore>();
+        services.AddScoped<EfTicketStore>();
+        services.AddScoped<ITicketStore>(sp => sp.GetRequiredService<EfTicketStore>());
+        services.AddScoped<ICustomerConversationStore>(sp => sp.GetRequiredService<EfTicketStore>());
         services.AddScoped<TicketCommands>();
         services.AddScoped<TicketQueries>();
-        services.AddScoped<CustomerTicketQueries>();
+        services.AddScoped<CustomerConversations>();
         services.AddScoped<Customer360Queries>();
         services.AddScoped<IValidator<CustomerLookupRequest>, CustomerLookupValidator>();
     }
@@ -33,5 +35,6 @@ public static class CrmModule
     {
         Customer360Endpoints.Map(app);
         TicketEndpoints.Map(app);
+        CustomerSupportEndpoints.Map(app);
     }
 }

@@ -15,6 +15,7 @@ import { InitialPaymentReceipt, PurchaseDetail, Purchases } from './Purchases'
 import { Stores } from './Stores'
 import { Notifications } from './Notifications'
 import { HomeFinances } from './HomeFinances'
+import { SupportCenter } from './Support'
 
 const identityKey = ['customer-session']
 const channel = 'ry-customer-session'
@@ -49,6 +50,9 @@ function PrivateRoutes({ onLogout }: { onLogout: () => void }) {
     <Route path="/" element={<><Dashboard customer={customer} />{customer.kycStatus === 'Approved' && <HomeFinances />}<QuickServices /></>} />
     <Route path="/profile" element={<Profile customer={customer} onLogout={onLogout} />} />
     <Route path="/profile/edit" element={<EditProfile customer={customer} />} />
+    <Route path="/profile/support" element={<SupportCenter />} />
+    <Route path="/profile/support/new" element={<SupportCenter />} />
+    <Route path="/profile/support/:id" element={<SupportCenter />} />
     <Route path="/sessions" element={<Sessions onLogout={onLogout} />} />
     <Route path="/kyc" element={<Kyc customer={customer} />} />
     <Route path="/documents" element={<Documents customer={customer} />} />

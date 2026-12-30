@@ -49,6 +49,23 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+it('opens support from Profile without removing existing account actions', async () => {
+  vi.mocked(api.get).mockImplementation(async path => {
+    if (path === `${auth}/status`) return { authenticated: true }
+    if (path === `${auth}/me`) return session
+    if (path === me) return { ...profile, kycStatus: 'Approved', onboarding: { ...profile.onboarding, nextAction: 'Completed' } }
+    if (path.startsWith(`${me}/support/conversations`)) return { items: [], page: 1, pageSize: 20, hasMore: false }
+    throw new Error('unexpected GET')
+  })
+  show(<Account />, '/profile')
+  const support = await screen.findByRole('link', { name: 'پشتیبانی' })
+  expect(support).toHaveAttribute('href', '/profile/support')
+  expect(screen.getByRole('link', { name: 'ویرایش اطلاعات' })).toHaveAttribute('href', '/profile/edit')
+  expect(screen.getByRole('link', { name: 'نشست‌های فعال' })).toHaveAttribute('href', '/sessions')
+  fireEvent.click(support)
+  expect(await screen.findByRole('heading', { name: 'پشتیبانی' })).toBeVisible()
+})
+
 async function showLoadedHomeFinances() {
   show(<HomeFinances />)
   // Wait for the independent queries to render before looking up accessible names.

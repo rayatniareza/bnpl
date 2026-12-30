@@ -4,6 +4,30 @@ namespace RY.UnitTests;
 
 public class CrmTicketLifecycleTests
 {
+    [Fact]
+    public void Customer_intake_and_public_activity_follow_the_conversation_projection()
+    {
+        var ticket = Ticket.Create(Guid.NewGuid(), new("other", "Other"), "Support", "First", Actor, Now, source: TicketSource.CustomerApp);
+        Assert.Equal(TicketSource.CustomerApp, ticket.Source);
+        Assert.Equal(TicketAuthorKind.Customer, Assert.Single(ticket.Messages).AuthorKind);
+        Assert.Equal("received", RY.Crm.Application.CustomerConversations.Project(ticket).Status);
+        ticket.Transition(Actor, TicketTransition.Triage, Now.AddMinutes(1));
+        ticket.AddInternalNote(Actor, "Private", Now.AddMinutes(2));
+        Assert.Equal(Now, ticket.LastPublicActivityAt);
+        ticket.Claim(Actor, Now.AddMinutes(3));
+        ticket.Transition(Actor, TicketTransition.Start, Now.AddMinutes(4));
+        ticket.Transition(Actor, TicketTransition.WaitInternal, Now.AddMinutes(5), reason: "Internal handoff");
+        Assert.Equal(Now.AddMinutes(4), ticket.LastPublicActivityAt);
+        ticket.Transition(Actor, TicketTransition.Resume, Now.AddMinutes(6), reason: "Internal handoff complete");
+        ticket.Transition(Actor, TicketTransition.WaitCustomer, Now.AddMinutes(7), body: "Please clarify");
+        ticket.Reply(Guid.NewGuid(), "Clarification", Now.AddMinutes(8), isCustomer: true);
+        Assert.Equal(TicketStatus.InProgress, ticket.Status);
+        Assert.Equal(Now.AddMinutes(8), ticket.LastPublicActivityAt);
+        ticket.Transition(Actor, TicketTransition.Resolve, Now.AddMinutes(9), body: "Outcome", resolutionCode: "completed");
+        Assert.False(RY.Crm.Application.CustomerConversations.Project(ticket).CanReply);
+        Assert.Throws<TicketRuleException>(() => ticket.Reply(Guid.NewGuid(), "Late", Now, isCustomer: true));
+    }
+
     private static readonly Guid Actor = Guid.NewGuid();
     private static readonly DateTimeOffset Now = DateTimeOffset.UnixEpoch;
     private static Ticket New() => Ticket.Create(Guid.NewGuid(), new("account", "Account"), "Subject", "Initial message", Actor, Now);

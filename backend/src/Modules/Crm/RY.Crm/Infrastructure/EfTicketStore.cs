@@ -4,7 +4,7 @@ using RY.Crm.Domain;
 
 namespace RY.Crm.Infrastructure;
 
-internal sealed class EfTicketStore(CrmDbContext db) : ITicketStore
+internal sealed class EfTicketStore(CrmDbContext db) : ITicketStore, ICustomerConversationStore
 {
     // Distinct lock namespaces. All locks live only for the host transaction and precede reads that
     // settle replay, custody/version or category activation. Database keys/tokens remain the backstop.
@@ -93,6 +93,26 @@ internal sealed class EfTicketStore(CrmDbContext db) : ITicketStore
 
     public Task<TicketMessage[]> PublicMessagesOwnedAsync(Guid customerId, Guid id, TicketPaging page, CancellationToken ct) =>
         ReadMessagesAsync(Owned(customerId), id, TicketMessageAudience.Public, page, ct);
+
+    public Task<Ticket?> FindConversationAsync(Guid customer, Guid id, bool track, CancellationToken ct) =>
+        (track ? db.Tickets : db.Tickets.AsNoTracking()).SingleOrDefaultAsync(row => row.CustomerId == customer && row.Id == id, ct);
+
+    public Task<TicketMessage[]> PublicPageAsync(Guid customer, Guid id, int? beforeVersion, int limit, CancellationToken ct)
+    {
+        var rows = PublicConversation(customer, id);
+        if (beforeVersion is { } before) rows = rows.Where(row => row.Version < before);
+        return rows.OrderByDescending(row => row.Version).Take(limit).ToArrayAsync(ct);
+    }
+
+    public Task<TicketMessage?> PublicByIdAsync(Guid customer, Guid id, Guid messageId, CancellationToken ct) =>
+        PublicConversation(customer, id).SingleOrDefaultAsync(row => row.Id == messageId, ct);
+
+    public Task<TicketMessage?> PublicAtVersionAsync(Guid customer, Guid id, int version, CancellationToken ct) =>
+        PublicConversation(customer, id).SingleOrDefaultAsync(row => row.Version == version, ct);
+
+    private IQueryable<TicketMessage> PublicConversation(Guid customer, Guid id) => db.TicketMessages.AsNoTracking()
+        .Where(row => row.TicketId == id && row.Audience == TicketMessageAudience.Public &&
+            db.Tickets.Any(ticket => ticket.Id == id && ticket.CustomerId == customer));
 
     public void Add(Ticket ticket) => db.Tickets.Add(ticket);
     public void Add(TicketCategory category) => db.TicketCategories.Add(category);

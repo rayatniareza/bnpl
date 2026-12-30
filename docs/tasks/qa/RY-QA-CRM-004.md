@@ -1,6 +1,6 @@
 # RY-QA-CRM-004: Backoffice Support Workspace QA
 
-**Status:** deferred; do not execute as part of this documentation task. Candidate code is uncommitted and must not be presented as an accepted build. Before acceptance, record exact candidate SHA, `git status --short --branch`, .NET/Node/pnpm/PostgreSQL/browser versions and effective fixture configuration. Do not claim a clean candidate while task changes remain uncommitted.
+**Status:** deferred; do not execute as part of this documentation task. QA candidate pin: `fd5c4b655061dde135409f800526816bbcdbe927` (pending review; not an acceptance or deployment claim). Candidate code is uncommitted and must not be presented as an accepted build. Before acceptance, record exact candidate SHA, `git status --short --branch`, .NET/Node/pnpm/PostgreSQL/browser versions and effective fixture configuration. Do not claim a clean candidate while task changes remain uncommitted.
 
 ## Deterministic synthetic setup
 

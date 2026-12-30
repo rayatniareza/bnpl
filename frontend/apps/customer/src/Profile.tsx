@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { useMutation } from '@tanstack/react-query'
-import { Bell, Check, ChevronLeft, Info, LogOut, MonitorSmartphone, ShieldCheck, ShoppingBag } from 'lucide-react'
+import { Bell, Check, ChevronLeft, Headset, Info, LogOut, MonitorSmartphone, ShieldCheck, ShoppingBag } from 'lucide-react'
 import { jalali, persianDigits } from '@ry/localization'
 import { Alert, Badge, Button, Card, DateDisplay, ErrorState, PageHeader, Spinner } from '@ry/ui'
 import { api, auth, message, usePrivate, type Customer, type KycStatus, type NextAction, type Session } from './api'
@@ -132,6 +132,7 @@ export function Profile({ customer, onLogout }: Logout & { customer: Customer })
       <Button asChild variant="outline"><Link to="/documents">مدارک من</Link></Button>
       <Button asChild variant="outline"><Link to="/organizations" data-testid="customer-organizations">سازمان‌های من</Link></Button>
       <Button asChild variant="outline"><Link to="/sessions"><MonitorSmartphone size={20} />نشست‌های فعال</Link></Button>
+      <Button asChild variant="outline"><Link to="/profile/support"><Headset size={20} aria-hidden="true" />پشتیبانی</Link></Button>
       <Button asChild variant="outline"><Link to="/info"><Info size={20} aria-hidden="true" />درباره برنامه</Link></Button>
     </div>
     <Exit onLogout={onLogout} />

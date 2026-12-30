@@ -1,0 +1,9 @@
+# RY-CRM-005: Customer Support Center
+
+**Phase:** CRM Release 1. **Predecessors:** RY-CRM-003 ticket engine and RY-CRM-004 support workspace. Candidate documentation only; implementation and QA status must be reported by the respective owners. Do not treat uncommitted candidate code as deployed or accepted.
+
+Deliver the authenticated Customer App support center with profile routes `/profile/support`, `/profile/support/new`, and `/profile/support/:id`. Keep the existing fixed bottom navigation unchanged. The Customer API root is `/api/v1/customers/me/support`; all customer identity/profile resolution and ticket ownership checks are server-side. Customer list/create/detail and public conversation are in scope. Use the existing approved customer verification/eligibility source for intake; do not invent, bypass, or present a pending/unverified state as approved verification.
+
+The contract is async but persisted: ticket creation and public replies must use stable idempotency, and the UI reports success only after durable command completion. Reloads read persisted state. Public-only customer DTOs must exclude internal notes/activity, staff identity, assignment, internal revisions/counters and private metadata. Do not invent unread counts/read receipts, auto-retry mutations, or offer reopening/transition behavior without an approved customer lifecycle contract. No attachments, notifications, surveys, unrelated owner-resource access or new verification flow are included.
+
+Deliverables: [Customer App UI contract](../domains/crm/customer-app-ui.md), [Customer API contract](../domains/crm/api-design.md#ry-crm-005-customer-support-candidate), [permission boundary](../domains/crm/permission-model.md#ry-crm-005-customer-support-boundary), and deferred [QA candidate](qa/RY-QA-CRM-005.md). Backend and UI implementation reports are maintained by their authors. This documentation task does not claim tests were run or candidate acceptance.

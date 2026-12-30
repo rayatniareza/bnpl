@@ -3,8 +3,9 @@ using System.Globalization;
 namespace RY.Crm.Domain;
 
 internal enum TicketStatus { New, Open, InProgress, WaitingForCustomer, WaitingForInternal, Resolved, Closed, Cancelled }
+internal enum ConversationState { Received, InReview, AwaitingYou, Answered, Ended }
 internal enum TicketPriority { Low, Normal, High, Urgent }
-internal enum TicketSource { Backoffice }
+internal enum TicketSource { Backoffice, CustomerApp }
 internal enum TicketTransition { Triage, Start, WaitCustomer, WaitInternal, Resume, Resolve, Close, Cancel, ReturnToOpen }
 
 internal sealed class Ticket
@@ -22,6 +23,7 @@ internal sealed class Ticket
     public string CategoryCode { get; private set; } = null!;
     public string Subject { get; private set; } = null!;
     public TicketStatus Status { get; private set; }
+    internal ConversationState PublicState => ForCustomer(Status);
     public TicketPriority Priority { get; private set; }
     public TicketSource Source { get; private set; }
     public Guid? AssigneeId { get; private set; }
@@ -46,7 +48,7 @@ internal sealed class Ticket
     }
 
     public static Ticket Create(Guid customerId, TicketCategory category, string? subject, string? body, Guid actorId,
-        DateTimeOffset now, string? reason = null, TicketPriority priority = TicketPriority.Normal)
+        DateTimeOffset now, string? reason = null, TicketPriority priority = TicketPriority.Normal, TicketSource source = TicketSource.Backoffice)
     {
         if (customerId == Guid.Empty)
             throw new TicketRuleException("invalid_customer");
@@ -56,11 +58,12 @@ internal sealed class Ticket
         var ticket = new Ticket
         {
             Id = Guid.NewGuid(), CustomerId = customerId, CategoryCode = category.Code,
-            Subject = TicketText.Subject(subject), Status = TicketStatus.New, Priority = priority, Source = TicketSource.Backoffice,
+            Subject = TicketText.Subject(subject), Status = TicketStatus.New, Priority = priority, Source = source,
             CreatedAt = now.ToUniversalTime()
         };
         ticket.BeginMutation(actorId, now);
-        ticket.RecordMessage(actorId, normalizedBody, TicketMessageAudience.Public);
+        ticket.RecordMessage(actorId, normalizedBody, TicketMessageAudience.Public,
+            source == TicketSource.CustomerApp ? TicketAuthorKind.Customer : TicketAuthorKind.Operator);
         ticket._history.Add(new(ticket.Id, ticket.Version, TicketHistoryKind.Created, actorId, ticket.UpdatedAt,
             reason: normalizedReason, toStatus: ticket.Status, toCategoryCode: ticket.CategoryCode, toPriority: ticket.Priority));
         return ticket;
@@ -165,7 +168,7 @@ internal sealed class Ticket
     }
 
     private bool IsActiveWork => Status is TicketStatus.InProgress or TicketStatus.WaitingForCustomer or TicketStatus.WaitingForInternal;
-    private bool IsActive => Status is TicketStatus.New or TicketStatus.Open || IsActiveWork;
+    internal bool IsActive => Status is TicketStatus.New or TicketStatus.Open || IsActiveWork;
 
     private void RequireActive()
     {
@@ -213,10 +216,20 @@ internal sealed class Ticket
     {
         var from = Status;
         Status = target;
-        LastPublicActivityAt = UpdatedAt;
+        if (ForCustomer(from) != ForCustomer(target)) LastPublicActivityAt = UpdatedAt;
         if (target == TicketStatus.Resolved) ResolvedAt = UpdatedAt;
         if (target == TicketStatus.Closed) ClosedAt = UpdatedAt;
         _history.Add(new(Id, Version, TicketHistoryKind.Status, actorId, UpdatedAt,
             reason: reason, fromStatus: from, toStatus: target));
     }
+
+    private static ConversationState ForCustomer(TicketStatus status) => status switch
+    {
+        TicketStatus.New or TicketStatus.Open => ConversationState.Received,
+        TicketStatus.InProgress or TicketStatus.WaitingForInternal => ConversationState.InReview,
+        TicketStatus.WaitingForCustomer => ConversationState.AwaitingYou,
+        TicketStatus.Resolved => ConversationState.Answered,
+        TicketStatus.Closed or TicketStatus.Cancelled => ConversationState.Ended,
+        _ => throw new InvalidOperationException("CRM ticket has no public status mapping.")
+    };
 }

@@ -1,0 +1,87 @@
+.support {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.support-back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: .4rem;
+  min-block-size: var(--control-min);
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.support-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .35rem .75rem;
+}
+
+.support-caption { color: var(--color-muted); font-size: .85rem; }
+.support-conversation:hover { background: var(--color-brand-soft); }
+.support-preview {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.support-chat { padding: clamp(.65rem, 3vw, 1.25rem); }
+.support-timeline { display: grid; gap: .8rem; }
+.support-day { text-align: center; color: var(--color-muted); font-size: .85rem; }
+.support-bubble {
+  display: grid;
+  gap: .25rem;
+  inline-size: fit-content;
+  max-inline-size: 92%;
+  margin-inline-start: auto;
+  padding: .65rem .85rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control) var(--radius-control) var(--radius-control) .25rem;
+  background: var(--color-canvas);
+}
+
+.support-bubble-own {
+  margin-inline: 0 auto;
+  border-radius: var(--radius-control) var(--radius-control) .25rem var(--radius-control);
+  background: var(--color-brand-soft);
+}
+
+.support-bubble p { white-space: pre-wrap; }
+.support-composer {
+  min-inline-size: 0;
+  border-block-start: 1px solid var(--color-line);
+  padding-block-start: .85rem;
+}
+
+.support-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  min-inline-size: 0;
+}
+
+.support-topics legend { margin-block-end: .45rem; }
+.support-input-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .5rem;
+}
+
+.support-input-row textarea {
+  flex: 1 1 14rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: .6rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-paper);
+  resize: vertical;
+  field-sizing: content;
+  max-block-size: 10rem;
+}
