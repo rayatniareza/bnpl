@@ -1,21 +1,24 @@
 # RY-QA-CRM-005: Customer Support Center QA
 
-**Status:** deferred QA candidate; do not execute as part of this documentation task. Candidate code is uncommitted pending owner review. Record exact candidate SHA, `git status --short --branch`, .NET/Node/pnpm/PostgreSQL/browser versions and effective fixture configuration before execution. Use synthetic setup only; no real customer data, production/shared service, or external identity provider. No tests are claimed as run here.
+**Required Git commit:** `c6489b5ba1fddb7cad127e44d63bb80dea274e8f`. Status: committed candidate, workstation execution deferred; not accepted. Verify `git rev-parse HEAD`, clean `git status --short --branch`, tool versions and effective fixture configuration before execution. Use synthetic setup only; no real customer data, production/shared service, or external identity provider. See the [Release 1 QA index](RY-QA-CRM-R1.md).
 
 ## Synthetic setup and isolation
 
-Use the repository-pinned toolchain and a dedicated disposable PostgreSQL database/Testcontainers on an isolated QA workstation. Start from the approved CRM-004 checkpoint; apply the candidate once to a fresh DB and separately validate upgrade from the approved schema. Review migration SQL and confirm CRM-only schema scope before application. Record migration history before/after and confirm repeat application does not duplicate schema or seed data.
+Use the repository-pinned toolchain and a disposable database/Testcontainers. Apply the existing migration chain on a fresh isolated database and separately validate the candidate against the CRM-004 schema. CRM-005 adds no migration. Confirm the CRM migration history is unchanged on upgrade and that a repeated migration does not duplicate seed data.
 
 Use deterministic synthetic fixtures with two approved/verified customers and one non-approved customer, distinct persisted tickets/messages, and synthetic authenticated Customer session states. Record fixture IDs and approved-verification fixture provenance, never secrets. Reset to the same seed between scenario groups. Do not use a client-supplied verification flag or interpret development approval as external verification or credit eligibility.
 
 ## Repository checks
 
-Commands below are proposed evidence to run on the reviewed candidate, not executed commands. Select focused test paths from repository inspection and the implementation report; do not run the full suite as part of this task. At minimum, the intended scoped checks are:
+Run the following on the workstation, not during the handoff:
 
 ```bash
 dotnet build backend/RY.slnx -m:2 -p:RestoreLockedMode=true
+dotnet test backend/tests/RY.UnitTests --filter 'FullyQualifiedName~CrmTicket|FullyQualifiedName~CrmWorkspace|FullyQualifiedName~CrmCustomer360'
+dotnet test backend/tests/RY.ArchitectureTests --filter 'FullyQualifiedName~Boundaries'
 dotnet test backend/tests/RY.IntegrationTests --filter 'FullyQualifiedName~Customer_support'
 pnpm exec vitest run --maxWorkers=1 --testTimeout=20000 --config frontend/vitest.config.ts frontend/apps/customer/src/Support.test.tsx
+pnpm exec vitest run --maxWorkers=1 --config frontend/vitest.config.ts frontend/apps/customer/src/customer.test.tsx -t 'opens support from Profile'
 pnpm typecheck
 ```
 
@@ -38,3 +41,10 @@ RY_CRM005_E2E=isolated-local-synthetic pnpm exec playwright test -c frontend/pla
 | Boundary and side effects | Compare CRM persisted records/audit evidence before and after the synthetic customer workflow. Confirm no owner financial or unrelated customer state mutation and no private data in logs/cache/artifacts. |
 
 For every command/scenario record candidate SHA and dirty status, tool versions, fixture seed/version, command and exit code, expected/actual, sanitized output, DB/audit evidence references, screenshots, failures and skipped checks. Do not report a pass without evidence. Scope bypass, verification bypass, private-data leak, false success, duplicate mutation or financial side effect blocks acceptance. Focused checks do not imply full regression.
+
+## Review gates on the pinned candidate
+
+- The integration fixture's second customer is not approved. Verification denial happens before ownership lookup; a `403` here is not evidence of cross-customer isolation. Separately verify exact unverified `403` and compare foreign versus missing detail, messages and reply responses with **two distinct approved customers** (expected indistinguishable `404`).
+- The eligibility test reuses the default mobile, so the second OTP request can hit cooldown before it reaches operation-key assertions. Record the exact failing step; use distinct synthetic identities or approved fixture-clock control in a separately reviewed candidate. Do not patch this immutable checkout in place or mark failed or blocked tests as passed.
+- Omitted topics require the active `other` category. Deactivating it can reject an otherwise valid first message even when the interface says topic selection is optional. Verify both active-default and inactive-default configurations; acceptance requires a documented, approved configuration invariant or a fix to reconcile validation with user guidance.
+- Seed a pre-CRM-005 ticket with historical public-activity timestamps advanced by an internal-only transition. Verify that upgrade behavior is reviewed as a privacy risk, not treated as proof the old values were repaired. After a response is lost and the composer is unmounted, check history before re-sending; a new key is not a deduplicated replay.
